@@ -133,10 +133,24 @@
     return card;
   };
 
+  /* De tegel draait mee met het rad, de omslag erin draait terug: het beeld blijft
+     rechtop, de gekantelde tegel is een venster erop. De omslag wordt zo ver vergroot
+     dat hij het gekantelde venster bij elke hoek helemaal vult; de titel krimpt evenveel
+     terug, zodat hij even groot blijft. */
+  var upright = function (slot, ac, as) {
+    var t = slot.t;
+    var grow = Math.max((t.w * ac + t.h * as) / t.w, (t.w * as + t.h * ac) / t.h);
+    slot.card.style.transform = 'rotate(' + (-angle).toFixed(3) + 'deg) scale(' + grow.toFixed(4) + ')';
+    if (slot.title) { slot.title.style.transform = 'scale(' + (1 / grow).toFixed(4) + ')'; }
+  };
+
   var attach = function (slot, card) {
     slot.card = card;
     if (!card) { return; }
+    slot.title = card.querySelector('.card-title');
     card.tabIndex = slot.shown ? 0 : -1;
+    var rad = angle * Math.PI / 180;
+    upright(slot, Math.abs(Math.cos(rad)), Math.abs(Math.sin(rad)));
     slot.el.appendChild(card);
     slot.el.classList.add('has-card');
   };
@@ -163,6 +177,8 @@
     if (!slot.card) { return; }
     if (slot.card.contains(document.activeElement)) { handOffFocus(slot); }
     slot.el.removeChild(slot.card);
+    slot.card.style.transform = '';
+    if (slot.title) { slot.title.style.transform = ''; slot.title = null; }
     slot.el.classList.remove('has-card');
     queue.push(slot.card);
     slot.card = null;
@@ -185,6 +201,7 @@
         slot.shown = shown;
         if (slot.card) { slot.card.tabIndex = shown ? 0 : -1; }
       }
+      if (slot.card && near) { upright(slot, Math.abs(c), Math.abs(s)); }
     }
   };
 
