@@ -517,11 +517,15 @@
       var sampleMax = mobile ? stageH : 34 * rootSize;
       var sampleTarget = mobile ? stageH - 1.35 * rootSize : stageH * .78;
       var sampleH = paritySnap(clampValue(sampleMin, sampleTarget, sampleMax), vh, sampleMin, sampleMax);
+      /* op een breed scherm: links op de lijn van de koptekst, rechts een vrije strook (padding van het stage) */
+      var stageStyle = monitorStage ? getComputedStyle(monitorStage) : null;
+      var lane = stageStyle ? (parseFloat(stageStyle.paddingRight) || 0) + (parseFloat(stageStyle.paddingLeft) || 0) : 0;
+      var room = vw - lane;
       var sampleW = mobile
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
-        : Math.min(Math.max(320, vw - 8 * rootSize), 68 * rootSize, sampleH * 2.1);
+        : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1);
       sampleW = Math.round(sampleW);
-      if (Math.abs((vw - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      if (Math.abs((room - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
       monitor.style.setProperty('--monitor-stage-h', stageH + 'px');
       monitor.style.setProperty('--monitor-sample-h', sampleH + 'px');
       monitor.style.setProperty('--monitor-sample-w', sampleW + 'px');

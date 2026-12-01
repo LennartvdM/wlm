@@ -1,17 +1,26 @@
 /* Publicatieschijf: de omslagen als een rond bento-rad naast de tekst van "Mijn werk".
  *
- * - Het rad is een rond raster van tegels met een grillige bento-rand. Zijn middelpunt
- *   ligt op de rechterrand van het scherm: de linkerhelft is te zien, de rechterhelft
- *   draait buiten beeld. Alleen de schermrand snijdt het rad af.
- * - Het rad draait alleen als de lezer met de muis boven het rad scrolt (en het blok
- *   vrijwel helemaal in beeld staat). Daarbuiten scrolt de pagina gewoon. Op een
- *   touchscreen draait een horizontale veeg; met de focus op een omslag de pijltjes.
- * - Een tegel krijgt pas een omslag vlak voordat hij van rechts het scherm in draait,
- *   en geeft hem terug zodra hij er weer helemaal uit is. Elke doorgang brengt dus een
+ * Vorm
+ * - Een rond raster van tegels met een grillige bento-rand, rond een naaf (as) vlak bij
+ *   de rechterrand van het scherm. Alleen de schermrand snijdt het rad af.
+ * - De tegels draaien mee; de omslagen erin draaien terug en blijven rechtop.
+ *
+ * Bediening
+ * - Met de muis binnen het rad is het rad 'gewapend' (het komt iets naar voren) en draait
+ *   scrollen het rad in plaats van de pagina, mits het blok vrijwel helemaal in beeld
+ *   staat. Daarbuiten scrolt de pagina gewoon. Touch: horizontale veeg. Toetsenbord: met
+ *   de focus op een omslag draaien de pijltjes het rad.
+ * - Wijzen (of focus) op een omslag tilt hem op: rechtop, groter, met de titel.
+ * - Bij het eerste in beeld komen draait het rad een klein stukje: het laat zien dat het
+ *   draait (niet bij 'minder beweging').
+ *
+ * Verversen
+ * - Een tegel krijgt pas een omslag vlak voordat hij van rechts het scherm in draait, en
+ *   geeft hem terug zodra hij er weer helemaal uit is. Elke doorgang brengt dus een
  *   andere publicatie; elke publicatie staat op één plek: in een tegel of in de wachtrij.
- * - De tegels draaien mee, de omslagen erin draaien terug en blijven rechtop.
- * - Per frame één transform op het rad en één per zichtbare omslag; de DOM wordt alleen
- *   aangeraakt als een tegel de schermrand passeert.
+ *
+ * Per frame één transform op het rad en één per zichtbare omslag; de DOM wordt alleen
+ * aangeraakt als een tegel de schermrand passeert.
  *
  * De lijst (ul.pub-disc__pool) wordt gegenereerd door scripts/build-publicaties.mjs.
  */
@@ -27,25 +36,36 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var DEG_PER_PX = 0.08;      /* wheel: ~8° per muisklik */
+  var DEG_PER_PX = 0.075;     /* wheel: ~7,5° per muisklik */
   var DEG_PER_TOUCH_PX = 0.25;
   var DEG_PER_KEY = 12;
-  var EASE = .1;              /* aandeel van de resterende hoek per frame (60 Hz): zacht uitlopen */
-  var SHAPES = [['big', 2, 2, .16], ['tall', 1, 2, .34], ['wide', 2, 1, .2], ['small', 1, 1, .3]];
+  var EASE = .095;            /* aandeel van de resterende hoek per frame (60 Hz): zacht uitlopen */
+  var LIFT = 1.32;            /* opgetilde omslag */
+  var REST = -6;              /* rusthoek: licht gekanteld, het rad laat zien dat het draait */
+  var SHAPES = [['big', 2, 2, .2], ['tall', 1, 2, .34], ['wide', 2, 1, .16], ['small', 1, 1, .3]];
 
   var win = document.createElement('div');
   win.className = 'pub-disc__window';
+  var axis = document.createElement('div');
+  axis.className = 'pub-disc__axis';
   var ring = document.createElement('div');
   ring.className = 'pub-disc__ring';
-  win.appendChild(ring);
+  var hub = document.createElement('span');
+  hub.className = 'pub-disc__hub';
+  hub.setAttribute('aria-hidden', 'true');
+  hub.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
+  axis.appendChild(ring);
+  axis.appendChild(hub);
+  win.appendChild(axis);
   root.insertBefore(win, root.firstChild);
   root.classList.add('is-ready');
   if (finePointer && !reduceMotion) { document.documentElement.classList.add('pub-disc-can-spin'); }
 
-  var W = 0, H = 0, CX = 0, CY = 0, R = 0, margin = 0;
+  var W = 0, H = 0, CX = 0, CY = 0, R = 0, rHub = 0, margin = 0;
   var slots = [];
   var queue = cards.slice();
-  var angle = -6, target = -6, raf = 0, lastTime = 0; /* licht gekanteld: het rad laat zien dat het draait */
+  var angle = REST, target = REST, raf = 0, lastTime = 0;
+  var lifted = null;
 
   /* vaste seed: hetzelfde patroon bij elk bezoek */
   var rng = function (seed) {
@@ -57,12 +77,10 @@
     };
   };
 
-  /* Een vierkant raster rond het middelpunt. Een cel doet mee als hij helemaal binnen
-     de straal R valt (zo ontstaat de grillige rand) en niet te dicht bij de as ligt:
-     een tegel die de as raakt, kan nooit helemaal buiten beeld draaien. */
-  var pack = function (u, gap) {
+  /* Een vierkant raster rond de as. Een cel doet mee als hij helemaal binnen de straal R
+     valt (zo ontstaat de grillige rand) en buiten de naaf ligt. */
+  var pack = function (u, gap, hubR) {
     var pitch = u + gap;
-    var rHub = u + gap;
     var n = 2 * Math.ceil(R / pitch) + 2;
     var off = n / 2;
     var near = function (a0, a1) { return a0 <= 0 && a1 >= 0 ? 0 : Math.min(Math.abs(a0), Math.abs(a1)); };
@@ -71,7 +89,7 @@
       var x0 = (i - off) * pitch, y0 = (j - off) * pitch;
       var dMin = Math.hypot(near(x0, x0 + u), near(y0, y0 + u));
       var dMax = Math.hypot(Math.max(Math.abs(x0), Math.abs(x0 + u)), Math.max(Math.abs(y0), Math.abs(y0 + u)));
-      return dMin >= rHub && dMax <= R;
+      return dMin >= hubR && dMax <= R;
     };
     var used = {};
     var tiles = [];
@@ -128,14 +146,13 @@
 
   /* De tegel draait mee met het rad, de omslag erin draait terug: het beeld blijft
      rechtop, de gekantelde tegel is een venster erop. De omslag wordt zo ver vergroot
-     dat hij het gekantelde venster bij elke hoek helemaal vult; de titel krimpt evenveel
-     terug, zodat hij even groot blijft. */
+     dat hij het venster bij elke hoek vult; titel en getekende tekst krimpen evenveel
+     terug. Een opgetilde tegel staat zelf rechtop; de omslag erin dan ook. */
   var upright = function (slot, ac, as) {
     var t = slot.t;
-    var grow = Math.max((t.w * ac + t.h * as) / t.w, (t.w * as + t.h * ac) / t.h);
-    slot.card.style.transform = 'rotate(' + (-angle).toFixed(3) + 'deg) scale(' + grow.toFixed(4) + ')';
-    if (slot.title) { slot.title.style.transform = 'scale(' + (1 / grow).toFixed(4) + ')'; }
-    /* getekende omslag: de kleur mag mee vergroten, de tekst niet */
+    var grow = slot === lifted ? 1 : Math.max((t.w * ac + t.h * as) / t.w, (t.w * as + t.h * ac) / t.h);
+    slot.card.style.transform = slot === lifted ? 'none' : 'rotate(' + (-angle).toFixed(3) + 'deg) scale(' + grow.toFixed(4) + ')';
+    if (slot.title) { slot.title.style.transform = grow === 1 ? '' : 'scale(' + (1 / grow).toFixed(4) + ')'; }
     if (slot.set) { slot.set.style.setProperty('--inv', (1 / grow).toFixed(4)); }
   };
 
@@ -149,6 +166,28 @@
     upright(slot, Math.abs(Math.cos(rad)), Math.abs(Math.sin(rad)));
     slot.el.appendChild(card);
     slot.el.classList.add('has-card');
+  };
+
+  /* Opgetild: de tegel draait de hoek van het rad terug, wordt groter en komt bovenop. */
+  var lift = function (slot) {
+    if (slot === lifted) { return; }
+    drop();
+    if (!slot || !slot.card || !slot.shown) { return; }
+    lifted = slot;
+    slot.el.classList.add('is-lifted');
+    slot.el.style.transform = 'rotate(' + (-angle).toFixed(3) + 'deg) scale(' + LIFT + ')';
+    upright(slot, 1, 0);
+  };
+  var drop = function () {
+    if (!lifted) { return; }
+    var slot = lifted;
+    lifted = null;
+    slot.el.classList.remove('is-lifted');
+    slot.el.style.transform = '';
+    if (slot.card) {
+      var rad = angle * Math.PI / 180;
+      upright(slot, Math.abs(Math.cos(rad)), Math.abs(Math.sin(rad)));
+    }
   };
 
   /* Draait de omslag met de toetsenbordfocus uit beeld, dan gaat de focus eerst naar de
@@ -169,6 +208,7 @@
 
   var release = function (slot) {
     if (!slot.card) { return; }
+    if (slot === lifted) { drop(); }
     if (slot.card.contains(document.activeElement)) { handOffFocus(slot); }
     slot.el.removeChild(slot.card);
     slot.card.style.transform = '';
@@ -211,30 +251,40 @@
     if (!nextW || !nextH) { return; }
     if (nextW === W && nextH === H && slots.length) { return; }
     W = nextW; H = nextH;
-    /* middelpunt op de rechterrand van het vak (= de rechterrand van het scherm);
-       het rad past in de hoogte en nooit verder naar links dan het vak */
-    CX = W;
-    CY = H / 2;
-    R = Math.min(H / 2 - 4, W - 8);
-    var gap = W < 600 ? 6 : 9;
-    var wanted = W < 600 ? 9 : 13; /* omslagen tegelijk (deels) in beeld */
+    drop();
+    /* het rad mag iets buiten het vak in de hoogte (de sectie heeft ruimte), en nooit
+       verder naar links dan het vak */
+    R = Math.min(H / 2 * 1.06, W - 8);
+    var small = W < 600;
+    var gap = small ? 6 : 10;
+    var wanted = 10; /* omslagen tegelijk (deels) in beeld */
     var tiles = [];
-    var u = 200;
-    for (; u >= 48; u -= 2) {
-      tiles = pack(u, gap);
+    var u = 220;
+    for (; u >= 52; u -= 2) {
+      /* de naaf: groot genoeg dat elke tegel erbuiten helemaal uit beeld kan draaien,
+         want de as ligt binnen het scherm, iets voor de rechterrand */
+      rHub = Math.max(u * .95, small ? 40 : 56);
+      CX = W - rHub * .55;
+      CY = H / 2;
+      tiles = pack(u, gap, rHub + gap);
       var inView = tiles.filter(function (t) { return distance(t, 1, 0) < 0; }).length;
       if (inView >= wanted) { break; }
     }
     margin = u * .6;
+    root.style.setProperty('--pub-disc-hub', Math.round(rHub * 2) + 'px');
 
     /* alle omslagen terug in de wachtrij, in hun huidige volgorde */
     var order = slots.filter(function (slot) { return slot.card; }).map(function (slot) { return slot.card; }).concat(queue);
     if (!order.length) { order = cards.slice(); }
-    slots.forEach(function (slot) { if (slot.card) { slot.card.style.transform = ''; } });
+    slots.forEach(function (slot) {
+      if (slot.card) { slot.card.style.transform = ''; }
+      if (slot.title) { slot.title.style.transform = ''; }
+      if (slot.set) { slot.set.style.removeProperty('--inv'); }
+    });
     queue = order;
     ring.textContent = '';
-    ring.style.left = CX + 'px';
-    ring.style.top = CY + 'px';
+    axis.style.left = CX + 'px';
+    axis.style.top = CY + 'px';
 
     var frag = document.createDocumentFragment();
     slots = tiles.map(function (t) {
@@ -245,7 +295,9 @@
       el.style.width = t.w + 'px';
       el.style.height = t.h + 'px';
       frag.appendChild(el);
-      return { t: t, el: el, card: null, title: null, set: null, near: false, shown: false };
+      var slot = { t: t, el: el, card: null, title: null, set: null, near: false, shown: false };
+      el.__slot = slot;
+      return slot;
     });
     ring.appendChild(frag);
 
@@ -284,6 +336,7 @@
 
   var spin = function (deg, immediate) {
     target += deg;
+    drop();
     if (immediate || reduceMotion) {
       if (raf) { cancelAnimationFrame(raf); raf = 0; lastTime = 0; root.classList.remove('is-spinning'); }
       angle = target;
@@ -301,27 +354,74 @@
     return header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
   };
 
-  /* Is deze wheel voor het rad? Alleen met de muis binnen de cirkel van het rad (ook
-     tussen de tegels, zodat een draai niet halverwege stopt), zonder ctrl (zoomen), en
-     als het blok vrijwel helemaal in beeld staat; anders scrolt de pagina gewoon.
-     site.js vraagt dit ook, zodat de hoofdstuk-snap de wheel niet afpakt. */
-  var ownsWheel = function (event) {
-    if (reduceMotion || event.ctrlKey || !slots.length) { return false; }
+  /* Staat dit punt binnen het rad, en staat het blok vrijwel helemaal in beeld? */
+  var overDisc = function (clientX, clientY) {
+    if (reduceMotion || !slots.length) { return false; }
     var rect = win.getBoundingClientRect();
-    var dx = event.clientX - (rect.left + CX);
-    var dy = event.clientY - (rect.top + CY);
+    var dx = clientX - (rect.left + CX);
+    var dy = clientY - (rect.top + CY);
     if (dx * dx + dy * dy > (R + 6) * (R + 6)) { return false; }
     var visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, headerBottom());
     return visible >= rect.height * .85;
   };
 
+  /* Is deze wheel voor het rad? (ook tussen de tegels, zodat een draai niet halverwege
+     stopt). site.js vraagt dit ook, zodat de hoofdstuk-snap de wheel niet afpakt. */
+  var ownsWheel = function (event) {
+    return !event.ctrlKey && overDisc(event.clientX, event.clientY);
+  };
+
   win.addEventListener('wheel', function (event) {
     if (!ownsWheel(event)) { return; }
     event.preventDefault();
+    root.classList.add('is-armed');
     var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
     var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     spin(delta * unit * DEG_PER_PX);
   }, { passive: false });
+
+  /* muis: gewapend binnen het rad; een omslag optillen zodra het rad stilstaat */
+  var pointerX = 0, pointerY = 0, pointerIn = false;
+  var hoverCheck = function () {
+    var armed = pointerIn && overDisc(pointerX, pointerY);
+    root.classList.toggle('is-armed', armed);
+    if (raf || !pointerIn) { return; }
+    var el = document.elementFromPoint(pointerX, pointerY);
+    var tile = el && el.closest ? el.closest('.pub-disc__tile') : null;
+    if (tile && tile.__slot && tile.__slot.card) { lift(tile.__slot); } else { drop(); }
+  };
+  if (finePointer) {
+    win.addEventListener('pointermove', function (event) {
+      if (event.pointerType !== 'mouse') { return; }
+      pointerX = event.clientX; pointerY = event.clientY; pointerIn = true;
+      hoverCheck();
+    });
+    win.addEventListener('pointerleave', function () {
+      pointerIn = false;
+      root.classList.remove('is-armed');
+      drop();
+    });
+  }
+  /* na een draai: de omslag onder de stilstaande muis optillen */
+  var settleWatch = new MutationObserver(function () {
+    if (!root.classList.contains('is-spinning') && pointerIn) { hoverCheck(); }
+  });
+  settleWatch.observe(root, { attributes: true, attributeFilter: ['class'] });
+
+  /* toetsenbord: focus tilt de omslag op; de pijltjes draaien het rad */
+  win.addEventListener('focusin', function (event) {
+    var tile = event.target.closest && event.target.closest('.pub-disc__tile');
+    if (tile && tile.__slot && !raf) { lift(tile.__slot); }
+  });
+  win.addEventListener('focusout', function (event) {
+    if (!win.contains(event.relatedTarget)) { drop(); }
+  });
+  win.addEventListener('keydown', function (event) {
+    var dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!dir) { return; }
+    event.preventDefault();
+    spin(dir * DEG_PER_KEY);
+  });
 
   /* touch: horizontale veeg draait, verticaal blijft gewoon scrollen (touch-action: pan-y) */
   var drag = null;
@@ -346,20 +446,24 @@
     if (dragMoved) { event.preventDefault(); dragMoved = false; }
   }, true);
 
-  /* toetsenbord: met de focus op een omslag draaien de pijltjes het rad */
-  win.addEventListener('keydown', function (event) {
-    var dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (!dir) { return; }
-    event.preventDefault();
-    spin(dir * DEG_PER_KEY);
-  });
-
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(layout, 150);
   });
   layout();
+
+  /* eerste keer in beeld: een korte draai naar de rusthoek */
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    angle = target = REST - 38;
+    apply();
+    var intro = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) { return; }
+      intro.disconnect();
+      setTimeout(function () { spin(38); }, 250);
+    }, { threshold: .5 });
+    intro.observe(win);
+  }
 
   window.PubDisc = { ownsWheel: ownsWheel };
 })();
