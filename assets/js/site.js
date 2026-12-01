@@ -118,7 +118,7 @@
         var desired = Math.round((window.innerHeight - rect.height) / 2);
         return Math.max(0, Math.min(siteMaxScroll(), window.scrollY + rect.top - desired));
       }
-      /* doelen die hoger zijn dan het snap-venster (zoals de bento) lijnen we
+      /* doelen die hoger zijn dan het snap-venster lijnen we
          aan de bovenkant uit in plaats van te centreren */
       var delta = rect.height > snapH
         ? rect.top - padTop
@@ -266,7 +266,7 @@
         if (siteScrollDirection > 0 && delta < -12 && index < siteTargets.length - 1) { index += 1; }
         else if (siteScrollDirection < 0 && delta > 12 && index > 0) { index -= 1; }
         var best = siteTargets[index];
-        /* vrije doelen (zoals de bento) hebben geen zwaartekracht:
+        /* vrije doelen hebben geen zwaartekracht:
            daar scrolt de lezer gewoon open door */
         if (best.target.hasAttribute('data-site-snap-free')) { return; }
         rect = best.target.getBoundingClientRect();
@@ -317,8 +317,8 @@
        2. Geparkeerd op een item: het eerste verse gebaar start de glijvlucht
           naar het volgende item en de rest van het gebaar wordt geabsorbeerd —
           zo scrollt één veeg nooit drie hoofdstukken voorbij.
-       Vrije zones (bento), de Monitor-stage en ctrl+wheel (zoomen) blijven
-       van de browser respectievelijk de binnenste pager. */
+       Vrije zones, de Monitor-stage, de publicatieschijf en ctrl+wheel (zoomen)
+       blijven van de browser respectievelijk de binnenste pager of de schijf. */
     /* Geabsorbeerde input telt mee: aanhoudend scrollen (een lange sleep of
        een zware zwaai) moet nooit stilvallen omdat er geen 'vers gebaar' is.
        Hoge drempel tijdens een tween (momentum-staarten zijn fors), lagere
@@ -337,6 +337,8 @@
     document.addEventListener('wheel', function (event) {
       if (event.ctrlKey) { return; }
       if (event.target && event.target.closest && event.target.closest('.monitor-stage')) { return; }
+      /* boven de omslagen draait de publicatieschijf (assets/js/pub-disc.js) */
+      if (window.PubDisc && window.PubDisc.ownsWheel(event)) { return; }
       var delta = normalizedWheelDelta(event);
       var direction = delta > 0 ? 1 : -1;
       if (siteTween.raf) {

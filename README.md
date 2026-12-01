@@ -9,7 +9,7 @@ een levend fragment van de *Monitor Talent naar de Top 2025*.
 ## Structuur
 
 ```
-index.html                   Homepage: hero, Monitor-fragment, mijn werk + omslagbento,
+index.html                   Homepage: hero, Monitor-fragment, mijn werk + publicatieschijf,
                              citaat, over Wilma, contact
 publicaties/index.html       GEGENEREERD uit publicaties/publicaties.json (zie hieronder)
 publicaties/publicaties.json De publicatielijst: titel (letterlijk, zoals op de oude site),
@@ -20,6 +20,7 @@ publicaties/pdf-meta.json    GEGENEREERD: paginatelling en bestandsgrootte per p
 monitor-sample/              GESYNCHRONISEERD: snapshot van de Monitor-deck (zie VERSION)
 assets/css/style.css         Eén stylesheet; tokens bovenaan, het Monitor-blok apart
 assets/js/site.js            Scrolly, e-mail-onthulling, publicatiefilter
+assets/js/pub-disc.js        Publicatieschijf: rad van omslagen dat draait als je erboven scrolt
 assets/fonts/                Montserrat (woff2, gesubset, zelf gehost)
 assets/img/                  Portret, lepelaars, favicon
 scripts/                     De drie generatoren (hieronder)
@@ -52,8 +53,8 @@ python3 -m http.server 8000
 3. `python3 scripts/make-covers.py` — rendert de voorkant en legt paginatelling en grootte
    vast (vereist poppler en Pillow). Heeft de pdf geen echte kaft, dan tekent de pagina zelf een
    typografische cover.
-4. `node scripts/build-publicaties.mjs` — schrijft `publicaties/index.html` en de bento-carrousel
-   op de homepage (tussen de `marquee`-markers in `index.html`).
+4. `node scripts/build-publicaties.mjs` — schrijft `publicaties/index.html` en de lijst voor de
+   publicatieschijf op de homepage (tussen de `pubdisc`-markers in `index.html`).
 5. Commit pdf, json, cover, meta en de gegenereerde pagina.
 
 ## De Monitor bijwerken
@@ -71,3 +72,13 @@ de stijlen van de Inleiding (`monitor-sample/p02.js`, `p02.css`): de trap, de dr
 de vrouwtjes die van overal het scherm op springen. `site.js` knipt `#p02` en `#p05` uit de
 snapshot en draait er zijn eigen pager over; het figuurscript draait op de homepage zelf, zodat
 de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet met de hand.
+
+## De publicatieschijf
+
+Onder "Mijn werk" staat een band met omslagen, gepakt als een groot rad waarvan het middelpunt net
+onder de band ligt (`assets/js/pub-disc.js`). Scrollen met de muis boven de band draait het rad in
+plaats van de pagina; boven de tekst of naast de band scrolt de pagina gewoon. Op een telefoon draait
+een horizontale veeg, met de focus op een omslag de pijltjestoetsen. Een tegel krijgt pas een omslag
+vlak voordat hij de band in draait en geeft hem terug als hij er weer uit is, dus elke omwenteling
+brengt andere publicaties; alle publicaties uit `publicaties.json` doen mee. Zonder JavaScript is het
+een rij omslagen die je zijwaarts scrolt.
