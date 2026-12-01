@@ -517,13 +517,11 @@
       var sampleMax = mobile ? stageH : 34 * rootSize;
       var sampleTarget = mobile ? stageH - 1.35 * rootSize : stageH * .78;
       var sampleH = paritySnap(clampValue(sampleMin, sampleTarget, sampleMax), vh, sampleMin, sampleMax);
-      /* het stage is op een breed scherm smaller dan het venster (vrije strook rechts) */
-      var stageW = (monitorStage && monitorStage.clientWidth) || vw;
       var sampleW = mobile
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
-        : Math.min(Math.max(320, stageW - 8 * rootSize), 68 * rootSize, sampleH * 2.1);
+        : Math.min(Math.max(320, vw - 8 * rootSize), 68 * rootSize, sampleH * 2.1);
       sampleW = Math.round(sampleW);
-      if (Math.abs((stageW - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      if (Math.abs((vw - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
       monitor.style.setProperty('--monitor-stage-h', stageH + 'px');
       monitor.style.setProperty('--monitor-sample-h', sampleH + 'px');
       monitor.style.setProperty('--monitor-sample-w', sampleW + 'px');
@@ -754,11 +752,16 @@
         var targetLeft = Math.round(mountRect.left + rawLeft) - mountRect.left;
         var targetTop = Math.round(mountRect.top + rawTop) - mountRect.top;
         if (Math.abs((parseFloat(content.style.left) || 0) - targetLeft) < .001 &&
-            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001) {
+            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001 &&
+            content.style.transform === 'none') {
           return;
         }
         content.style.left = targetLeft.toFixed(6) + 'px';
         content.style.top = targetTop.toFixed(6) + 'px';
+        /* de c272-engine centreert met left/top 50% plus translate(-50%,-50%); wij
+           zetten de exacte pixelpositie, dus die translate moet eraf, anders schuift
+           het canvas een halve maat naar linksboven en valt de cirkel half weg */
+        content.style.transform = 'none';
       });
     };
 

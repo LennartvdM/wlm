@@ -76,11 +76,11 @@ de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet
 ## De publicatieschijf
 
 Naast de tekst van "Mijn werk" staat een vlak met omslagen, gepakt als een groot rad
-(`assets/js/pub-disc.js`). Op een breed scherm staat het rechts tot de rand van het scherm met het
-middelpunt rechts buiten beeld; wie langs de tekst scrolt, scrolt gewoon door. Op een smal scherm is
-het een band onder de tekst met het middelpunt eronder. Scrollen met de muis boven de omslagen draait het rad in
+(`assets/js/pub-disc.js`). Het rad is rond, met een grillige bento-rand; zijn middelpunt ligt op de
+rechterrand van het scherm, dus alleen de schermrand snijdt het af. Wie langs de tekst scrolt, scrolt
+gewoon door. De omslagen blijven rechtop in hun meedraaiende tegels. Scrollen met de muis boven de omslagen draait het rad in
 plaats van de pagina. Op een telefoon draait
 een horizontale veeg, met de focus op een omslag de pijltjestoetsen. Een tegel krijgt pas een omslag
-vlak voordat hij de band in draait en geeft hem terug als hij er weer uit is, dus elke omwenteling
+vlak voordat hij van rechts het scherm in draait en geeft hem terug als hij er weer uit is, dus elke omwenteling
 brengt andere publicaties; alle publicaties uit `publicaties.json` doen mee. Zonder JavaScript is het
 een rij omslagen die je zijwaarts scrolt.
