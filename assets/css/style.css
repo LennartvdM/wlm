@@ -1298,11 +1298,28 @@ body.home-scrolly .section.tinted {
 .pub-disc-section,
 body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 4.5rem) clamp(2rem, 5svh, 3.5rem); }
 .pub-disc-section .section-head { margin-bottom: clamp(1.25rem, 3svh, 2rem); }
+.pub-disc-text { padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
 .pub-disc {
   position: relative;
-  max-width: 1440px;
-  height: clamp(19rem, 50svh, 34rem);
-  margin-inline: auto;
+  height: clamp(18rem, 46svh, 26rem);
+  margin-top: clamp(1.5rem, 4svh, 2.5rem);
+}
+/* breed scherm: tekst links op de lijn van .wrap, het rad rechts tot de rand van het
+   scherm. Het rad begint pas voorbij het midden, zodat wie langs de tekst scrolt niet
+   in het rad blijft hangen. 900px = sideBySide in assets/js/pub-disc.js */
+@media (min-width: 900px) {
+  .pub-disc-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 42vw, 46rem);
+    align-items: center;
+  }
+  .pub-disc-text {
+    padding-left: max(clamp(1.25rem, 4vw, 2.5rem), calc((100vw - 71rem) / 2 + clamp(1.25rem, 4vw, 2.5rem)));
+    padding-right: clamp(2rem, 5vw, 4.5rem);
+  }
+  .pub-disc-text .section-head { max-width: 31rem; }
+  .pub-disc-text .intro + .intro { font-size: .95rem; }
+  .pub-disc { height: clamp(26rem, 74svh, 46rem); margin-top: 0; }
 }
 .pub-disc__window {
   position: absolute;
@@ -1311,6 +1328,14 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   touch-action: pan-y;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+@media (min-width: 900px) {
+  .pub-disc__window {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 9%), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
+  }
 }
 .pub-disc__ring { position: absolute; width: 0; height: 0; }
 .pub-disc.is-spinning .pub-disc__ring { will-change: transform; }
@@ -1378,16 +1403,11 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: .6rem 1.4rem;
-  margin-top: clamp(1.25rem, 3svh, 2rem);
 }
 .pub-disc__hint { display: none; font-size: .8rem; letter-spacing: .02em; color: var(--ink-soft); }
 .pub-disc-can-spin .pub-disc__hint { display: inline; }
 
-@media (max-width: 768px) {
-  .pub-disc { height: clamp(18rem, 46svh, 26rem); }
-}
 
 /* --- about band ------------------------------------------------------------ */
 

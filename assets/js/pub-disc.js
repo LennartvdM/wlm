@@ -1,9 +1,11 @@
-/* Publicatieschijf: de omslagen als een groot rad van tegels in een band onder "Mijn werk".
+/* Publicatieschijf: de omslagen als een groot rad van tegels naast de tekst van "Mijn werk".
  *
- * - Het middelpunt van het rad ligt net onder de band. Elke tegel beschrijft dus een
- *   cirkel die voor een deel buiten beeld loopt: draaien laat de omslagen in een boog
- *   door de band zwaaien, en elke tegel gaat één keer per omwenteling het scherm uit.
- * - Het rad draait alleen als de lezer met de muis boven de band scrolt (en de band
+ * - Het middelpunt van het rad ligt buiten de band: rechts ernaast op een breed scherm,
+ *   eronder op een smal scherm. Elke tegel beschrijft dus een cirkel die voor een deel
+ *   buiten beeld loopt, en gaat één keer per omwenteling het scherm uit.
+ * - Op een breed scherm staat het rad opzij, zodat de lezer langs de tekst gewoon verder
+ *   scrolt; alleen wie bewust boven de omslagen scrolt, draait het rad.
+ * - Het rad draait alleen als de lezer met de muis boven de omslagen scrolt (en de band
  *   vrijwel helemaal in beeld staat). Daarbuiten scrolt de pagina gewoon. Op een
  *   touchscreen draait een horizontale veeg; met de focus op een omslag de pijltjes.
  * - Een tegel krijgt pas een omslag vlak voordat hij de band in draait, en geeft hem
@@ -26,6 +28,7 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var sideBySide = window.matchMedia('(min-width: 900px)');
   var DEG_PER_PX = 0.09;      /* wheel: ~9° per muisklik, 40 klikken per omwenteling */
   var DEG_PER_TOUCH_PX = 0.2; /* veeg */
   var DEG_PER_KEY = 12;
@@ -60,8 +63,10 @@
      helemaal buiten de afstand tot de verste hoek. */
   var pack = function (u, gap) {
     var pitch = u + gap;
-    var rIn = CY - H;
-    var rOut = Math.hypot(Math.max(CX, W - CX), CY) + gap;
+    /* afstand van het middelpunt (buiten de band) tot de dichtstbijzijnde en de verste
+       punt van de band */
+    var rIn = Math.hypot(Math.max(0, CX - W, -CX), Math.max(0, CY - H, -CY));
+    var rOut = Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY)) + gap;
     var n = 2 * Math.ceil(rOut / pitch) + 2;
     var off = n / 2;
     var near = function (a0, a1) { return a0 <= 0 && a1 >= 0 ? 0 : Math.min(Math.abs(a0), Math.abs(a1)); };
@@ -193,10 +198,19 @@
     if (!nextW || !nextH) { return; }
     if (nextW === W && nextH === H && slots.length) { return; }
     W = nextW; H = nextH;
-    CX = W / 2;
-    CY = H * 1.22;                 /* middelpunt net onder de band */
+    /* Breed scherm: het rad staat rechts naast de tekst en zijn middelpunt ligt rechts
+       buiten beeld, dus de omslagen glijden omhoog als je omlaag scrolt. Smal scherm:
+       een band onder de tekst met het middelpunt net eronder. (900px = breekpunt in
+       style.css, .pub-disc-block) */
+    if (sideBySide.matches) {
+      CX = W + H * .22;
+      CY = H / 2;
+    } else {
+      CX = W / 2;
+      CY = H * 1.22;
+    }
     var gap = W < 600 ? 6 : 10;
-    var wanted = W < 600 ? 12 : 22; /* omslagen tegelijk (deels) in beeld */
+    var wanted = W < 600 ? 12 : 18; /* omslagen tegelijk (deels) in beeld */
     var tiles = [];
     var u = 240;
     for (; u >= 56; u -= 4) {
