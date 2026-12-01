@@ -136,8 +136,27 @@
     slot.el.classList.add('has-card');
   };
 
+  /* Draait de omslag met de toetsenbordfocus uit beeld, dan gaat de focus eerst naar de
+     zichtbare omslag die het dichtst bij het midden van de band staat; anders valt hij
+     terug naar de body en bereiken de pijltjes het rad niet meer. */
+  var handOffFocus = function (slot) {
+    var rad = angle * Math.PI / 180;
+    var c = Math.cos(rad), s = Math.sin(rad);
+    var best = null, bestD = Infinity;
+    for (var k = 0; k < slots.length; k++) {
+      var other = slots[k];
+      if (other === slot || !other.card || !other.shown) { continue; }
+      var x = CX + other.t.cx * c - other.t.cy * s - W / 2;
+      var y = CY + other.t.cx * s + other.t.cy * c - H / 2;
+      var d = x * x + y * y;
+      if (d < bestD) { bestD = d; best = other; }
+    }
+    if (best) { best.card.focus({ preventScroll: true }); }
+  };
+
   var release = function (slot) {
     if (!slot.card) { return; }
+    if (slot.card.contains(document.activeElement)) { handOffFocus(slot); }
     slot.el.removeChild(slot.card);
     slot.el.classList.remove('has-card');
     queue.push(slot.card);
