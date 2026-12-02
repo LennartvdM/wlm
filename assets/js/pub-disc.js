@@ -17,11 +17,12 @@
  * - Hoe ver een cel uit staat volgt uit zijn plek op de band. Een cel komt al ruim vóór
  *   de top naar buiten en groeit: als de held uit staat, is de volgende al half uit.
  *   Na de top zakt hij terug. Alleen het doel en de vertrekkende held worden held.
- * - Het uittrekken is één familie van vormen met rechte randen, in het assenstelsel van
- *   de cel zelf (de as is zijn straal). Eerst schuift de buitenrand langs de eigen naden
- *   naar buiten: een uitgeschoven wig. Dan komt de binnenrand los en wordt de hals, en
- *   verbreedt het buitenste deel zich tot trechter en kaart; de as draait de laatste
- *   graden mee naar recht als de band aankomt. Geen losse schuif- of tussenstappen.
+ * - De vormen buiten de band hebben rechte randen en staan in het assenstelsel van de
+ *   cel zelf (de as is zijn straal). NAAR de held: eerst schuift de buitenrand langs de
+ *   eigen naden naar buiten (een uitgeschoven wig: de volgende groeit al), dan komt de
+ *   binnenrand los als hals en verbreedt het buitenste deel zich tot trechter en kaart.
+ *   VAN de held terug: één beweging, rechtstreeks van kaart naar cel, zonder omweg langs
+ *   de uitgeschoven wig.
  * - Waar een cel zijn voorganger nadert, wordt hij afgesneden langs een lijn op precies
  *   één naad afstand: hij volgt de vorm van de held met dezelfde naad als overal.
  *
@@ -205,17 +206,71 @@
     return { outer: outer, inner: inner.reverse(), hidden: flag.hidden };
   };
 
-  /* De vorm van een cel bij uittrekgraad e (0 = in de band, 1 = de held): één familie
-     met rechte randen, zonder losse schuif- of tussenstappen.
-     - e ≤ GROW: een uitgeschoven wig (binnenrand in de band, zijkanten op de eigen naden).
-     - e > GROW: van wig naar held in het assenstelsel van de cel zelf. Binnen de band
-       blijven de zijkanten op de eigen naden; pas buiten de band verbreedt de vorm zich. */
-  var pullOut = function (sMid, e) {
-    var g, q;
+  /* ── de vormen buiten de band: één bouwsteen, twee wegen ──
+     Alle vormen hebben rechte randen en worden beschreven in het assenstelsel van de cel
+     zelf: r langs de as (vanuit het middelpunt van de bocht naar buiten), y dwars erop.
+     Binnen de band liggen de zijkanten op de eigen naden; pas buiten de band (voorbij rf)
+     mag de vorm zich verbreden. De as draait pas naar recht als de cel los is van de band. */
+  var build = function (sMid, o) {
+    /* o: { turn, a (binnenrand), sh (schouder), out (buitenrand), hs (halve breedte van de
+       kaart), flatIn, flatOut (0 = boog zoals in de band, 1 = recht) } */
+    var p0 = at(sMid);
+    var theta = Math.atan2(p0.ny, p0.nx);
+    var dth = Math.atan2(Math.sin(Math.PI - theta), Math.cos(Math.PI - theta));
+    var phi = theta + dth * o.turn;
+    var ux = Math.cos(phi), uy = Math.sin(phi), tx = -uy, ty = ux;
+    var ox = cx, oy = cy + (card.t + card.h / 2 - cy) * o.turn;
+    var P = function (r, y) { return [ox + ux * r + tx * y, oy + uy * r + ty * y]; };
+    var halfAng = pitch / rc / 2;
+    var w = function (r) { return r * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng); };
+    var rOut = rc + T / 2, rf = rOut + gap, a1 = rOut + gap + pullX;
+    /* een hoek op de naad, op straal r (flat 0: op de cirkel, 1: op de rechte rand) */
+    var onSeam = function (r, flat) {
+      var x = r, y = w(r);
+      for (var it = 0; it < 3; it++) { x = r * flat + Math.sqrt(Math.max(0, r * r - y * y)) * (1 - flat); y = w(x); }
+      return [x, y];
+    };
+    /* een dwarsrand op straal r van -half tot +half: boog (flat 0) of recht (flat 1) */
+    var cross = function (r, half, flat, n) {
+      var out = [];
+      for (var q = 1; q < n; q++) {
+        var y = -half + 2 * half * q / n;
+        out.push([r * flat + Math.sqrt(Math.max(0, r * r - y * y)) * (1 - flat), y]);
+      }
+      return out;
+    };
+    var top = [], bot = [], innerHalf, innerR = o.a;
+    if (o.a < rf) {
+      var ci = onSeam(o.a, o.flatIn), cb = onSeam(Math.min(rf, o.out), o.out < rf ? o.flatOut : 1);
+      top.push([ci[0], -ci[1]], [cb[0], -cb[1]]);
+      bot.push([ci[0], ci[1]], [cb[0], cb[1]]);
+      innerHalf = ci[1];
+    } else {
+      innerHalf = w(rf) + (neckH / 2 - w(rf)) * smooth((o.a - rf) / Math.max(1, a1 - rf));
+      top.push([o.a, -innerHalf]);
+      bot.push([o.a, innerHalf]);
+    }
+    var pts, cardBox = null;
+    if (o.out > rf) {
+      var sh = Math.max(o.sh, o.a, rf);
+      if (sh < o.out - .5) { top.push([sh, -o.hs]); bot.push([sh, o.hs]); }
+      top.push([o.out, -o.hs]);
+      bot.push([o.out, o.hs]);
+      pts = top.concat(cross(o.out, o.hs, 1, 2), bot.reverse());
+      cardBox = bbox([P(sh, -o.hs), P(o.out, -o.hs), P(o.out, o.hs), P(sh, o.hs)]);
+    } else {
+      /* nog helemaal in de band: de buitenrand tussen de naden */
+      pts = top.concat(cross(o.out, top[top.length - 1][1] * -1, o.flatOut, 6), bot.reverse());
+    }
+    pts = pts.concat(cross(innerR, innerHalf, o.a < rf ? o.flatIn : 1, 6).reverse());
+    return { pts: pts.map(function (q) { return P(q[0], q[1]); }), cardBox: cardBox };
+  };
+
+  /* NAAR de held (de cel nadert de top, d ≤ 0): eerst een uitgeschoven wig (de volgende
+     is al aan het groeien), daarna van wig naar held. */
+  var entryShape = function (sMid, e) {
     if (e <= GROW) {
-      /* uitgeschoven wig: de binnenrand in de band, de zijkanten op de eigen naden, de
-         buitenrand verder naar buiten en van boog naar recht */
-      g = smooth(e / GROW);
+      var g = smooth(e / GROW);
       var arc = edge(sMid, T / 2 + T * REACH * g), inner = edge(sMid, -T / 2);
       var A = arc[0], B = arc[K - 1];
       var outer = arc.map(function (p, n) {
@@ -224,41 +279,42 @@
       });
       return { pts: outer.concat(inner.reverse()), cardBox: null, E: 0 };
     }
-    /* van wig naar held, in het assenstelsel van de cel: r langs de as (vanuit het
-       middelpunt van de bocht naar buiten), y dwars erop */
     var eh = (e - GROW) / (1 - GROW), E = smooth(eh);
-    var p0 = at(sMid);
-    var theta = Math.atan2(p0.ny, p0.nx);
-    /* de as draait pas naar recht (links) als de cel los is van de band */
-    var turn = smooth((eh - .55) / .45);
-    var dth = Math.atan2(Math.sin(Math.PI - theta), Math.cos(Math.PI - theta));
-    var phi = theta + dth * turn;
-    var ux = Math.cos(phi), uy = Math.sin(phi), tx = -uy, ty = ux;
-    var ox = cx, oy = cy + (card.t + card.h / 2 - cy) * turn;
-    var P = function (r, y) { return [ox + ux * r + tx * y, oy + uy * r + ty * y]; };
-    var halfAng = pitch / rc / 2;
-    var w = function (r) { return r * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng); };
-    var rIn = rc - T / 2, rOut = rc + T / 2, rf = rOut + gap, a1 = rOut + gap + pullX;
-    var o0 = rOut + T * REACH;
-    var a = rIn + (a1 - rIn) * smooth(eh / .55);            /* binnenrand: van de band naar de hals */
-    var sh = o0 + (a1 + funnelLen - o0) * E;                  /* schouder: waar de kaart begint */
-    var o = o0 + (a1 + funnelLen + card.w - o0) * E;          /* buitenrand */
-    var hs = w(o0) + (card.h / 2 - w(o0)) * E;                /* halve breedte van de kaart */
-    var top = [], bot = [];
-    if (a < rf) {
-      /* nog (deels) in de band: daar blijven de zijkanten op de eigen naden */
-      top.push(P(a, -w(a)), P(rf, -w(rf)));
-      bot.push(P(a, w(a)), P(rf, w(rf)));
-    } else {
-      var hi = w(rf) + (neckH / 2 - w(rf)) * smooth((a - rf) / Math.max(1, a1 - rf));
-      top.push(P(a, -hi));
-      bot.push(P(a, hi));
-    }
-    if (sh > Math.max(a, rf) + 1) { top.push(P(sh, -hs)); bot.push(P(sh, hs)); }
-    top.push(P(o, -hs));
-    bot.push(P(o, hs));
-    var pts = top.concat(bot.reverse());
-    return { pts: pts, cardBox: bbox([P(sh, -hs), P(o, -hs), P(o, hs), P(sh, hs)]), E: E };
+    var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
+    /* de uitgeschoven wig eindigt op een rechte koorde: dat is zijn plek langs de as */
+    var o0 = (rOut + T * REACH) * Math.cos(halfAng) + (gap / 2) * Math.sin(halfAng);
+    var w0 = o0 * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng);
+    var res = build(sMid, {
+      turn: smooth((eh - .55) / .45),
+      a: rIn + (a1 - rIn) * smooth(eh / .55),
+      sh: o0 + (a1 + funnelLen - o0) * E,
+      out: o0 + (a1 + funnelLen + card.w - o0) * E,
+      hs: w0 + (card.h / 2 - w0) * E,
+      flatIn: smooth(eh / .3),
+      flatOut: 1
+    });
+    res.E = E;
+    return res;
+  };
+
+  /* VAN de held terug de band in (de cel is de top voorbij, d > 0): één beweging,
+     rechtstreeks van kaart naar cel. De kaart krimpt terwijl de hals de band in zakt;
+     geen omweg langs de uitgeschoven wig. x: 1 = held, 0 = cel in de band. */
+  var exitShape = function (sMid, x) {
+    var X = smooth(x);
+    var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
+    var wOut = rOut * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng);
+    var res = build(sMid, {
+      turn: smooth((x - .5) / .5),
+      a: rIn + (a1 - rIn) * smooth(x / .5),
+      sh: rOut + (a1 + funnelLen - rOut) * X,
+      out: rOut + (a1 + funnelLen + card.w - rOut) * X,
+      hs: wOut + (card.h / 2 - wOut) * X,
+      flatIn: smooth(x / .3),
+      flatOut: smooth(X * 5)
+    });
+    res.E = X;
+    return res;
   };
 
   /* Een groeiende cel volgt zijn voorganger: hij wordt afgesneden langs een lijn die
@@ -367,11 +423,10 @@
 
   /* e als functie van de plek op de band (d in stappen; negatief = nadert de top) */
   var profile = function (d) {
-    if (d <= -ANT || d >= DEP) { return 0; }
+    if (d <= -ANT) { return 0; }
     if (d < -1) { return GROW * smooth((d + ANT) / (ANT - 1)); }
     if (d < -MORPH) { return GROW; }
-    if (d > MORPH) { return GROW * smooth((DEP - d) / (DEP - MORPH)); }
-    return GROW + (1 - GROW) * (1 - Math.abs(d) / MORPH);
+    return GROW + (1 - GROW) * (1 + Math.min(0, d) / MORPH);
   };
 
   /* Eén pas per frame. Hoe ver een cel uit staat volgt uit zijn plek op de band; alleen
@@ -408,9 +463,22 @@
     for (k = 0; k < N; k++) {
       cell = cells[k];
       var d = offset(k);
-      var e = profile(d);
-      if (k !== target && !(origin === k && d > 0)) { e = Math.min(e, RADIAL); }
+      /* Wie held mag zijn (het doel en de vertrekkende held): vóór de top de weg naar de
+         held, voorbij de top de rechtstreekse weg terug. Cellen die alleen passeren
+         blijven een wig: uitgeschoven tot de top, daarna in één beweging terug. */
+      var heroic = k === target || k === origin;
+      var e, exitX = -1;
+      if (d <= 0) {
+        e = profile(d);
+        if (!heroic) { e = Math.min(e, GROW); }
+      } else if (heroic) {
+        exitX = clamp(1 - d / DEP, 0, 1);
+        e = exitX;
+      } else {
+        e = GROW * smooth(clamp(1 - d / DEP, 0, 1));
+      }
       cell.e = e;
+      cell.exitX = exitX;
       cell.shapeNow = cellShape(cell.s);
       var minX = Infinity;
       cell.shapeNow.outer.concat(cell.shapeNow.inner).forEach(function (p) { minX = Math.min(minX, p[0]); });
@@ -429,7 +497,7 @@
     outs.sort(function (a, b) { return b.e - a.e; });
     var ghosts = [];
     outs.forEach(function (c) {
-      var po = pullOut(c.s, c.e);
+      var po = c.exitX >= 0 ? exitShape(c.s, c.exitX) : entryShape(c.s, c.e);
       var pts = po.pts;
       /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
       placed.forEach(function (q) { if (pts.length >= 3) { pts = clipAway(pts, q); } });
@@ -451,7 +519,7 @@
       meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e });
       placed.push(pts);
       setFlags(c, c.e);
-      if (c.e > GROW + .05) { ghosts.push(c); }
+      if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
     });
 
     /* de lege plekken die uitgetrokken cellen achterlaten (lopen mee met de band) */
