@@ -19,7 +19,8 @@
  *   Na de top zakt hij terug. Alleen het doel en de vertrekkende held worden held.
  * - De vormen buiten de band hebben rechte randen en staan in het assenstelsel van de
  *   cel zelf (de as is zijn straal). NAAR de held: eerst schuift de buitenrand langs de
- *   eigen naden naar buiten (een uitgeschoven wig: de volgende groeit al), dan komt de
+ *   eigen naden naar buiten tot de buitencirkel, de straal waar de kaart van de held
+ *   begint (een uitgeschoven wig met een boog als buitenrand: de volgende groeit al), dan komt de
  *   binnenrand los als hals en verbreedt het buitenste deel zich tot trechter en kaart.
  *   VAN de held terug: één beweging, rechtstreeks van kaart naar cel, zonder omweg langs
  *   de uitgeschoven wig.
@@ -64,7 +65,6 @@
        straal van de cel en draait de laatste graden mee naar recht als de band aankomt. */
   var GROW = .3;
   var RADIAL = GROW;       /* cellen die alleen passeren of wachten, groeien hooguit tot hier */
-  var REACH = 1.5;         /* zo ver (in banddiktes) schuift een wig naar buiten */
   /* e hangt alleen af van de plek op de band (d: stappen tot de top, negatief = nadert):
      van ANT tot 1 stap vóór de top schuift een cel uit; één stap voor de top (de
      volgende, terwijl de held uit staat) is hij een hele uitgeschoven wig; binnen MORPH
@@ -252,12 +252,15 @@
     }
     var pts, cardBox = null;
     if (o.out > rf) {
+      /* de buitenrand: een boog om het middelpunt (flatOut 0) of recht (flatOut 1); de
+         hoeken liggen op die rand */
       var sh = Math.max(o.sh, o.a, rf);
-      if (sh < o.out - .5) { top.push([sh, -o.hs]); bot.push([sh, o.hs]); }
-      top.push([o.out, -o.hs]);
-      bot.push([o.out, o.hs]);
-      pts = top.concat(cross(o.out, o.hs, 1, 2), bot.reverse());
-      cardBox = bbox([P(sh, -o.hs), P(o.out, -o.hs), P(o.out, o.hs), P(sh, o.hs)]);
+      var xo = o.out * o.flatOut + Math.sqrt(Math.max(0, o.out * o.out - o.hs * o.hs)) * (1 - o.flatOut);
+      if (sh < xo - .5) { top.push([sh, -o.hs]); bot.push([sh, o.hs]); }
+      top.push([xo, -o.hs]);
+      bot.push([xo, o.hs]);
+      pts = top.concat(cross(o.out, o.hs, o.flatOut, 6), bot.reverse());
+      cardBox = bbox([P(Math.min(sh, xo), -o.hs), P(o.out, -o.hs), P(o.out, o.hs), P(Math.min(sh, xo), o.hs)]);
     } else {
       /* nog helemaal in de band: de buitenrand tussen de naden */
       pts = top.concat(cross(o.out, top[top.length - 1][1] * -1, o.flatOut, 6), bot.reverse());
@@ -269,29 +272,27 @@
   /* NAAR de held (de cel nadert de top, d ≤ 0): eerst een uitgeschoven wig (de volgende
      is al aan het groeien), daarna van wig naar held. */
   var entryShape = function (sMid, e) {
-    if (e <= GROW) {
-      var g = smooth(e / GROW);
-      var arc = edge(sMid, T / 2 + T * REACH * g), inner = edge(sMid, -T / 2);
-      var A = arc[0], B = arc[K - 1];
-      var outer = arc.map(function (p, n) {
-        var t = n / (K - 1);
-        return [p[0] + (A[0] + (B[0] - A[0]) * t - p[0]) * g, p[1] + (A[1] + (B[1] - A[1]) * t - p[1]) * g];
-      });
-      return { pts: outer.concat(inner.reverse()), cardBox: null, E: 0 };
-    }
-    var eh = (e - GROW) / (1 - GROW), E = smooth(eh);
     var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
-    /* de uitgeschoven wig eindigt op een rechte koorde: dat is zijn plek langs de as */
-    var o0 = (rOut + T * REACH) * Math.cos(halfAng) + (gap / 2) * Math.sin(halfAng);
-    var w0 = o0 * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng);
+    /* De buitencirkel: de straal waarop de kaart van de held begint (het brede eind van de
+       trechter). Tot daar mag een wig uitschuiven, en niet verder; zijn buitenrand is een
+       boog op die cirkel, om hetzelfde middelpunt als de band. */
+    var r2 = a1 + funnelLen;
+    if (e <= GROW) {
+      var arc = edge(sMid, T / 2 + (r2 - rOut) * smooth(e / GROW)), inner = edge(sMid, -T / 2);
+      return { pts: arc.concat(inner.reverse()), cardBox: null, E: 0 };
+    }
+    /* van wig naar held: de schouder blijft op de buitencirkel, de kaart groeit er
+       vanaf naar buiten en de boog wordt recht */
+    var eh = (e - GROW) / (1 - GROW), E = smooth(eh);
+    var w0 = r2 * Math.sin(halfAng) - (gap / 2) * Math.cos(halfAng);   /* halve breedte van de wig op de buitencirkel */
     var res = build(sMid, {
       turn: smooth((eh - .55) / .45),
       a: rIn + (a1 - rIn) * smooth(eh / .55),
-      sh: o0 + (a1 + funnelLen - o0) * E,
-      out: o0 + (a1 + funnelLen + card.w - o0) * E,
+      sh: r2,
+      out: r2 + card.w * E,
       hs: w0 + (card.h / 2 - w0) * E,
       flatIn: smooth(eh / .3),
-      flatOut: 1
+      flatOut: smooth(eh / .35)
     });
     res.E = E;
     return res;

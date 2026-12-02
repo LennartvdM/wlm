@@ -88,8 +88,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
   assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:
   - *naar de held* (de cel nadert de top): eerst een uitgeschoven wig (één stap voor de top is de
-    volgende al helemaal uit), dan komt de binnenrand los als hals en verbreedt het buitenste deel zich
-    tot trechter en kaart;
+    volgende al helemaal uit). Een wig schuift uit tot de **buitencirkel**: de straal waarop de kaart van
+    de held begint, om hetzelfde middelpunt als de band. Zijn buitenrand is een boog op die cirkel; er
+    steekt nooit iets voorbij. Dan komt de binnenrand los als hals en groeit de kaart vanaf die cirkel
+    naar buiten;
   - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
