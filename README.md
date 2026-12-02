@@ -79,8 +79,12 @@ Naast de tekst van "Mijn werk" staat een rond bento-rad van omslagen (`assets/js
 een grillige rand en een naaf vlak bij de rechterrand van het scherm. Het rad is een kiesschijf door
 het werk, in tijdsvolgorde:
 
-- De publicatie op negen uur is de **held**: zij ligt op een grote, rechte kaart met de hele omslag,
-  jaar, soort, titel, auteurs en de link naar de pdf. De naaf toont het jaar.
+- De tegel die negen uur nadert **vervormt tot de held**: hij schuift uit het rad, draait recht, groeit
+  uit tot de hele omslag (3:4) en landt op de kaart met jaar, soort, titel en auteurs. Bij de volgende
+  stap vervormt hij terug naar zijn cel. Het is de tegel zelf, geen kopie; de buren wijken voor hem uit.
+  De tekst op de kaart en het jaar in de naaf wisselen halverwege de vervorming.
+- Het rad is geen gedraaid element: `pub-disc.js` plaatst en kantelt elke tegel zelf. Zo delen de
+  tegels en de kaart één stapelvolgorde en kan de held bovenop de kaart landen.
 - Elke stap draait het rad één tegel verder. Omlaag is ouder, omhoog nieuwer; dezelfde stap terug
   brengt dezelfde publicatie terug. Tegels wisselen van omslag op drie uur, buiten beeld.
 - Stappen kan met scrollen boven het rad of de kaart, de knoppen op de kaart, de pijltjestoetsen, een

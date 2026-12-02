@@ -1318,21 +1318,18 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   touch-action: pan-y;
 }
 
-/* het rad: de as (pub-disc.js zet left/top); 'gewapend' komt het iets naar voren */
-.pub-disc__axis {
-  position: absolute;
-  width: 0;
-  height: 0;
-  transition: transform .5s cubic-bezier(.2, .8, .2, 1);
-}
-.pub-disc.is-armed .pub-disc__axis { transform: scale(1.02); }
+/* het rad: de as (pub-disc.js zet left/top). As en ring zijn bewust géén gedraaide
+   of geschaalde elementen: pub-disc.js plaatst en kantelt elke tegel zelf, zodat de
+   tegels en de kaart één stapelvolgorde delen en de held bovenop de kaart kan landen. */
+.pub-disc__axis { position: absolute; width: 0; height: 0; }
 .pub-disc__ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.pub-disc.is-spinning .pub-disc__ring,
+.pub-disc.is-spinning .pub-disc__tile,
 .pub-disc.is-spinning .pub-disc__tile > a { will-change: transform; }
 
 /* de naaf: het jaar van de held, als een teller */
 .pub-disc__hub {
   position: absolute;
+  z-index: 2;
   left: calc(var(--pub-disc-hub, 6rem) / -2);
   top: calc(var(--pub-disc-hub, 6rem) / -2);
   display: grid;
@@ -1355,7 +1352,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc.is-armed .pub-disc__hub-year { color: var(--yellow); }
 
-/* de tegels */
+/* de tegels (plaats, kanteling en, voor de held, de maat komen uit pub-disc.js) */
 .pub-disc__tile {
   position: absolute;
   border-radius: 4px;
@@ -1364,23 +1361,25 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   box-shadow: 0 6px 18px -8px rgba(38, 37, 31, .45);
   contain: layout paint;
   cursor: pointer;
-  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, opacity .3s ease;
+  transition: scale .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
 }
 .pub-disc.is-armed .pub-disc__tile { box-shadow: 0 10px 22px -10px rgba(38, 37, 31, .5); }
 @media (hover: hover) {
-  .pub-disc:not(.is-spinning) .pub-disc__tile:hover {
-    z-index: 2;
-    transform: scale(1.07);
+  .pub-disc:not(.is-spinning) .pub-disc__tile:not(.is-hero):hover {
+    z-index: 3;
+    scale: 1.07;
     box-shadow: 0 18px 34px -14px rgba(38, 37, 31, .6);
   }
 }
-/* de tegel van de held: zijn omslag ligt op de kaart, hier blijft een schim */
-.pub-disc__tile.is-hero { box-shadow: 0 0 0 2px var(--yellow); }
-.pub-disc__tile.is-hero > a { opacity: .32; }
+/* de held: de tegel die tot de hele omslag is uitgegroeid en op de kaart ligt */
+.pub-disc__tile.is-hero,
+.pub-disc.is-armed .pub-disc__tile.is-hero { box-shadow: 0 14px 30px -14px rgba(38, 37, 31, .55); }
+.pub-disc__tile.is-hero:focus-within { box-shadow: 0 0 0 3px var(--yellow), 0 14px 30px -14px rgba(38, 37, 31, .55); }
+.pub-disc__tile > a:focus { outline: none; }
 .pub-disc__tile > a,
 .pub-disc__pool a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
 /* in een tegel: de link draait terug (pub-disc.js zet de transform) */
-.pub-disc__tile > a { transform-origin: 50% 50%; transition: opacity .3s ease; }
+.pub-disc__tile > a { transform-origin: 50% 50%; }
 .pub-disc__tile > a > img { position: absolute; inset: 0; }
 .pub-disc__tile img,
 .pub-disc__pool img {
@@ -1392,8 +1391,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__tile.is-tall img { object-position: 50% 50%; }
 .pub-disc__tile .cover,
-.pub-disc__pool .cover,
-.pub-disc__hero-visual .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.pub-disc__pool .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
 .pub-disc__tile .card-title { display: none; }
 /* getekende omslag in een tegel: alleen de titel, in het midden van het venster, op
    normale grootte (pub-disc.js zet --inv = 1 / de vergroting van de omslag) */
@@ -1413,11 +1411,25 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   transform-origin: 50% 50%;
 }
 
+/* als held krijgt de getekende omslag zijn volle opmaak terug */
+.pub-disc__tile.is-hero .cover--set { justify-content: flex-start; align-items: stretch; padding: 10%; text-align: left; }
+.pub-disc__tile.is-hero .cover--set::before { display: block; }
+.pub-disc__tile.is-hero .cover--set .cover__type,
+.pub-disc__tile.is-hero .cover--set .cover__year { display: block; }
+.pub-disc__tile.is-hero .cover--set .cover__title {
+  display: block;
+  max-width: none;
+  margin-top: 6%;
+  overflow: visible;
+  font-size: clamp(13px, 8cqi, 19px);
+  transform: none;
+}
+
 /* de held: een kaart op negen uur, half over de rand van het rad (pub-disc.js zet
    left en width); omslag in de echte verhouding, daaronder jaar, soort, titel */
 .pub-disc__hero {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   top: 50%;
   padding: var(--pub-hero-pad, 12px);
   border-radius: 8px;
@@ -1427,24 +1439,8 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   transition: box-shadow .4s ease;
 }
 .pub-disc.is-armed .pub-disc__hero { box-shadow: 0 36px 70px -24px rgba(38, 37, 31, .58), 0 0 0 1px rgba(38, 37, 31, .08); }
-.pub-disc__hero-cover {
-  position: relative;
-  display: block;
-  aspect-ratio: 3 / 4;
-  border-radius: 4px;
-  background: var(--paper-deep);
-}
-.pub-disc__hero-visual {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: 0 8px 22px -12px rgba(38, 37, 31, .5);
-}
-.pub-disc__hero-visual img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.pub-disc__hero-visual.is-landscape { background: var(--paper-deep); }
-.pub-disc__hero-visual.is-landscape img { object-fit: contain; object-position: 50% 50%; }
-.pub-disc__hero-cover:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+/* het vak waarin de held landt: de omslag in haar echte verhouding */
+.pub-disc__hero-bay { aspect-ratio: 3 / 4; border-radius: 4px; background: var(--paper-deep); }
 .pub-disc__hero-text { padding: .8rem .15rem .1rem; }
 .pub-disc__hero-kicker {
   margin: 0 0 .3rem;
@@ -1456,7 +1452,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__hero-title {
   display: -webkit-box;
-  min-height: 2.6em;
+  height: 3.9em;
   overflow: hidden;
   font-size: .95rem;
   font-weight: 700;
@@ -1468,6 +1464,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__hero-title:hover { color: var(--green); text-decoration: underline; }
 .pub-disc__hero-authors {
+  min-height: 1.5em;
   margin: .3rem 0 0;
   overflow: hidden;
   font-size: .76rem;

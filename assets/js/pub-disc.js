@@ -1,12 +1,15 @@
-/* Publicatieschijf: een rond bento-rad van omslagen met één held.
+/* Publicatieschijf: een rond bento-rad van omslagen waarin één tegel de held wordt.
  *
  * Idee
- * - Het rad is een kiesschijf door het werk, in tijdsvolgorde. De publicatie op negen
- *   uur is de held: zij wordt uit het rad gedeeld op een grote, rechte kaart met jaar,
- *   soort, titel en de link naar de pdf. De naaf toont het jaar, als een teller.
- * - Elke stap draait het rad één tegel verder: omlaag scrollen gaat terug in de tijd,
- *   omhoog weer vooruit. Dezelfde stap terug brengt dezelfde publicatie terug; er is
- *   geen toeval.
+ * - Het rad is een kiesschijf door het werk, in tijdsvolgorde. De tegel die negen uur
+ *   nadert, vervormt tot de held: hij schuift uit het rad naar voren, draait recht,
+ *   groeit uit tot de hele omslag in haar echte verhouding en landt op de kaart met
+ *   jaar, soort en titel. Bij de volgende stap vervormt hij terug naar zijn cel en
+ *   neemt de volgende tegel het over. Er zijn geen kopieën: de held is de tegel zelf.
+ * - De tegels eromheen wijken voor de held uit, zodat het rad om hem heen plooit.
+ * - Elke stap draait het rad één tegel verder: omlaag gaat terug in de tijd, omhoog
+ *   weer vooruit. Dezelfde stap terug brengt dezelfde publicatie terug. De naaf toont
+ *   het jaar, als een teller.
  *
  * Vorm
  * - Een rond raster van tegels met een grillige bento-rand rond een naaf vlak bij de
@@ -21,7 +24,7 @@
  * - Scrollen met de muis boven het rad of de kaart (als het blok vrijwel helemaal in
  *   beeld staat): één stap per klik. Daarbuiten scrolt de pagina gewoon.
  * - De knoppen op de kaart, de pijltjestoetsen, een horizontale veeg, of een klik op
- *   een tegel (die wordt dan de held).
+ *   een tegel (die wordt dan de held). Een klik op de held opent de pdf.
  *
  * De lijst (ul.pub-disc__pool) wordt gegenereerd door scripts/build-publicaties.mjs.
  */
@@ -40,9 +43,9 @@
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var STEP_PX = 70;        /* trackpad: zoveel scroll per stap */
   var STEP_TOUCH_PX = 46;  /* veeg */
-  var EASE = .12;          /* aandeel van de resterende hoek per frame (60 Hz) */
   var MAX_TILES = Math.min(20, Math.floor(P / 2));
   var SHAPES = [['big', 2, 2, .2], ['tall', 1, 2, .34], ['wide', 2, 1, .16], ['small', 1, 1, .3]];
+  var RAD = Math.PI / 180;
 
   var mod = function (a, b) { return ((a % b) + b) % b; };
 
@@ -56,7 +59,6 @@
   var win = el('div', 'pub-disc__window');
   var axis = el('div', 'pub-disc__axis');
   var ring = el('div', 'pub-disc__ring');
-  ring.setAttribute('aria-hidden', 'true');
   var hub = el('span', 'pub-disc__hub');
   hub.setAttribute('aria-hidden', 'true');
   var hubYear = el('span', 'pub-disc__hub-year');
@@ -64,11 +66,12 @@
   axis.appendChild(ring);
   axis.appendChild(hub);
 
+  /* de kaart: een leeg vak waarin de held landt, met daaronder zijn gegevens */
   var chevron = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var stage = el('div', 'pub-disc__hero');
   stage.setAttribute('role', 'group');
   stage.setAttribute('aria-label', 'Publicatie in beeld');
-  var heroLink = el('a', 'pub-disc__hero-cover');
+  var heroBay = el('div', 'pub-disc__hero-bay');
   var heroText = el('div', 'pub-disc__hero-text');
   var heroKicker = el('p', 'pub-disc__hero-kicker');
   var heroTitle = el('a', 'pub-disc__hero-title');
@@ -90,7 +93,7 @@
   heroText.appendChild(heroTitle);
   heroText.appendChild(heroAuthors);
   heroText.appendChild(heroFoot);
-  stage.appendChild(heroLink);
+  stage.appendChild(heroBay);
   stage.appendChild(heroText);
 
   win.appendChild(axis);
@@ -102,9 +105,12 @@
   var W = 0, H = 0, CX = 0, CY = 0, R = 0, rHub = 0, N = 0;
   var slots = [];        /* op rang (hoek) gesorteerd */
   var stations = [];     /* hoek van het rad waarbij tegel k de held is, oplopend */
+  var gapNext = [];      /* hoek tot het station van de volgende tegel */
   var step = 0;          /* held = publicatie mod(step, P) */
-  var angle = 0, target = 0, raf = 0, lastTime = 0;
-  var lastStepAt = 0;
+  var angle = 0, target = 0, raf = 0;
+  /* de landingsplek van de held en het veld waarmee de buren uitwijken, t.o.v. de as */
+  var heroX = 0, heroY = 0, heroW = 0, heroH = 0;
+  var fieldX = 0, fieldY = 0, fieldA = 0, fieldS = 1;
 
   /* vaste seed: hetzelfde patroon bij elk bezoek */
   var rng = function (seed) {
@@ -162,26 +168,10 @@
 
   var angleFor = function (s) { return Math.floor(s / N) * 360 + stations[mod(s, N)]; };
 
-  /* welke publicatie hoort bij deze hoek in tegel k? Wisselt op een halve omwenteling
-     van zijn heldenplek, dus op drie uur: rechts buiten beeld. */
-  var indexFor = function (k) {
-    return mod(Math.round((angle - stations[k]) / 360) * N + k, P);
-  };
-
-  /* De tegel draait mee met het rad, de omslag erin draait terug: het beeld blijft
-     rechtop, de gekantelde tegel is een venster erop. De omslag wordt zo ver vergroot
-     dat hij het venster bij elke hoek vult; getekende tekst krimpt evenveel terug. */
-  var upright = function (slot, ac, as) {
-    var t = slot.t;
-    var grow = Math.max((t.w * ac + t.h * as) / t.w, (t.w * as + t.h * ac) / t.h);
-    slot.card.style.transform = 'rotate(' + (-angle).toFixed(3) + 'deg) scale(' + grow.toFixed(4) + ')';
-    if (slot.set) { slot.set.style.setProperty('--inv', (1 / grow).toFixed(4)); }
-  };
-
   var seat = function (slot, card) {
     slot.card = card;
     slot.set = card.querySelector('.cover--set');
-    card.tabIndex = -1;
+    card.tabIndex = N && slot.rank === mod(step, N) ? 0 : -1;
     slot.el.appendChild(card);
   };
   var unseat = function (slot) {
@@ -193,13 +183,19 @@
     slot.set = null;
   };
 
+  /* Eén pas per frame over alle tegels:
+     1. inhoud: welke publicatie hoort bij deze hoek? (wisselt op drie uur, buiten beeld)
+     2. heldhaftigheid e (0…1): hoe dicht is de tegel bij zijn moment op negen uur?
+     3. plaats: de plek op het rad, weggeduwd door de held, of onderweg naar de kaart
+     4. vorm: de maat van de cel, of onderweg naar de hele omslag; de tegel draait recht
+     5. beeld: de omslag draait de resterende kanteling terug en vult het venster */
   var update = function () {
-    var rad = angle * Math.PI / 180;
-    var ac = Math.abs(Math.cos(rad)), as = Math.abs(Math.sin(rad));
     var k, slot, changed = null;
     for (k = 0; k < N; k++) {
       slot = slots[k];
-      var idx = indexFor(k);
+      var turn = Math.round((angle - stations[k]) / 360);
+      var idx = mod(turn * N + k, P);
+      slot.turn = turn;
       if (idx !== slot.idx) {
         slot.idx = idx;
         unseat(slot);
@@ -207,80 +203,87 @@
       }
     }
     if (changed) { changed.forEach(function (s) { seat(s, cards[s.idx]); }); }
-    for (k = 0; k < N; k++) { upright(slots[k], ac, as); }
+
+    var c = Math.cos(angle * RAD), s = Math.sin(angle * RAD);
+    var lead = null, leadE = -1;
+    for (k = 0; k < N; k++) {
+      slot = slots[k];
+      var t = slot.t;
+      /* d: graden voorbij (of vóór) het eigen heldenmoment */
+      var d = angle - (slot.turn * 360 + stations[k]);
+      var span = d < 0 ? gapNext[mod(k - 1, N)] : gapNext[k];
+      var hness = 1 - Math.abs(d) / span;
+      var e = hness <= 0 ? 0 : hness * hness * (3 - 2 * hness);
+      if (e > leadE) { leadE = e; lead = slot; }
+
+      /* middelpunt op het scherm t.o.v. de as */
+      var X = t.cx * c - t.cy * s, Y = t.cx * s + t.cy * c;
+      /* uitwijken voor de held */
+      var px = X - fieldX, py = Y - fieldY;
+      var dist = Math.hypot(px, py) || 1;
+      var push = fieldA * Math.exp(-(dist * dist) / (fieldS * fieldS)) * (1 - e);
+      var bx = X + px / dist * push, by = Y + py / dist * push;
+      /* onderweg naar de kaart */
+      var fx = bx + (heroX - bx) * e, fy = by + (heroY - by) * e;
+
+      var w = t.w + (heroW - t.w) * e, h = t.h + (heroH - t.h) * e;
+      /* de tegel draait recht: zijn eigen kanteling op het heldenmoment (slot.a0, de
+         kortste weg naar rechtop) plus wat het rad sindsdien verder draaide */
+      var rho = e ? -(slot.a0 + d) * e : 0;
+      if (e > 0 || slot.morphed) {
+        slot.el.style.width = w.toFixed(1) + 'px';
+        slot.el.style.height = h.toFixed(1) + 'px';
+        slot.el.style.zIndex = e > 0 ? (e > .5 ? 7 : 6) : '';
+        slot.morphed = e > 0;
+        var isHero = e > .6;
+        if (isHero !== slot.hero) { slot.hero = isHero; slot.el.classList.toggle('is-hero', isHero); }
+      }
+      /* Het rad zelf is geen gedraaid element: elke tegel krijgt zijn eigen plaats en
+         kanteling. Zo delen de tegels en de kaart één stapelvolgorde, en kan de held
+         bovenop de kaart landen terwijl de andere tegels eronder door draaien. */
+      var net = angle + rho;
+      slot.el.style.transform = 'translate(' + (fx - t.x - w / 2).toFixed(2) + 'px,' + (fy - t.y - h / 2).toFixed(2) + 'px) rotate(' + net.toFixed(3) + 'deg)';
+
+      /* de omslag: rechtop in het (nog) gekantelde venster, zo ver vergroot dat hij het vult */
+      var ac = Math.abs(Math.cos(net * RAD)), as = Math.abs(Math.sin(net * RAD));
+      var grow = Math.max((w * ac + h * as) / w, (w * as + h * ac) / h);
+      slot.card.style.transform = 'rotate(' + (-net).toFixed(3) + 'deg) scale(' + grow.toFixed(4) + ')';
+      if (slot.set) { slot.set.style.setProperty('--inv', (1 / grow).toFixed(4)); }
+    }
+    /* de tekst op de kaart en het jaar in de naaf volgen de tegel die nu het meest
+       held is: ze wisselen halverwege de vervorming, en tellen mee bij snel bladeren */
+    if (lead && lead.idx !== shownIdx) { caption(lead.idx); }
   };
 
-  var apply = function () {
-    ring.style.transform = 'rotate(' + angle.toFixed(3) + 'deg)';
-    update();
-  };
+  var apply = update;
 
-  /* ── de held ── */
-  var heroVisual = null;
-  var showHero = function (fly) {
-    var card = cards[mod(step, P)];
+  /* ── de gegevens van de held en het jaar in de naaf ── */
+  var shownIdx = -1;
+  var caption = function (idx) {
+    shownIdx = idx;
+    var card = cards[idx];
     var year = card.getAttribute('data-year') || '';
     var type = card.getAttribute('data-type') || '';
     var authors = card.getAttribute('data-authors') || '';
     var titleEl = card.querySelector('.card-title');
-    var title = titleEl ? titleEl.textContent : '';
     hubYear.textContent = year;
     heroKicker.textContent = [year, type].filter(Boolean).join(' · ');
-    heroTitle.textContent = title;
-    heroAuthors.textContent = authors;
-    heroAuthors.hidden = !authors;
+    heroTitle.textContent = titleEl ? titleEl.textContent : '';
+    heroTitle.href = card.href;
+    if (card.rel) { heroTitle.rel = card.rel; } else { heroTitle.removeAttribute('rel'); }
+    heroAuthors.textContent = authors || ' ';
     heroFacts.textContent = card.getAttribute('data-facts') || '';
-    [heroLink, heroTitle].forEach(function (a) {
-      a.href = card.href;
-      if (card.rel) { a.rel = card.rel; } else { a.removeAttribute('rel'); }
-    });
-    heroLink.setAttribute('aria-label', title);
+  };
 
+  /* alleen de held (het doel van de stap) is een tabstop; de andere tegels zijn decor
+     voor hulpsoftware */
+  var roles = function () {
     var heroSlot = slots[mod(step, N)];
-    slots.forEach(function (s) { s.el.classList.toggle('is-hero', s === heroSlot); });
-
-    /* het beeld: een kopie van de omslag (foto of getekend) */
-    var src = card.querySelector('img, .cover');
-    var visual = el('span', 'pub-disc__hero-visual');
-    if (src) {
-      var copy = src.cloneNode(true);
-      if (copy.tagName === 'IMG') {
-        copy.loading = 'eager';
-        if (Number(copy.getAttribute('width')) > Number(copy.getAttribute('height'))) { visual.classList.add('is-landscape'); }
-      } else {
-        copy.style.removeProperty('--inv');
-      }
-      visual.appendChild(copy);
-    }
-    var old = heroVisual;
-    heroVisual = visual;
-    heroLink.appendChild(visual);
-    var animate = !reduceMotion && typeof visual.animate === 'function';
-    if (old) {
-      if (animate) {
-        old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' })
-          .onfinish = function () { if (old.parentNode) { old.parentNode.removeChild(old); } };
-      } else if (old.parentNode) {
-        old.parentNode.removeChild(old);
-      }
-    }
-    if (!animate) { return; }
-    if (fly && heroSlot) {
-      /* de omslag vliegt van zijn tegel in het rad naar de kaart */
-      var from = heroSlot.el.getBoundingClientRect();
-      var to = heroLink.getBoundingClientRect();
-      if (from.width && to.width) {
-        var dx = (from.left + from.width / 2) - (to.left + to.width / 2);
-        var dy = (from.top + from.height / 2) - (to.top + to.height / 2);
-        var sc = Math.max(.2, Math.min(1, heroSlot.t.w / to.width));
-        visual.animate([
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')', opacity: .5 },
-          { transform: 'none', opacity: 1 }
-        ], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        return;
-      }
-    }
-    visual.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    slots.forEach(function (s) {
+      var isHero = s === heroSlot;
+      if (s.card) { s.card.tabIndex = isHero ? 0 : -1; }
+      if (isHero) { s.el.removeAttribute('aria-hidden'); } else { s.el.setAttribute('aria-hidden', 'true'); }
+    });
   };
 
   /* ── maatvoering ── */
@@ -313,11 +316,12 @@
     root.style.setProperty('--pub-disc-hub', Math.round(rHub * 2) + 'px');
 
     /* rang: de volgorde waarin de tegels negen uur passeren als het rad met de klok
-       mee draait. De heldenhoek van tegel k ligt halverwege zijn echte hoek en een
+       mee draait. Het station van tegel k ligt halverwege zijn echte hoek en een
        gelijke verdeling, zodat de stappen niet te ongelijk worden. */
     tiles.forEach(function (t) { t.a = mod(180 - Math.atan2(t.cy, t.cx) * 180 / Math.PI, 360); });
     tiles.sort(function (a, b) { return a.a - b.a; });
     stations = tiles.map(function (t, k) { return .5 * t.a + .5 * (tiles[0].a + k * 360 / N); });
+    gapNext = stations.map(function (st, k) { return k + 1 < N ? stations[k + 1] - st : stations[0] + 360 - st; });
 
     slots.forEach(unseat);
     ring.textContent = '';
@@ -331,39 +335,61 @@
       node.style.width = t.w + 'px';
       node.style.height = t.h + 'px';
       frag.appendChild(node);
-      var slot = { t: t, el: node, rank: k, idx: -1, card: null, set: null };
+      /* a0: de kanteling van de tegel op zijn heldenmoment, teruggebracht tot -90…90
+         (een rechthoek is na een halve slag weer dezelfde) */
+      var a0 = mod(stations[k] + 90, 180) - 90;
+      var slot = { t: t, el: node, rank: k, a0: a0, idx: -1, turn: 0, card: null, set: null, morphed: false, hero: false };
       node.__slot = slot;
       return slot;
     });
     ring.appendChild(frag);
 
-    /* de kaart van de held: op negen uur, half over de rand van het rad */
-    var coverH = Math.max(170, Math.min(H * (small ? .44 : .5), 380));
-    var coverW = Math.round(coverH * .75);
+    /* de kaart op negen uur, half over de rand van het rad; het vak erin is de
+       landingsplek van de held (omslag in de verhouding 3:4) */
+    var bayH = Math.max(170, Math.min(H * (small ? .44 : .5), 380));
+    var bayW = Math.round(bayH * .75);
     var pad = small ? 8 : 12;
-    var stageW = coverW + pad * 2;
+    var stageW = bayW + pad * 2;
     stage.style.width = stageW + 'px';
     stage.style.left = Math.round(Math.max(small ? 6 : 8, CX - R - stageW * .6)) + 'px';
     stage.style.setProperty('--pub-hero-pad', pad + 'px');
+    caption(mod(step, P)); /* eerst de tekst: die bepaalt de hoogte van de kaart, en dus waar het vak ligt */
+    var winRect = win.getBoundingClientRect();
+    var bay = heroBay.getBoundingClientRect();
+    var plate = stage.getBoundingClientRect();
+    heroW = bay.width;
+    heroH = bay.height;
+    heroX = bay.left + bay.width / 2 - winRect.left - CX;
+    heroY = bay.top + bay.height / 2 - winRect.top - CY;
+    fieldX = plate.left + plate.width / 2 - winRect.left - CX;
+    fieldY = plate.top + plate.height / 2 - winRect.top - CY;
+    fieldA = plate.width * .42;
+    fieldS = plate.height * .6;
 
     angle = target = angleFor(step);
     apply();
-    showHero(false);
+    roles();
   };
 
   /* ── draaien ── */
+  /* Een stap is een getimede beweging, geen veer: vanuit stilstand rustig in en uit,
+     zodat de vervorming te volgen is. Komt er een stap bij terwijl het rad al draait,
+     dan loopt de beweging vanaf de huidige hoek door, zonder opnieuw aan te zetten. */
+  var tween = null;
+  var easeInOut = function (x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
   var tick = function (now) {
     raf = 0;
-    var dt = lastTime ? Math.min(50, now - lastTime) : 16.7;
-    lastTime = now;
-    var k = 1 - Math.pow(1 - EASE, dt / 16.7);
-    angle += (target - angle) * k;
-    if (Math.abs(target - angle) < .02) { angle = target; }
+    if (!tween) { return; }
+    if (!tween.start) { tween.start = now; }
+    var x = Math.min(1, (now - tween.start) / tween.ms);
+    angle = tween.from + (tween.to - tween.from) * tween.ease(x);
+    if (x >= 1) { angle = tween.to; }
     apply();
-    if (angle !== target) {
+    if (x < 1) {
       raf = requestAnimationFrame(tick);
     } else {
-      lastTime = 0;
+      tween = null;
       root.classList.remove('is-spinning');
     }
   };
@@ -375,7 +401,17 @@
       apply();
       return;
     }
-    if (!raf && angle !== target) {
+    if (angle === target) { return; }
+    var moving = !!tween;
+    var span = Math.abs(target - angle);
+    tween = {
+      from: angle,
+      to: target,
+      start: 0,
+      ms: Math.min(1300, (moving ? 420 : 560) + span * 7),
+      ease: moving ? easeOut : easeInOut
+    };
+    if (!raf) {
       root.classList.add('is-spinning');
       raf = requestAnimationFrame(tick);
     }
@@ -383,12 +419,14 @@
 
   var go = function (next) {
     if (!N || next === step) { return; }
-    var now = Date.now();
-    var calm = now - lastStepAt > 260 && Math.abs(next - step) === 1;
-    lastStepAt = now;
+    var hadFocus = ring.contains(document.activeElement);
     step = next;
-    showHero(calm);
     turnTo(angleFor(step));
+    roles();
+    if (hadFocus) {
+      var hero = slots[mod(step, N)];
+      if (hero.card) { hero.card.focus({ preventScroll: true }); }
+    }
   };
 
   /* klik op een tegel: die wordt de held (de dichtstbijzijnde stap waarin hij dat is) */
@@ -479,19 +517,21 @@
   win.addEventListener('pointerup', endDrag);
   win.addEventListener('pointercancel', endDrag);
 
-  /* klik: een tegel kiezen (gewone klik); met ctrl/cmd of de middelste knop opent de pdf */
+  /* klik: de held opent zijn pdf; een andere tegel wordt de held (met ctrl/cmd of de
+     middelste knop opent ook die gewoon zijn pdf) */
   win.addEventListener('click', function (event) {
     if (dragMoved) { event.preventDefault(); dragMoved = false; return; }
     var tile = event.target.closest && event.target.closest('.pub-disc__tile');
     if (!tile || !tile.__slot) { return; }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) { return; }
+    if (tile.__slot === slots[mod(step, N)] && !raf) { return; }
     event.preventDefault();
     select(tile.__slot);
   }, true);
 
   btnNewer.addEventListener('click', function () { go(step - 1); });
   btnOlder.addEventListener('click', function () { go(step + 1); });
-  stage.addEventListener('keydown', function (event) {
+  win.addEventListener('keydown', function (event) {
     var dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!dir) { return; }
     event.preventDefault();
@@ -505,9 +545,9 @@
   });
   layout();
 
-  /* eerste keer in beeld: het rad draait een stukje naar zijn plek */
+  /* eerste keer in beeld: het rad draait een stap naar zijn plek, de held vervormt mee */
   if (!reduceMotion && N && 'IntersectionObserver' in window) {
-    angle = angleFor(step) - 42;
+    angle = angleFor(step) - gapNext[mod(step - 1, N)] * 1.6;
     apply();
     var intro = new IntersectionObserver(function (entries) {
       if (!entries[0].isIntersecting) { return; }
