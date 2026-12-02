@@ -1312,14 +1312,15 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
    scherm. Het rad begint pas voorbij het midden, zodat wie langs de tekst scrolt niet
    in het rad blijft hangen. */
 @media (min-width: 900px) {
+  /* tekst links op dezelfde marge als de Monitor-koptekst, de band krijgt de rest */
   .pub-disc-block {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(22rem, 50vw, 54rem);
+    grid-template-columns: minmax(17rem, 34rem) minmax(0, 1fr);
     align-items: center;
   }
   .pub-disc-text {
-    padding-left: max(clamp(1.25rem, 4vw, 2.5rem), calc((100vw - 71rem) / 2 + clamp(1.25rem, 4vw, 2.5rem)));
-    padding-right: clamp(2rem, 5vw, 4.5rem);
+    padding-left: clamp(1.25rem, 5vw, 6rem);
+    padding-right: clamp(1.5rem, 3vw, 3rem);
   }
   .pub-disc-text .section-head { max-width: 31rem; }
   .pub-disc-text .intro + .intro { font-size: .95rem; }
@@ -1331,17 +1332,24 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   touch-action: pan-y;
 }
 
-/* de band: de as (pub-disc.js zet left/top); pub-disc.js plaatst elke kaart zelf */
-.pub-disc__axis { position: absolute; width: 0; height: 0; }
+/* de band: pub-disc.js plaatst elke cel zelf (vakcoördinaten) */
 .pub-disc__ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .pub-disc.is-spinning .pub-disc__tile { will-change: transform; }
 
-/* de naaf: het jaar van de held, als een teller */
+/* de lege plek op de top van de bocht, zolang de held uit staat */
+.pub-disc__ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.pub-disc__ghost path { fill: rgba(38, 37, 31, .035); stroke: rgba(38, 37, 31, .22); stroke-width: 1; stroke-dasharray: 4 4; }
+
+/* de naaf in het ronde eind: het jaar van de held, als een teller (pub-disc.js zet
+   left/top op het middelpunt van de bocht) */
 .pub-disc__hub {
   position: absolute;
-  z-index: 2;
-  left: calc(var(--pub-disc-hub, 6rem) / -2);
-  top: calc(var(--pub-disc-hub, 6rem) / -2);
   display: grid;
   place-items: center;
   width: var(--pub-disc-hub, 6rem);
@@ -1349,48 +1357,43 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   border-radius: 50%;
   background: var(--green);
   color: var(--paper);
-  box-shadow: 0 10px 28px -12px rgba(22, 40, 32, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
+  transform: translate(-50%, -50%);
 }
 .pub-disc__hub-year {
-  font-size: calc(var(--pub-disc-hub, 6rem) * .2);
+  font-size: calc(var(--pub-disc-hub, 6rem) * .22);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: .01em;
   line-height: 1;
-  transform: translateX(-8%);
   transition: color .3s ease;
 }
 .pub-disc.is-armed .pub-disc__hub-year { color: var(--yellow); }
 
-/* de kaarten op de band (plaats en maat komen per frame uit pub-disc.js) */
+/* de cellen: een vak (plaats en maat uit pub-disc.js) met daarin de vorm (clip-path)
+   en de omslag, rechtop */
 .pub-disc__tile {
   position: absolute;
   left: 0;
   top: 0;
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--paper);
-  box-shadow: 0 6px 18px -8px rgba(38, 37, 31, .45);
-  contain: layout paint;
+  contain: layout;
   cursor: pointer;
-  transition: scale .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
 }
-.pub-disc.is-armed .pub-disc__tile { box-shadow: 0 10px 22px -10px rgba(38, 37, 31, .5); }
+.pub-disc__shape {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  transition: filter .2s ease;
+}
 @media (hover: hover) {
-  /* klein genoeg om binnen de tussenruimte te blijven: ook hier geen overlap */
-  .pub-disc:not(.is-spinning) .pub-disc__tile:not(.is-hero):hover {
-    scale: 1.04;
-    box-shadow: 0 16px 30px -14px rgba(38, 37, 31, .6);
-  }
+  .pub-disc:not(.is-spinning) .pub-disc__tile:not(.is-out):hover .pub-disc__shape { filter: brightness(1.07) saturate(1.05); }
 }
-/* de held: de kaart die uit de band is geschoven en tot de hele omslag is uitgegroeid */
-.pub-disc__tile.is-hero,
-.pub-disc.is-armed .pub-disc__tile.is-hero { border-radius: 6px; box-shadow: 0 24px 48px -22px rgba(38, 37, 31, .55); }
-.pub-disc__tile.is-hero:focus-within { box-shadow: 0 0 0 3px var(--yellow), 0 24px 48px -22px rgba(38, 37, 31, .55); }
-.pub-disc__tile > a:focus { outline: none; }
-.pub-disc__tile > a,
+/* de held: schaduw volgt de vorm (filter op het vak, de vorm zelf is geknipt) */
+.pub-disc__tile.is-hero { z-index: 2; filter: drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
+.pub-disc__tile.is-hero:focus-within { filter: drop-shadow(0 0 1.5px var(--yellow)) drop-shadow(0 0 1.5px var(--yellow)) drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
+.pub-disc__shape > a:focus { outline: none; }
+.pub-disc__shape > a { position: absolute; display: block; color: inherit; text-decoration: none; }
 .pub-disc__pool a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
-.pub-disc__tile > a > img { position: absolute; inset: 0; }
+.pub-disc__shape > a > img { position: absolute; inset: 0; }
 .pub-disc__tile img,
 .pub-disc__pool img {
   display: block;

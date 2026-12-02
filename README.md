@@ -75,22 +75,23 @@ de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet
 
 ## De publicatieschijf
 
-Naast de tekst van "Mijn werk" staat een lopende band van omslagen (`assets/js/pub-disc.js`).
-Eén regel: **er overlapt nooit iets**.
+Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
+(`assets/js/pub-disc.js`). Eén regel: **er overlapt nooit iets**.
 
-- **De naaf** (de binnencirkel) toont het jaar. Daaromheen loopt **de band**: rechtopstaande
-  omslagkaarten in drie maten die als gondels een cirkel volgen. Hun afstand is zo gekozen dat hun
-  omschreven cirkels elkaar niet raken, dus ze kunnen elkaar nergens op de cirkel raken. Rechts van de
-  naaf loopt de band het scherm uit.
-- **De held** is de kaart op negen uur. Die schuift de band uit de lege ruimte ernaast in en groeit dan
-  pas uit tot de hele omslag, met jaar, soort, titel en auteurs eronder. Het is de kaart zelf, geen kopie.
-- **Een stap gaat strikt na elkaar**: de held trekt in, de band loopt door, de volgende kaart schuift
-  uit. De band loopt nooit terwijl er een kaart uit staat.
-- De band loopt in tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde
-  publicatie terug. Een kaart wisselt van publicatie op drie uur, rechts buiten beeld.
-- Stappen kan met scrollen boven de band of de held, de knoppen onder de held, de pijltjestoetsen, een
-  horizontale veeg, of een klik op een kaart. Boven de tekst scrolt de pagina gewoon door.
-- De generator geeft elke publicatie `data-year`, `data-type`, `data-authors` en `data-facts` mee.
+- **De baan**: een halve cirkel naar de tekst gekeerd, met twee rechte stukken die rechts het scherm
+  uit lopen. In het ronde eind staat de naaf met het jaar. De cellen vullen de baan: rechthoeken op de
+  rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
+  frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
+- **De held** is de cel op de top van de bocht. Hij krimpt iets, schuift recht naar links tot hij
+  helemaal buiten de band ligt, en vervormt dan pas tot een kaart met een trechtervormige hals naar de
+  band. Er blijft een gestippelde lege plek achter. Jaar, soort, titel en auteurs staan eronder.
+- **Een stap gaat strikt na elkaar**: de held trekt in, de band loopt door, de volgende cel komt uit.
+- Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
+  Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
+- Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
+  veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
+- `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
+  enkel frame iets overlapt.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell
