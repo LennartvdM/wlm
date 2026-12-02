@@ -104,6 +104,12 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   halverwege wisselt wie voor wie wijkt en geen vorm verspringt.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
+- **Twee banden, één tempo in rust.** Alles wat de top voorbij is (de onderste band) loopt op een
+  eigen klok: tijdens een stap legt hij zijn ene cel 2,5× zo snel af (omlaag meteen, omhoog pas aan het
+  eind) en wacht dan. De vertrekkende held neemt die voorsprong binnen een kwart stap over. Zo is hij
+  al grotendeels weg als de nieuwe held de ruimte nodig heeft; in rust staan de banden weer gelijk en
+  zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je niet; de
+  onderste band hoeft daar niet op de bovenste te passen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen

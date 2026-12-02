@@ -147,6 +147,12 @@
   var cells = [];
   var step = 0, beltPos = 0;
   var tween = null;
+  /* De onderste band (alles wat de top voorbij is) loopt op een eigen klok, bottomPos. In
+     rust staat hij gelijk met de bovenste; tijdens een stap loopt hij voor: omlaag haalt
+     hij zijn cel in de eerste helft van de stap, omhoog pas in de tweede. Zo is de
+     vertrekkende held al weg als de nieuwe ruimte nodig heeft (en omgekeerd). */
+  var BOTTOM_F = 2.5;
+  var bottomPos = 0, btween = null;
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
@@ -380,11 +386,11 @@
      rechtstreeks van kaart naar cel. De kaart krimpt terwijl de hals de band in zakt;
      geen omweg langs de uitgeschoven wig. x: 1 = held, 0 = cel in de band. */
   var exitShape = function (sMid, x) {
-    var X = smooth(x);
+    var X = x;
     var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
     var wOut = rOut * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng);
     var res = build(sMid, {
-      turn: smooth((x - .5) / .5),
+      turn: smooth((x - .25) / .75),
       a: rIn + (a1 - rIn) * smooth(x / .5),
       sh: rOut + (a1 + funnelLen - rOut) * X,
       out: rOut + (a1 + funnelLen + card.w - rOut) * X,
@@ -498,8 +504,10 @@
       var p = pts[i % n], an = Math.atan2(p[1] - c[1], p[0] - c[0]);
       var dlt = Math.atan2(Math.sin(an - acc), Math.cos(an - acc));
       if (Math.abs(dlt) > 1e-6) {
-        if (sign && dlt * sign < 0) { return null; }      /* niet vanuit c te overzien */
-        sign = dlt;
+        if (sign && dlt * sign < 0) {
+          if (Math.abs(dlt) > .03) { return null; }       /* niet vanuit c te overzien */
+          dlt = 0;                                         /* een spriet van een paar px: afrondingsruis */
+        } else { sign = dlt; }
       }
       var steps = Math.max(1, Math.ceil(Math.abs(dlt) / .035));
       for (var s2 = 1; s2 <= steps; s2++) {
@@ -617,6 +625,14 @@
 
   /* hoeveel stappen cel k van de top af is (negatief: nog onderweg ernaartoe) */
   var offset = function (k) { var d = beltPos - k; return d - N * Math.round(d / N); };
+  /* waar cel k werkelijk staat: voorbij de top neemt hij de voorsprong van de onderste
+     band over, vanaf de top geleidelijk. De afstand tot de
+     buren wordt zo alleen groter, nooit kleiner. (binnen een kwart stap helemaal) */
+  var place_d = function (k) {
+    var d = offset(k);
+    if (d <= 0) { return d; }
+    return d + (bottomPos - beltPos) * Math.min(1, d * 4);
+  };
   var heroCell = function () { return cells[mod(step, N)]; };
 
   /* e als functie van de plek op de band (d in stappen; negatief = nadert de top) */
@@ -642,7 +658,8 @@
       var u = (k - beltPos) * pitch;
       var lap = -(Math.floor((u - seamS) / Ltot) + 1);
       var idx = mod(k + N * lap, P);
-      cell.s = u;
+      cell.dd = place_d(k);
+      cell.s = -cell.dd * pitch;
       if (idx !== cell.idx) {
         cell.idx = idx;
         unseat(cell);
@@ -660,7 +677,7 @@
     var outs = [];
     for (k = 0; k < N; k++) {
       cell = cells[k];
-      var d = offset(k);
+      var d = cell.dd;
       /* Wie held mag zijn (het doel en de vertrekkende held): vóór de top de weg naar de
          held, voorbij de top de rechtstreekse weg terug. Cellen die alleen passeren
          blijven een wig: uitgeschoven tot de top, daarna in één beweging terug. */
@@ -747,7 +764,9 @@
       }
       place(c, pts, rect);
       polys.push(pts);
-      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e });
+      /* hoeveel er van de vorm af moest om te wijken (voor de controle) */
+      var area = function (P) { var a2 = 0; for (var i2 = 0; i2 < P.length; i2++) { var p2 = P[i2], q2 = P[(i2 + 1) % P.length]; a2 += p2[0] * q2[1] - q2[0] * p2[1]; } return Math.abs(a2) / 2; };
+      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, cut: 1 - area(pts) / Math.max(1, area(po.pts)) });
       placed.push(pts);
       setFlags(c, c.e);
       if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
@@ -864,7 +883,9 @@
     ring.appendChild(frag);
 
     beltPos = step;
+    bottomPos = step;
     tween = null;
+    btween = null;
     origin = -1;
     render();
     roles();
@@ -879,11 +900,17 @@
     if (!tween.start) { tween.start = now; }
     var x = Math.min(1, (now - tween.start) / tween.ms);
     beltPos = x >= 1 ? tween.to : tween.from + (tween.to - tween.from) * x;
+    if (btween) {
+      var xb = clamp((now - tween.start - btween.delay) / btween.ms, 0, 1);
+      bottomPos = x >= 1 ? btween.to : btween.from + (btween.to - btween.from) * xb;
+    }
     render();
     if (x < 1) {
       raf = requestAnimationFrame(tick);
     } else {
       tween = null;
+      btween = null;
+      bottomPos = beltPos;
       origin = -1;
       root.classList.remove('is-spinning');
       render();
@@ -893,6 +920,7 @@
   var run = function () {
     if (reduceMotion) {
       beltPos = step;
+      bottomPos = step;
       origin = -1;
       render();
       return;
@@ -902,6 +930,11 @@
        een tandje hoger gaat), en duurt nooit langer dan MAX_MS */
     var dist = Math.abs(step - beltPos);
     tween = { from: beltPos, to: step, start: 0, ms: Math.min(MAX_MS, STEP_MS * Math.min(dist, 1 + (dist - 1) * .35)) };
+    /* de onderste band: even ver, in een kortere tijd; omlaag meteen, omhoog aan het eind.
+       Bij een lange run is het verschil kleiner. */
+    var F = dist <= 1 ? BOTTOM_F : 1 + (BOTTOM_F - 1) / dist;
+    var msB = tween.ms / F;
+    btween = { from: bottomPos, to: step, ms: msB, delay: step > beltPos ? 0 : tween.ms - msB };
     if (!raf) {
       root.classList.add('is-spinning');
       raf = requestAnimationFrame(tick);
@@ -1042,6 +1075,7 @@
   /* eerste keer in beeld: de band glijdt een stukje naar zijn plek en de held komt uit */
   if (!reduceMotion && cells.length && 'IntersectionObserver' in window) {
     beltPos = step - 1.5;
+    bottomPos = beltPos;
     render();
     var intro = new IntersectionObserver(function (entries) {
       if (!entries[0].isIntersecting) { return; }
@@ -1056,7 +1090,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, fellBack: fellBack };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack };
     }
   };
 })();
