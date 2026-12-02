@@ -17,10 +17,11 @@
  * - Hoe ver een cel uit staat volgt uit zijn plek op de band. Een cel komt al ruim vóór
  *   de top naar buiten en groeit: als de held uit staat, is de volgende al half uit.
  *   Na de top zakt hij terug. Alleen het doel en de vertrekkende held worden held.
- * - Naar buiten komen gaat door te vermenigvuldigen vanuit het middelpunt van de bocht:
- *   de cel blijft binnen zijn eigen wig en raakt zijn buren dus nooit. Zijn groei wordt
- *   elk frame begrensd zodat hij de held, de tekst en andere uitgetrokken cellen niet
- *   raakt. Pas als hij helemaal vrij is, schuift hij opzij en vervormt hij tot de held.
+ * - Een cel groeit naar buiten binnen zijn eigen wig (de binnenrand blijft in de band),
+ *   dus de naden met zijn buren blijven even breed. Waar hij zijn voorganger (de held)
+ *   nadert, wordt hij afgesneden langs een lijn op precies één naad afstand: hij volgt de
+ *   vorm van de held met dezelfde naad als overal in de band. Alleen het doel komt
+ *   helemaal los, schuift opzij en vervormt tot de held.
  *
  * Inhoud
  * - Tijdsvolgorde: omlaag scrollen gaat terug in de tijd, omhoog weer vooruit; dezelfde
@@ -52,11 +53,14 @@
   var STEP_TOUCH_PX = 46;  /* veeg */
   var STEP_MS = 820;       /* de band loopt met vaste snelheid: één cel per STEP_MS, geen versnelling */
   var MAX_MS = 2500;       /* langste run, hoe ver ook */
-  /* het uittrekken (e van 0 tot 1) in drie delen die op elkaar volgen:
-     tot RADIAL komt de cel naar buiten en groeit hij (vermenigvuldigd vanuit het
-     middelpunt van de bocht, dus binnen zijn eigen wig); tot SIDE schuift hij opzij tot
-     links van de hals; daarna vervormt hij tot de held */
-  var RADIAL = .36, SIDE = .54;
+  /* het uittrekken (e van 0 tot 1) in vier delen die op elkaar volgen:
+     tot GROW groeit de cel naar buiten binnen zijn eigen wig (de binnenrand blijft in de
+     band, de naden met zijn buren blijven even breed); tot LIFT komt ook de binnenrand
+     los, tot de cel helemaal buiten de band ligt; tot SIDE schuift hij opzij tot links
+     van de hals; daarna vervormt hij tot de held */
+  var GROW = .3, LIFT = .42, SIDE = .56;
+  var RADIAL = GROW;       /* cellen die alleen passeren of wachten, groeien hooguit tot hier */
+  var REACH = 1.5;         /* zo ver (in banddiktes) groeit een cel naar buiten */
   /* e hangt alleen af van de plek op de band (d: stappen tot de top, negatief = nadert):
      vanaf ANT stappen vóór de top komt een cel al naar buiten (de volgende is dus al aan
      het groeien terwijl de held uit staat); binnen MORPH van de top wordt hij de held;
@@ -139,7 +143,7 @@
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
-  var polys = [];                               /* voor de controle: de vormen van dit frame */
+  var polys = [], meta = [];                    /* voor de controle: de vormen van dit frame */
 
   /* ── de baan ── */
   /* punt en buitenwaartse normaal op afstand s van de top van de bocht (s neemt toe
@@ -149,7 +153,7 @@
     var th, u;
     if (s < L1) {
       th = Math.PI + s / rc;
-      return { x: cx + rc * Math.cos(th), y: cy + rc * Math.sin(th), nx: Math.cos(th), ny: Math.sin(th), hidden: false };
+      return { x: cx + rc * Math.cos(th), y: cy + rc * Math.sin(th), nx: Math.cos(th), ny: Math.sin(th), hidden: false, curve: true };
     }
     if (s < L1 + Ls) {
       u = s - L1;
@@ -164,20 +168,36 @@
       return { x: cx + Ls - u, y: cy + rc, nx: 0, ny: 1, hidden: false };
     }
     th = Math.PI / 2 + (s - (Ltot - L1)) / rc;
-    return { x: cx + rc * Math.cos(th), y: cy + rc * Math.sin(th), nx: Math.cos(th), ny: Math.sin(th), hidden: false };
+    return { x: cx + rc * Math.cos(th), y: cy + rc * Math.sin(th), nx: Math.cos(th), ny: Math.sin(th), hidden: false, curve: true };
+  };
+
+  /* Een rand van de cel rond sMid, op afstand o van de middellijn (naar buiten +).
+     De naad tussen twee cellen is overal even breed (gap): in de bocht staan de zijkanten
+     niet op de straal maar evenwijdig eraan, dus de rand begint op een afstand die met
+     de straal meeschaalt. Zo is de naad aan de binnenkant even breed als aan de buitenkant,
+     en ook als een cel naar buiten groeit. */
+  var edge = function (sMid, o, hiddenOut) {
+    var a = sMid - pitch / 2, b = sMid + pitch / 2;
+    var pa = at(a), pb = at(b);
+    var s0 = a + gap / 2 * (pa.curve ? rc / (rc + o) : 1);
+    var s1 = b - gap / 2 * (pb.curve ? rc / (rc + o) : 1);
+    if (hiddenOut && (pa.hidden || pb.hidden)) { hiddenOut.hidden = true; }
+    /* de hoeken exact: de normaal op de naad, een halve naad opzij (raaklijn = (-ny, nx)) */
+    var pts = [[pa.x + pa.nx * o - pa.ny * gap / 2, pa.y + pa.ny * o + pa.nx * gap / 2]];
+    for (var q = 1; q < K - 1; q++) {
+      var p = at(s0 + (s1 - s0) * q / (K - 1));
+      if (p.hidden && hiddenOut) { hiddenOut.hidden = true; }
+      pts.push([p.x + p.nx * o, p.y + p.ny * o]);
+    }
+    pts.push([pb.x + pb.nx * o + pb.ny * gap / 2, pb.y + pb.ny * o - pb.nx * gap / 2]);
+    return pts;
   };
 
   /* de vorm van een cel rond s: buitenrand (van a naar b), dan binnenrand terug */
   var cellShape = function (s) {
-    var half = (pitch - gap) / 2;
-    var outer = [], inner = [], hidden = false;
-    for (var i = 0; i < K; i++) {
-      var p = at(s - half + (2 * half) * i / (K - 1));
-      if (p.hidden) { hidden = true; }
-      outer.push([p.x + p.nx * T / 2, p.y + p.ny * T / 2]);
-      inner.push([p.x - p.nx * T / 2, p.y - p.ny * T / 2]);
-    }
-    return { outer: outer, inner: inner.reverse(), hidden: hidden };
+    var flag = { hidden: false };
+    var outer = edge(s, T / 2, flag), inner = edge(s, -T / 2, flag);
+    return { outer: outer, inner: inner.reverse(), hidden: flag.hidden };
   };
 
   var resample = function (pts, n) {
@@ -213,26 +233,23 @@
         links bewegen buiten de bocht brengt hem alleen verder van de band).
      3. Pas dan vervormen tot de held. Losse cel en held liggen allebei links van de hals,
         dus elke tussenvorm ook. */
-  var pullOut = function (shape, sMid, e, cap) {
-    var all = shape.outer.concat(shape.inner);
-    /* 1. naar buiten en groter: vermenigvuldigen vanuit het middelpunt van de bocht.
-          Zo blijft de cel binnen zijn eigen wig van de band; bij 'clear' ligt zijn
-          binnenrand buiten de band. */
-    var minR = Infinity;
-    all.forEach(function (p) { minR = Math.min(minR, Math.hypot(p[0] - cx, p[1] - cy)); });
-    var clear = (rc + T / 2 + gap * 2) / Math.max(1, minR);
-    var lam = 1 + (clear - 1) * smooth(Math.min(1, e / RADIAL));
-    if (cap !== undefined) { lam = Math.min(lam, cap); }
-    var pts = all.map(function (p) { return [cx + (p[0] - cx) * lam, cy + (p[1] - cy) * lam]; });
-    if (e <= RADIAL) { return { pts: pts, b: 0, from: null, lam: lam }; }
-    /* 2. opzij: buiten de bocht naar links brengt hem alleen verder van de band */
+  var pullOut = function (sMid, e) {
+    /* 1 en 2: de cel als stuk van de baan, met de buitenrand verder naar buiten (groeien)
+       en daarna ook de binnenrand (loskomen). Alles langs de normaal van de baan, dus
+       binnen de eigen wig: de naden met de buren blijven precies even breed. */
+    var grow = T * REACH * smooth(Math.min(1, e / GROW));
+    var lift = (T + gap * 2) * smooth((e - GROW) / (LIFT - GROW));
+    var outer = edge(sMid, T / 2 + grow), inner = edge(sMid, -T / 2 + lift);
+    var pts = outer.concat(inner.reverse());
+    if (e <= LIFT) { return { pts: pts, b: 0, from: null }; }
+    /* 3. opzij: buiten de bocht naar links brengt hem alleen verder van de band */
     var maxX = -Infinity;
-    pts.forEach(function (p) { maxX = Math.max(maxX, p[0]); });
-    var dx = Math.max(0, maxX - neckX) * smooth((e - RADIAL) / (SIDE - RADIAL));
-    pts = pts.map(function (p) { return [p[0] - dx, p[1]]; });
+    pts.forEach(function (pt) { maxX = Math.max(maxX, pt[0]); });
+    var dx = Math.max(0, maxX - neckX) * smooth((e - LIFT) / (SIDE - LIFT));
+    pts = pts.map(function (pt) { return [pt[0] - dx, pt[1]]; });
     var b = smooth((e - SIDE) / (1 - SIDE));
-    if (b <= 0) { return { pts: pts, b: 0, from: null, lam: lam }; }
-    /* 3. vervormen tot de held: rand op rand. Losse cel en held liggen allebei links
+    if (b <= 0) { return { pts: pts, b: 0, from: null }; }
+    /* 4. vervormen tot de held: rand op rand. Losse cel en held liggen allebei links
           van de hals, dus elke tussenvorm ook. */
     var o = pts.slice(0, K), i = pts.slice(K);
     var edges = [o, [o[o.length - 1], i[0]], i, [i[i.length - 1], o[0]]];
@@ -246,41 +263,52 @@
         outPts.push([from[k][0] + (to[k][0] - from[k][0]) * b, from[k][1] + (to[k][1] - from[k][1]) * b]);
       }
     }
-    return { pts: outPts, b: b, from: bbox(pts), lam: lam };
+    return { pts: outPts, b: b, from: bbox(pts) };
   };
 
-  /* raken twee vormen elkaar? (randen die elkaar snijden, of de een in de ander) */
-  var segCross = function (a, b, c, d) {
-    var o = function (p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); };
-    var d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
-    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
-  };
-  var inside = function (pt, poly) {
-    var c = false;
-    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      var a = poly[i], b = poly[j];
-      if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) { c = !c; }
+  /* Een groeiende cel volgt zijn voorganger: hij wordt afgesneden langs een lijn die
+     precies één naad (gap) van die vorm af ligt. De lijn is de beste scheidingslijn
+     langs een van de randen van de voorganger, verschoven tot de hele voorganger aan de
+     andere kant ligt; zo raakt de cel hem nooit, en is de naad overal even breed. */
+  var clipAway = function (pts, other) {
+    var cxo = 0, cyo = 0;
+    other.forEach(function (q) { cxo += q[0]; cyo += q[1]; });
+    cxo /= other.length; cyo /= other.length;
+    var best = null;
+    for (var i = 0; i < other.length; i++) {
+      var a = other[i], c = other[(i + 1) % other.length];
+      var ex = c[0] - a[0], ey = c[1] - a[1], len = Math.hypot(ex, ey);
+      if (len < 1) { continue; }
+      var nx = ey / len, ny = -ex / len;
+      if (nx * (a[0] - cxo) + ny * (a[1] - cyo) < 0) { nx = -nx; ny = -ny; }
+      var h = -Infinity;
+      other.forEach(function (q) { h = Math.max(h, nx * q[0] + ny * q[1]); });
+      var lo = Infinity;
+      pts.forEach(function (p) { lo = Math.min(lo, nx * p[0] + ny * p[1]); });
+      var score = lo - h;
+      if (!best || score > best.score) { best = { nx: nx, ny: ny, h: h + gap, score: score }; }
     }
-    return c;
-  };
-  var touches = function (A, B) {
-    for (var i = 0; i < A.length; i++) {
-      for (var j = 0; j < B.length; j++) {
-        if (segCross(A[i], A[(i + 1) % A.length], B[j], B[(j + 1) % B.length])) { return true; }
+    if (!best || best.score >= gap) { return pts; }
+    /* Sutherland-Hodgman tegen het halfvlak n·p >= h */
+    var keep = function (p) { return best.nx * p[0] + best.ny * p[1] >= best.h; };
+    var cut = function (p, q) {
+      var fp = best.nx * p[0] + best.ny * p[1] - best.h, fq = best.nx * q[0] + best.ny * q[1] - best.h;
+      var t = fp / (fp - fq);
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    };
+    var res = [];
+    for (var j = 0; j < pts.length; j++) {
+      var cur = pts[j], prev = pts[(j + pts.length - 1) % pts.length];
+      if (keep(cur)) {
+        if (!keep(prev)) { res.push(cut(prev, cur)); }
+        res.push(cur);
+      } else if (keep(prev)) {
+        res.push(cut(prev, cur));
       }
     }
-    return inside(A[0], B) || inside(B[0], A);
+    return res;
   };
-  /* grow p a little: the shapes keep a hairline of air between them */
-  var padded = function (pts, px) {
-    var mx = 0, my = 0;
-    pts.forEach(function (p) { mx += p[0]; my += p[1]; });
-    mx /= pts.length; my /= pts.length;
-    return pts.map(function (p) {
-      var dx = p[0] - mx, dy = p[1] - my, l = Math.hypot(dx, dy) || 1;
-      return [p[0] + dx / l * px, p[1] + dy / l * px];
-    });
-  };
+
 
   var bbox = function (pts) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -376,6 +404,7 @@
 
     var target = mod(step, N);
     polys = [];
+    meta = [];
     var placed = [];            /* vormen die al vast liggen en niet geraakt mogen worden */
     var capShown = +(heroText.__show || 0) > .01;
     if (capShown) {
@@ -400,6 +429,7 @@
         var pts0 = cell.shapeNow.outer.concat(cell.shapeNow.inner);
         place(cell, pts0, null);
         polys.push(pts0);
+        meta.push({ id: k, s: mod(cell.s, Ltot), e: 0 });
         setFlags(cell, 0);
       }
     }
@@ -407,18 +437,15 @@
     outs.sort(function (a, b) { return b.e - a.e; });
     var ghosts = [];
     outs.forEach(function (c) {
-      var po = pullOut(c.shapeNow, c.s, c.e);
-      if (c.e <= RADIAL && placed.length) {
-        /* groei begrenzen: de grootste maat die niets raakt (binair zoeken) */
-        var ok = function (pts) { return !placed.some(function (q) { return touches(padded(pts, gap / 2), q); }); };
-        if (!ok(po.pts)) {
-          var lo = 1, hi = po.lam;
-          for (var it = 0; it < 9; it++) {
-            var mid = (lo + hi) / 2;
-            if (ok(pullOut(c.shapeNow, c.s, c.e, mid).pts)) { lo = mid; } else { hi = mid; }
-          }
-          po = pullOut(c.shapeNow, c.s, c.e, lo);
-        }
+      var po = pullOut(c.s, c.e);
+      var pts = po.pts;
+      /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
+      if (po.b <= 0) {
+        placed.forEach(function (q) { if (pts.length >= 3) { pts = clipAway(pts, q); } });
+      }
+      if (pts.length < 3) {
+        if (c.visible) { c.visible = false; c.el.style.visibility = 'hidden'; }
+        return;
       }
       var rect = null;
       if (po.b > 0) {
@@ -427,11 +454,12 @@
           w: po.from.w + (card.w - po.from.w) * po.b, h: po.from.h + (card.h - po.from.h) * po.b
         };
       }
-      place(c, po.pts, rect);
-      polys.push(po.pts);
-      placed.push(po.pts);
+      place(c, pts, rect);
+      polys.push(pts);
+      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e });
+      placed.push(pts);
       setFlags(c, c.e);
-      if (po.lam > 1.02 || c.e > RADIAL) { ghosts.push(c); }
+      if (c.e > GROW) { ghosts.push(c); }
     });
 
     /* de lege plekken die uitgetrokken cellen achterlaten (lopen mee met de band) */
@@ -732,7 +760,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos };
     }
   };
 })();

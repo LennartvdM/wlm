@@ -85,11 +85,11 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - **De held** is de cel op de top van de bocht: een kaart met een trechtervormige hals naar de band,
   de hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
-  alleen uit zijn plek op de band: een cel komt al ruim vóór de top naar buiten en groeit (vermenigvuldigd
-  vanuit het middelpunt van de bocht, dus binnen zijn eigen wig), zodat de volgende publicatie (boven de
-  held: omlaag scrollen laat de band omlaag door de top lopen) al half
-  uit is terwijl de held er staat. Na de top zakt hij terug. Groei wordt elk frame begrensd zodat niets
-  de held of de tekst raakt.
+  alleen uit zijn plek op de band: een cel groeit al ruim vóór de top naar buiten, binnen zijn eigen wig
+  (de binnenrand blijft in de band), zodat de volgende publicatie al half uit is terwijl de held er staat.
+- **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
+  straal, niet erop. Een groeiende cel volgt zijn voorganger: waar hij de held nadert, wordt hij afgesneden
+  langs een lijn op precies één naad afstand van de held.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
