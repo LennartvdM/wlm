@@ -94,7 +94,7 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     draait om de eigen binnenhoek naar de held toe, zodat hij de ruimte tot aan de held vult. Dan komt
     de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten. Die laatste stap is
     één beweging: draaien naar recht, opschuiven naar links en uitgroeien gebeuren tegelijk, lineair
-    met de band (geen fase wacht op een andere). Wie held wordt gaat voor; de vertrekkende held wijkt;
+    met de band (geen fase wacht op een andere);
   - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
@@ -105,11 +105,13 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - **Twee banden, één tempo in rust.** Alles wat de top voorbij is (de onderste band) loopt op een
-  eigen klok: tijdens een stap legt hij zijn ene cel 2,5× zo snel af (omlaag meteen, omhoog pas aan het
-  eind) en wacht dan. De vertrekkende held neemt die voorsprong binnen een kwart stap over. Zo is hij
-  al grotendeels weg als de nieuwe held de ruimte nodig heeft; in rust staan de banden weer gelijk en
-  zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je niet; de
-  onderste band hoeft daar niet op de bovenste te passen.
+  eigen klok: tijdens een stap legt hij zijn ene cel 5× zo snel af (omlaag meteen, omhoog pas aan het
+  eind) en wacht dan. Die snelheid opent een ruim gat in de onderste band (hooguit twee cellen). De
+  vertrekkende held schuift dat gat in en krimpt intussen rustig, over de hele stap; hij krijgt alle
+  ruimte en wordt nergens ingesnoerd. De nieuwe held wijkt waar ze elkaar raken. Tijdens een stap is
+  de tekst onder de held weg; dan blijft alleen de rij met de knoppen vrij. In rust staan de banden
+  weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
+  niet; de onderste band hoeft daar niet op de bovenste te passen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen

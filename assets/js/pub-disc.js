@@ -142,7 +142,8 @@
   var seamS = 0;                                /* hier (op de terugweg) wisselt een cel van publicatie */
   var card = { l: 0, t: 0, w: 0, h: 0 };        /* de kaart van de held */
   var funnelLen = 0;                            /* lengte van de trechter */
-  var capBox = { l: 0, t: 0, w: 0, h: 0 };      /* het vak van de tekst en knoppen onder de held */
+  var capBox = { l: 0, t: 0, w: 0, h: 0 };
+  var footTop = 0, footH = 0;                   /* de rij met de knoppen, binnen dat vak */      /* het vak van de tekst en knoppen onder de held */
   var neckX = 0, neckH = 0, pullX = 0;          /* hals van de trechter, en hoe ver de cel los komt */
   var cells = [];
   var step = 0, beltPos = 0;
@@ -151,7 +152,7 @@
      rust staat hij gelijk met de bovenste; tijdens een stap loopt hij voor: omlaag haalt
      hij zijn cel in de eerste helft van de stap, omhoog pas in de tweede. Zo is de
      vertrekkende held al weg als de nieuwe ruimte nodig heeft (en omgekeerd). */
-  var BOTTOM_F = 2.5;
+  var BOTTOM_F = 5;
   var bottomPos = 0, btween = null;
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
@@ -600,6 +601,9 @@
     if (c.rel) { heroTitle.rel = c.rel; } else { heroTitle.removeAttribute('rel'); }
     heroAuthors.textContent = authors || ' ';
     heroFacts.textContent = c.getAttribute('data-facts') || '';
+    /* waar de rij met de knoppen nu staat (alleen bij een andere publicatie gemeten) */
+    footTop = heroFoot.offsetTop;
+    footH = heroFoot.offsetHeight;
   };
 
   var place = function (cell, pts, rect) {
@@ -628,10 +632,15 @@
   /* waar cel k werkelijk staat: voorbij de top neemt hij de voorsprong van de onderste
      band over, vanaf de top geleidelijk. De afstand tot de
      buren wordt zo alleen groter, nooit kleiner. (binnen een kwart stap helemaal) */
-  var place_d = function (k) {
+  /* de vertrekkende held: zijn plek neemt de voorsprong van de onderste band snel over
+     (hij schuift de vrijgekomen ruimte in), zijn vorm krimpt rustig over de hele stap */
+  var HERO_RAMP = 4;
+  var place_d = function (k, hero) {
     var d = offset(k);
     if (d <= 0) { return d; }
-    return d + (bottomPos - beltPos) * Math.min(1, d * 4);
+    /* nooit meer dan één cel voorsprong: zo is het gat hooguit twee cellen breed */
+    var lead = clamp(bottomPos - beltPos, 0, 1);
+    return d + lead * Math.min(1, d * (hero ? HERO_RAMP : 4));
   };
   var heroCell = function () { return cells[mod(step, N)]; };
 
@@ -658,7 +667,8 @@
       var u = (k - beltPos) * pitch;
       var lap = -(Math.floor((u - seamS) / Ltot) + 1);
       var idx = mod(k + N * lap, P);
-      cell.dd = place_d(k);
+      cell.dTop = offset(k);
+      cell.dd = place_d(k, k === mod(step, N) || k === origin);
       cell.s = -cell.dd * pitch;
       if (idx !== cell.idx) {
         cell.idx = idx;
@@ -673,7 +683,6 @@
     meta = [];
     var placed = [];            /* vormen die al vast liggen en niet geraakt mogen worden */
     /* de tekst en de knoppen onder de held: daar blijft alles van af */
-    placed.push([[capBox.l, capBox.t], [capBox.l + capBox.w, capBox.t], [capBox.l + capBox.w, capBox.t + capBox.h], [capBox.l, capBox.t + capBox.h]]);
     var outs = [];
     for (k = 0; k < N; k++) {
       cell = cells[k];
@@ -687,7 +696,9 @@
         e = profile(d);
         if (!heroic) { e = Math.min(e, GROW); }
       } else if (heroic) {
-        exitX = clamp(1 - d / DEP, 0, 1);
+        /* rustig krimpen op de klok van de stap, maar nooit groter dan zijn plek toelaat
+           (bij een lange run staat hij al verder weg) */
+        exitX = clamp(1 - Math.max(cell.dTop, d - 1) / DEP, 0, 1);
         e = exitX;
       } else {
         e = GROW * smooth(clamp(1 - d / DEP, 0, 1));
@@ -715,12 +726,18 @@
         setFlags(cell, 0);
       }
     }
-    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst wie held
-       wordt (die maakt zijn beweging ongehinderd), dan de held die terugzakt, dan de
+    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst de held die
+       terugzakt (die krijgt alle ruimte om rustig te krimpen), dan wie held wordt, dan de
        uitgeschoven wiggen van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
        geplaatst wordt. */
+    /* De tekst onder de held is weg tijdens een stap; dan blijft alleen de rij met de knoppen
+       vrij. Als de tekst weer verschijnt, groeit het vrije vak mee naar boven. */
+    var showCap = smooth((cells[target].e - .7) / .15);   /* vrij vóórdat de tekst verschijnt (.85) */
+    var capTop = capBox.t + (Math.max(capBox.t, capBox.t + footTop) - capBox.t) * (1 - showCap);
+    var capBot = Math.max(capBox.t + capBox.h, capBox.t + footTop + footH);
+    placed.push([[capBox.l, capTop], [capBox.l + capBox.w, capTop], [capBox.l + capBox.w, capBot], [capBox.l, capBot]]);
     var isFan = function (c) { return c.exitX < 0 && c.e <= GROW; };
-    var rank = function (c) { return c.exitX < 0 && c.e > GROW ? 0 : c.exitX >= 0 ? 1 : 2; };
+    var rank = function (c) { return c.exitX >= 0 ? 0 : c.e > GROW ? 1 : 2; };
     outs.sort(function (a, b) {
       var ra = rank(a), rb = rank(b);
       if (ra !== rb) { return ra - rb; }
