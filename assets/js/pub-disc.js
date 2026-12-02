@@ -67,9 +67,10 @@
   var RADIAL = GROW;       /* cellen die alleen passeren of wachten, groeien hooguit tot hier */
   /* e hangt alleen af van de plek op de band (d: stappen tot de top, negatief = nadert):
      van ANT tot 1 stap vóór de top schuift een cel uit; één stap voor de top (de
-     volgende, terwijl de held uit staat) is hij een hele uitgeschoven wig; binnen MORPH
-     van de top wordt hij de held; DEP stappen erna is hij weer in de band */
-  var ANT = 1.8, MORPH = .45, DEP = 1;
+     volgende, terwijl de held uit staat) is hij een hele uitgeschoven wig; in die laatste
+     stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
+     stappen erna is hij weer in de band */
+  var ANT = 1.8, MORPH = 1, DEP = 1;
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
 
@@ -311,26 +312,67 @@
     return { pts: pts, cardBox: null, E: 0, centre: [p0.x, p0.y] };
   };
 
+  /* Twee vormen mengen (b: aandeel van A). Beide worden langs hun omtrek in even veel
+     gelijke stukken verdeeld, in dezelfde draairichting, vanaf het punt dat het dichtst
+     bij het ankerpunt ligt; dan punt voor punt gemengd. */
+  var blend = function (A, B, b, anchor) {
+    var M = 96;
+    var prep = function (P) {
+      var ar = 0, i, n = P.length;
+      for (i = 0; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; ar += p[0] * q[1] - q[0] * p[1]; }
+      if (ar < 0) { P = P.slice().reverse(); }
+      var i0 = 0, best = Infinity;
+      for (i = 0; i < n; i++) { var dd = Math.hypot(P[i][0] - anchor.x, P[i][1] - anchor.y); if (dd < best) { best = dd; i0 = i; } }
+      P = P.slice(i0).concat(P.slice(0, i0));
+      var cum = [0];
+      for (i = 0; i < n; i++) { var u = P[i], v = P[(i + 1) % n]; cum.push(cum[i] + Math.hypot(v[0] - u[0], v[1] - u[1])); }
+      var out = [], j = 0, L = cum[n];
+      for (i = 0; i < M; i++) {
+        var t = L * i / M;
+        while (j < n - 1 && cum[j + 1] < t) { j++; }
+        var f = (t - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]), u2 = P[j], v2 = P[(j + 1) % n];
+        out.push([u2[0] + (v2[0] - u2[0]) * f, u2[1] + (v2[1] - u2[1]) * f]);
+      }
+      return out;
+    };
+    var pa = prep(A), pb = prep(B);
+    return pa.map(function (p, i) { return [p[0] * b + pb[i][0] * (1 - b), p[1] * b + pb[i][1] * (1 - b)]; });
+  };
+
   /* NAAR de held (de cel nadert de top, d ≤ 0): eerst een uitgeschoven wig (de volgende
      is al aan het groeien), daarna van wig naar held. */
-  var entryShape = function (sMid, e, gl) {
+  var entryShape = function (sMid, e, gl, avoid) {
     var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
     var r2 = a1 + funnelLen;   /* de buitencirkel: de straal waarop de kaart van de held begint */
     if (e <= GROW) { return fanShape(sMid, smooth(e / GROW), gl || 0); }
-    /* van wig naar held: de schouder blijft op de buitencirkel, de kaart groeit er
-       vanaf naar buiten en de boog wordt recht */
-    var eh = (e - GROW) / (1 - GROW), E = smooth(eh);
+    /* Van wig naar held in één beweging, net als het teruggaan: over de hele stap tegelijk
+       draait de as naar recht (en schuift de vorm mee naar de hoogte van de kaart), komt de
+       binnenrand los als hals, groeit de kaart vanaf de buitencirkel naar buiten en worden
+       de bogen recht. Alles op dezelfde maat (E), en die loopt gelijk op met de band:
+       geen fase wacht op een andere, en niets versnelt of remt. */
+    var x = (e - GROW) / (1 - GROW), E = x;
     var w0 = r2 * Math.sin(halfAng) - (gap / 2) * Math.cos(halfAng);   /* halve breedte van de wig op de buitencirkel */
     var res = build(sMid, {
-      turn: smooth((eh - .55) / .45),
-      a: rIn + (a1 - rIn) * smooth(eh / .55),
+      turn: E,
+      a: rIn + (a1 - rIn) * E,
       sh: r2,
       out: r2 + card.w * E,
       hs: w0 + (card.h / 2 - w0) * E,
-      flatIn: smooth(eh / .3),
-      flatOut: smooth(eh / .35)
+      flatIn: E,
+      flatOut: E
     });
     res.E = E;
+    /* in rust ligt de onderkant van de wig tegen de held (gl); die draait niet eerst terug,
+       maar gaat geleidelijk op in de beweging */
+    if (gl > 0) {
+      var b = gl * (1 - smooth(x / .45));
+      if (b > 0) {
+        /* de wig zoals hij in rust lag: op één naad van de held die nu vertrekt */
+        var fan = fanShape(sMid, 1, gl), fpts = fan.pts;
+        if (avoid && avoid.length) { fpts = follow(fpts, fan.centre, avoid) || fpts; }
+        res.pts = blend(fpts, res.pts, b, at(sMid - pitch / 2));
+      }
+    }
     return res;
   };
 
@@ -641,7 +683,7 @@
          terug op de eigen naad tegen de tijd dat hij zelf held gaat worden. */
       var predK = mod(k - 1, N);
       cell.swing = (d < 0 && (predK === target || predK === origin))
-        ? (d <= -1 ? smooth(e / GROW) : smooth((-d - MORPH) / (1 - MORPH))) : 0;
+        ? (d <= -1 ? smooth(e / GROW) : MORPH < 1 ? smooth((-d - MORPH) / (1 - MORPH)) : 1) : 0;
       cell.shapeNow = cellShape(cell.s);
       var minX = Infinity;
       cell.shapeNow.outer.concat(cell.shapeNow.inner).forEach(function (p) { minX = Math.min(minX, p[0]); });
@@ -656,22 +698,34 @@
         setFlags(cell, 0);
       }
     }
-    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst wie de top
-       voorbij is (de held die terugzakt), dan wie held wordt, dan de uitgeschoven wiggen
-       van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
+    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst wie held
+       wordt (die maakt zijn beweging ongehinderd), dan de held die terugzakt, dan de
+       uitgeschoven wiggen van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
        geplaatst wordt. */
     var isFan = function (c) { return c.exitX < 0 && c.e <= GROW; };
-    var rank = function (c) { return c.exitX >= 0 ? 0 : c.e > GROW ? 1 : 2; };
+    var rank = function (c) { return c.exitX < 0 && c.e > GROW ? 0 : c.exitX >= 0 ? 1 : 2; };
     outs.sort(function (a, b) {
       var ra = rank(a), rb = rank(b);
       if (ra !== rb) { return ra - rb; }
       return ra === 2 ? b.d - a.d : b.e - a.e;
     });
     var ghosts = [], swung = [];
+    /* de vertrekkende held, zoals hij zou zijn zonder te wijken: daar paste de wachtende
+       wig in rust tegenaan, en die pasvorm loopt geleidelijk over in de beweging */
+    var leaving = [];
+    outs.forEach(function (c) { if (c.exitX >= 0) { c.po = exitShape(c.s, c.exitX); leaving.push(c.po.pts); } });
     outs.forEach(function (c) {
-      var po = c.exitX >= 0 ? exitShape(c.s, c.exitX) : entryShape(c.s, c.e, c.swing);
+      var po = c.exitX >= 0 ? c.po : entryShape(c.s, c.e, c.swing, c.e > GROW ? leaving : null);
       /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
-      var pts = follow(po.pts, po.centre, placed);
+      /* vanuit welk punt de vorm te overzien is: het punt op de as, anders het midden van
+         de kaart of het zwaartepunt (de uitkomst is dezelfde, alleen de bemonstering verschilt) */
+      var cands = [po.centre];
+      if (po.cardBox) { cands.push([po.cardBox.l + po.cardBox.w / 2, po.cardBox.t + po.cardBox.h / 2]); }
+      var gx = 0, gy = 0;
+      po.pts.forEach(function (q) { gx += q[0]; gy += q[1]; });
+      cands.push([gx / po.pts.length, gy / po.pts.length]);
+      var pts = null;
+      for (var ci = 0; ci < cands.length && !pts; ci++) { pts = follow(po.pts, cands[ci], placed); }
       if (!pts) {
         fellBack++;
         pts = po.pts;

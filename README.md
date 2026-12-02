@@ -92,7 +92,9 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     de held begint, om hetzelfde middelpunt als de band. Zijn buitenrand is een boog op die cirkel; er
     steekt nooit iets voorbij. Zijn bovenkant is de eigen naad, recht doorgetrokken; zijn onderkant
     draait om de eigen binnenhoek naar de held toe, zodat hij de ruimte tot aan de held vult. Dan komt
-    de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten;
+    de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten. Die laatste stap is
+    één beweging: draaien naar recht, opschuiven naar links en uitgroeien gebeuren tegelijk, lineair
+    met de band (geen fase wacht op een andere). Wie held wordt gaat voor; de vertrekkende held wijkt;
   - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
