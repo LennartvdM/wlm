@@ -90,13 +90,16 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   - *naar de held* (de cel nadert de top): eerst een uitgeschoven wig (één stap voor de top is de
     volgende al helemaal uit). Een wig schuift uit tot de **buitencirkel**: de straal waarop de kaart van
     de held begint, om hetzelfde middelpunt als de band. Zijn buitenrand is een boog op die cirkel; er
-    steekt nooit iets voorbij. Dan komt de binnenrand los als hals en groeit de kaart vanaf die cirkel
-    naar buiten;
+    steekt nooit iets voorbij. Zijn bovenkant is de eigen naad, recht doorgetrokken; zijn onderkant
+    draait om de eigen binnenhoek naar de held toe, zodat hij de ruimte tot aan de held vult. Dan komt
+    de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten;
   - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
-  straal, niet erop. Een groeiende cel volgt zijn voorganger: waar hij de held nadert, wordt hij afgesneden
-  langs een lijn op precies één naad afstand van de held.
+  straal, niet erop. Elke vorm buiten de band volgt wat er al ligt (`follow`): zijn rand wijkt overal
+  tot precies één naad afstand, langs de hele omtrek van de voorganger en om zijn hoeken. De volgorde
+  van plaatsen ligt vast (eerst wie terugzakt, dan wie held wordt, dan de wiggen), zodat nooit
+  halverwege wisselt wie voor wie wijkt en geen vorm verspringt.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale

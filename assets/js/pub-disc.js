@@ -149,6 +149,7 @@
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
+  var fellBack = 0;                             /* voor de controle: hoe vaak follow niet kon */
   var polys = [], meta = [];                    /* voor de controle: de vormen van dit frame */
 
   /* ── de baan ── */
@@ -266,21 +267,56 @@
       pts = top.concat(cross(o.out, top[top.length - 1][1] * -1, o.flatOut, 6), bot.reverse());
     }
     pts = pts.concat(cross(innerR, innerHalf, o.a < rf ? o.flatIn : 1, 6).reverse());
-    return { pts: pts.map(function (q) { return P(q[0], q[1]); }), cardBox: cardBox };
+    /* een punt op de as van waaruit de hele vorm te zien is (voor follow) */
+    var rMid = (o.a + o.out) / 2;
+    if (o.out > rf) { rMid = Math.max(rMid, Math.min(rf + 2, (rf + o.out) / 2)); }
+    return { pts: pts.map(function (q) { return P(q[0], q[1]); }), cardBox: cardBox, centre: P(rMid, 0) };
+  };
+
+  /* De uitgeschoven wig: de cel die al aan het groeien is. Zijn bovenkant is de eigen
+     naad, recht doorgetrokken; zijn buitenrand is een boog op de buitencirkel (g = 1: de
+     straal waarop de kaart van de held begint), om hetzelfde middelpunt als de band. Zijn
+     onderkant draait (gl van 0 naar 1) om de eigen binnenhoek van de naad naar de held
+     toe: zo vult hij de ruimte tot aan de held, die hij verder op één naad afstand volgt
+     (follow). */
+  var fanShape = function (sMid, g, gl) {
+    var rOut = rc + T / 2, r2 = rOut + gap + pullX + funnelLen;
+    var R = rOut + (r2 - rOut) * g;
+    var inner = edge(sMid, -T / 2), arc = edge(sMid, R - rc);
+    var p0 = at(sMid), pa = at(sMid - pitch / 2), pts;
+    if (gl > 0 && pa.curve) {
+      /* de richting van de onderkant: van de eigen naad (gl 0) naar de lijn die vanaf de
+         binnenhoek precies één naad langs de bovenhoek van de hals van de held loopt (gl 1) */
+      var th = Math.atan2(pa.ny, pa.nx), c0 = inner[0];
+      var oy = card.t + card.h / 2, fx = -funnelLen, fy = -(card.h - neckH) / 2, fl = Math.hypot(fx, fy) || 1;
+      var gx = cx - (rOut + gap + pullX) - fy / fl * gap, gy = oy - neckH / 2 + fx / fl * gap;
+      var aim = Math.atan2(gy - c0[1], gx - c0[0]);
+      /* alleen omlaag naar de top toe draaien (de cel staat erboven), nooit de eigen cel in */
+      var turnBy = Math.atan2(Math.sin(aim - th), Math.cos(aim - th));
+      if (!(pa.ny < 0 && turnBy < 0)) { turnBy = 0; }
+      var ph = th + turnBy * gl;
+      var ux = Math.cos(ph), uy = Math.sin(ph);
+      var mx = c0[0] - cx, my = c0[1] - cy, bq = mx * ux + my * uy;
+      var t = -bq + Math.sqrt(Math.max(0, bq * bq - (mx * mx + my * my - R * R)));
+      var hx = c0[0] + ux * t, hy = c0[1] + uy * t;
+      var a0 = Math.atan2(hy - cy, hx - cx), a1 = Math.atan2(arc[0][1] - cy, arc[0][0] - cx);
+      var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+      var n = Math.max(1, Math.ceil(Math.abs(da) / .06));
+      pts = [];
+      for (var q = 0; q < n; q++) { pts.push([cx + R * Math.cos(a0 + da * q / n), cy + R * Math.sin(a0 + da * q / n)]); }
+      pts = pts.concat(arc, inner.reverse());
+    } else {
+      pts = arc.concat(inner.reverse());
+    }
+    return { pts: pts, cardBox: null, E: 0, centre: [p0.x, p0.y] };
   };
 
   /* NAAR de held (de cel nadert de top, d ≤ 0): eerst een uitgeschoven wig (de volgende
      is al aan het groeien), daarna van wig naar held. */
-  var entryShape = function (sMid, e) {
+  var entryShape = function (sMid, e, gl) {
     var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
-    /* De buitencirkel: de straal waarop de kaart van de held begint (het brede eind van de
-       trechter). Tot daar mag een wig uitschuiven, en niet verder; zijn buitenrand is een
-       boog op die cirkel, om hetzelfde middelpunt als de band. */
-    var r2 = a1 + funnelLen;
-    if (e <= GROW) {
-      var arc = edge(sMid, T / 2 + (r2 - rOut) * smooth(e / GROW)), inner = edge(sMid, -T / 2);
-      return { pts: arc.concat(inner.reverse()), cardBox: null, E: 0 };
-    }
+    var r2 = a1 + funnelLen;   /* de buitencirkel: de straal waarop de kaart van de held begint */
+    if (e <= GROW) { return fanShape(sMid, smooth(e / GROW), gl || 0); }
     /* van wig naar held: de schouder blijft op de buitencirkel, de kaart groeit er
        vanaf naar buiten en de boog wordt recht */
     var eh = (e - GROW) / (1 - GROW), E = smooth(eh);
@@ -361,6 +397,125 @@
     return res;
   };
 
+
+  /* Een vorm volgt wat er al ligt: overal waar hij dichter dan één naad (gap) bij een
+     andere vorm zou komen, wijkt zijn rand tot precies die afstand. Gezien vanuit een
+     punt binnen de vorm (c): langs elke straal loopt de vorm tot zijn eigen rand, of tot
+     waar de straal binnen een naad van een andere vorm komt. Zo is de naad langs de hele
+     omtrek van de voorganger even breed, ook om zijn hoeken. Geeft null als dat vanuit
+     c niet kan (dan snijdt de aanroeper langs een rechte lijn, clipAway). */
+  var follow = function (pts, c, placed) {
+    var bb = bbox(pts), near = [], g = gap, i, n = pts.length;
+    for (i = 0; i < placed.length; i++) {
+      var qb = placed[i].box || (placed[i].box = bbox(placed[i]));
+      if (qb.l - g < bb.l + bb.w && qb.l + qb.w + g > bb.l && qb.t - g < bb.t + bb.h && qb.t + qb.h + g > bb.t) { near.push(placed[i]); }
+    }
+    if (!near.length) { return pts; }
+    var cast = function (ang) {
+      var dx = Math.cos(ang), dy = Math.sin(ang), tf = Infinity, tq = Infinity, id = 'f', k, j, a, b, t;
+      for (k = 0; k < n; k++) {
+        a = pts[k]; b = pts[(k + 1) % n];
+        var ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) { continue; }
+        var wx = a[0] - c[0], wy = a[1] - c[1];
+        t = (wx * ey - wy * ex) / den;
+        var u = (wx * dy - wy * dx) / den;
+        if (t > 0 && u >= -1e-7 && u <= 1 + 1e-7 && t < tf) { tf = t; }
+      }
+      for (j = 0; j < near.length; j++) {
+        var Q = near[j], m = Q.length;
+        for (k = 0; k < m; k++) {
+          a = Q[k]; b = Q[(k + 1) % m];
+          var vx = c[0] - a[0], vy = c[1] - a[1];
+          /* de hoek a: een cirkel met straal g */
+          var mm = vx * dx + vy * dy, qq = vx * vx + vy * vy - g * g;
+          if (qq <= 0) { return { ang: ang, t: 0, id: 'x' }; }
+          var disc = mm * mm - qq;
+          if (disc >= 0) { t = -mm - Math.sqrt(disc); if (t >= 0 && t < tq) { tq = t; id = 'q' + j + 'v' + k; } }
+          /* de rand a-b: twee lijnen op afstand g */
+          var sx = b[0] - a[0], sy = b[1] - a[1], L = Math.hypot(sx, sy);
+          if (L < 1e-6) { continue; }
+          sx /= L; sy /= L;
+          var h0 = vy * sx - vx * sy, dn = dy * sx - dx * sy;
+          if (Math.abs(h0) <= g) {
+            var u0 = vx * sx + vy * sy;
+            if (u0 >= 0 && u0 <= L) { return { ang: ang, t: 0, id: 'x' }; }
+          } else if (h0 * dn < 0) {
+            t = (Math.abs(h0) - g) / Math.abs(dn);
+            var u1 = (vx + dx * t) * sx + (vy + dy * t) * sy;
+            if (u1 >= 0 && u1 <= L && t < tq) { tq = t; id = 'q' + j + 's' + k; }
+          }
+        }
+      }
+      return tq < tf - .01 ? { ang: ang, t: tq, id: id } : { ang: ang, t: tf, id: 'f' };
+    };
+    /* de richtingen: elk eigen hoekpunt, en ertussen om de paar graden */
+    var list = [], acc = Math.atan2(pts[0][1] - c[1], pts[0][0] - c[0]), a00 = acc, sign = 0;
+    list.push({ ang: acc, vert: true });
+    for (i = 1; i <= n; i++) {
+      var p = pts[i % n], an = Math.atan2(p[1] - c[1], p[0] - c[0]);
+      var dlt = Math.atan2(Math.sin(an - acc), Math.cos(an - acc));
+      if (Math.abs(dlt) > 1e-6) {
+        if (sign && dlt * sign < 0) { return null; }      /* niet vanuit c te overzien */
+        sign = dlt;
+      }
+      var steps = Math.max(1, Math.ceil(Math.abs(dlt) / .035));
+      for (var s2 = 1; s2 <= steps; s2++) {
+        if (i === n && s2 === steps) { break; }
+        list.push({ ang: acc + dlt * s2 / steps, vert: s2 === steps });
+      }
+      acc += dlt;
+    }
+    if (Math.abs(Math.abs(acc - a00) - 2 * Math.PI) > .01) { return null; }
+    var S = [], cutAny = false;
+    for (i = 0; i < list.length; i++) {
+      var r = cast(list[i].ang);
+      if (!(r.t > 1) || !isFinite(r.t)) { return null; }
+      r.vert = list[i].vert;
+      if (r.id !== 'f') { cutAny = true; }
+      S.push(r);
+    }
+    if (!cutAny) { return pts; }
+    var res = [];
+    var put = function (r) { res.push([c[0] + Math.cos(r.ang) * r.t, c[1] + Math.sin(r.ang) * r.t]); };
+    var xy = function (r) { return [c[0] + Math.cos(r.ang) * r.t, c[1] + Math.sin(r.ang) * r.t]; };
+    /* Het stuk rand tussen twee stralen. Zelfde begrenzing: een rechte rand is klaar, een
+       boogje om een hoek van de ander wordt fijner bemonsterd. Andere begrenzing: de
+       overgang (de hoek) opzoeken en beide kanten apart afmaken. */
+    var bad = function (r) { return !(r.t > 1) || !isFinite(r.t); };
+    var round = function (A, B, lvl) {
+      if (A.id.indexOf('v') < 0 || lvl > 6) { return true; }
+      var pa = xy(A), pb = xy(B);
+      if (Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) < 1.5) { return true; }
+      var mid = cast((A.ang + B.ang) / 2);
+      if (bad(mid)) { return false; }
+      if (mid.id !== A.id) { return span(A, mid, 9) && (put(mid), span(mid, B, 9)); }
+      return round(A, mid, lvl + 1) && (put(mid), round(mid, B, lvl + 1));
+    };
+    var span = function (A, B, depth) {
+      if (A.id === B.id) { return round(A, B, 0); }
+      var lo = A, hi = B, third = null;
+      for (var it = 0; it < 14 && Math.abs(hi.ang - lo.ang) * Math.max(lo.t, hi.t) > .04; it++) {
+        var mid = cast((lo.ang + hi.ang) / 2);
+        if (bad(mid)) { return false; }
+        if (mid.id === lo.id) { lo = mid; } else if (mid.id === hi.id) { hi = mid; } else { third = mid; break; }
+      }
+      if (lo !== A) { if (!round(A, lo, 0)) { return false; } put(lo); }
+      if (third) {
+        if (depth < 6 && !span(lo, third, depth + 1)) { return false; }
+        put(third);
+        if (depth < 6 && !span(third, hi, depth + 1)) { return false; }
+      }
+      if (hi !== B) { put(hi); return round(hi, B, 0); }
+      return true;
+    };
+    for (i = 0; i < S.length; i++) {
+      var A = S[i], B = S[i + 1] || { ang: S[0].ang + (acc - a00), t: S[0].t, id: S[0].id };
+      if (A.id !== 'f' || A.vert) { put(A); }
+      if (!span(A, B, 0)) { return null; }
+    }
+    return res;
+  };
 
   var bbox = function (pts) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -480,6 +635,13 @@
       }
       cell.e = e;
       cell.exitX = exitX;
+      cell.d = d;
+      /* De onderkant van de groeiende cel draait naar de held toe, als zijn voorganger
+         (de cel onder hem) held is of was: op één stap voor de top helemaal, en weer
+         terug op de eigen naad tegen de tijd dat hij zelf held gaat worden. */
+      var predK = mod(k - 1, N);
+      cell.swing = (d < 0 && (predK === target || predK === origin))
+        ? (d <= -1 ? smooth(e / GROW) : smooth((-d - MORPH) / (1 - MORPH))) : 0;
       cell.shapeNow = cellShape(cell.s);
       var minX = Infinity;
       cell.shapeNow.outer.concat(cell.shapeNow.inner).forEach(function (p) { minX = Math.min(minX, p[0]); });
@@ -494,14 +656,28 @@
         setFlags(cell, 0);
       }
     }
-    /* eerst wie held wordt (verder dan naar buiten), dan de rest, grootste eerst */
-    outs.sort(function (a, b) { return b.e - a.e; });
-    var ghosts = [];
+    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst wie de top
+       voorbij is (de held die terugzakt), dan wie held wordt, dan de uitgeschoven wiggen
+       van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
+       geplaatst wordt. */
+    var isFan = function (c) { return c.exitX < 0 && c.e <= GROW; };
+    var rank = function (c) { return c.exitX >= 0 ? 0 : c.e > GROW ? 1 : 2; };
+    outs.sort(function (a, b) {
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) { return ra - rb; }
+      return ra === 2 ? b.d - a.d : b.e - a.e;
+    });
+    var ghosts = [], swung = [];
     outs.forEach(function (c) {
-      var po = c.exitX >= 0 ? exitShape(c.s, c.exitX) : entryShape(c.s, c.e);
-      var pts = po.pts;
+      var po = c.exitX >= 0 ? exitShape(c.s, c.exitX) : entryShape(c.s, c.e, c.swing);
       /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
-      placed.forEach(function (q) { if (pts.length >= 3) { pts = clipAway(pts, q); } });
+      var pts = follow(po.pts, po.centre, placed);
+      if (!pts) {
+        fellBack++;
+        pts = po.pts;
+        placed.forEach(function (q) { if (pts.length >= 3) { pts = clipAway(pts, q); } });
+      }
+      if (c.swing > 0 && isFan(c)) { swung.push({ cell: c, pts: pts }); }
       if (pts.length < 3) {
         if (c.visible) { c.visible = false; c.el.style.visibility = 'hidden'; }
         return;
@@ -527,6 +703,9 @@
     if (ghosts.length) {
       ghostPath.setAttribute('d', ghosts.map(function (c) {
         var sp = c.shapeNow.outer.concat(c.shapeNow.inner);
+        /* waar de groeiende cel de lege plek in draait, wijkt de stippellijn */
+        swung.forEach(function (f) { if (f.cell !== c && f.pts.length >= 3 && sp.length >= 3) { sp = clipAway(sp, f.pts); } });
+        if (sp.length < 3) { return ''; }
         return 'M' + sp.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L') + 'Z';
       }).join(''));
     }
@@ -823,7 +1002,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, fellBack: fellBack };
     }
   };
 })();
