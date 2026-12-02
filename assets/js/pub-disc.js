@@ -154,7 +154,6 @@
      vertrekkende held al weg als de nieuwe ruimte nodig heeft (en omgekeerd). */
   var BOTTOM_F = 5;
   var bottomPos = 0, btween = null;
-  var lastPos = 0;         /* beltPos in het vorige frame */
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
@@ -447,6 +446,52 @@
     return res;
   };
 
+
+  /* Het halfvlak n·p >= h van een vorm (Sutherland-Hodgman): een rechte snede. */
+  var halfPlane = function (pts, nx, ny, h) {
+    var keep = function (p) { return nx * p[0] + ny * p[1] >= h; };
+    var cut = function (p, q) {
+      var fp = nx * p[0] + ny * p[1] - h, fq = nx * q[0] + ny * q[1] - h, t = fp / (fp - fq);
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    };
+    var res = [];
+    for (var j = 0; j < pts.length; j++) {
+      var cur = pts[j], prev = pts[(j + pts.length - 1) % pts.length];
+      if (keep(cur)) {
+        if (!keep(prev)) { res.push(cut(prev, cur)); }
+        res.push(cur);
+      } else if (keep(prev)) { res.push(cut(prev, cur)); }
+    }
+    return res;
+  };
+  var polyArea = function (P) {
+    var a2 = 0;
+    for (var i = 0; i < P.length; i++) { var p = P[i], q = P[(i + 1) % P.length]; a2 += p[0] * q[1] - q[0] * p[1]; }
+    return Math.abs(a2) / 2;
+  };
+
+  /* De gedeelde scheidslijn van twee buren A en B: een richting n met A aan de lage kant en
+     B aan de hoge. o is hoeveel er langs n samen af moet, inclusief de naad. Elke richting
+     scheidt ze; de beste is die met de kleinste o. Maar als twee richtingen ongeveer even
+     goed zijn en het stuivertje wisselt, zou de lijn in één frame omklappen. Daarom het
+     gewogen gemiddelde van alle richtingen (hoe minder er af moet, hoe zwaarder): de lijn
+     draait vloeiend van de ene naar de andere. */
+  var SEAM_SOFT = 8;      /* px: hoe ruim de richtingen meetellen */
+  var seamLog = [];
+  var seamLine = function (A, B) {
+    var span = function (ang) {
+      var nx = Math.cos(ang), ny = Math.sin(ang), hi = -Infinity, lo = Infinity, i, v;
+      for (i = 0; i < A.length; i++) { v = nx * A[i][0] + ny * A[i][1]; if (v > hi) { hi = v; } }
+      for (i = 0; i < B.length; i++) { v = nx * B[i][0] + ny * B[i][1]; if (v < lo) { lo = v; } }
+      return { ang: ang, nx: nx, ny: ny, hiA: hi, loB: lo, o: hi - lo + gap };
+    };
+    var all = [], k, min = Infinity;
+    for (k = 0; k < 180; k++) { var c = span(k * Math.PI / 90); all.push(c); if (c.o < min) { min = c.o; } }
+    if (min <= 0) { return null; }
+    var sx = 0, sy = 0;
+    all.forEach(function (c) { var w = Math.exp(-(c.o - min) / SEAM_SOFT); sx += w * c.nx; sy += w * c.ny; });
+    return span(Math.atan2(sy, sx));
+  };
 
   /* Een vorm volgt wat er al ligt: overal waar hij dichter dan één naad (gap) bij een
      andere vorm zou komen, wijkt zijn rand tot precies die afstand. Gezien vanuit een
@@ -775,10 +820,6 @@
         setFlags(cell, 0);
       }
     }
-    /* Vaste volgorde, zodat nooit halverwege wisselt wie voor wie wijkt: eerst de held die
-       terugzakt (die krijgt alle ruimte om rustig te krimpen), dan wie held wordt, dan de
-       uitgeschoven wiggen van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
-       geplaatst wordt. */
     /* De tekst onder de held is weg tijdens een stap; dan blijven alleen de twee knoppen
        vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
     var showCap = smooth((cells[target].e - .7) / .15);   /* vrij vóórdat de tekst verschijnt (.85) */
@@ -787,66 +828,48 @@
     var rl = nl + (cl - nl) * showCap, rt = nt + (ct - nt) * showCap, rr = nr + (cr - nr) * showCap, rb = nb + (cbm - nb) * showCap;
     placed.push([[rl, rt], [rr, rt], [rr, rb], [rl, rb]]);
     var isFan = function (c) { return c.exitX < 0 && c.e <= GROW; };
-    var rank = function (c) { return c.exitX >= 0 ? 0 : c.e > GROW ? 1 : 2; };
-    outs.sort(function (a, b) {
-      var ra = rank(a), rb = rank(b);
-      if (ra !== rb) { return ra - rb; }
-      return ra === 2 ? b.d - a.d : b.e - a.e;
-    });
     var ghosts = [], swung = [];
-    /* de vertrekkende held, zoals hij zou zijn zonder te wijken: daar paste de wachtende
-       wig in rust tegenaan, en die pasvorm loopt geleidelijk over in de beweging */
-    /* De helden worden nergens afgesneden. Komt een held te dicht bij iets dat er al ligt,
-       dan schuift hij op zijn eigen weg: de vertrekkende held krimpt iets sneller (langs de
-       knoppen), de nieuwe groeit iets later (langs de vertrekkende). Zo blijft elke vorm
-       zijn eigen vorm. */
+    /* Geen voorrang: twee buren die elkaar zouden raken delen één rechte scheidslijn, net
+       als de naden op de band. Ieder houdt een rechte rand op een halve naad ervan. De lijn
+       ligt waar ze elkaar het minst overlappen; wie op dat moment het zachtst is (een wig,
+       een held die net begint te groeien of bijna terug is) geeft het meest toe. Zo schuift
+       de lijn in één beweging mee: aan het begin wijkt de nieuwe, halverwege allebei even
+       veel, aan het eind de oude. Alleen de tekst en de knoppen wijken nooit. */
     var capRes = placed[0];
-    var moved = Math.abs(beltPos - lastPos);
-    lastPos = beltPos;
-    var leaving = [];
     outs.forEach(function (c) {
-      if (c.exitX < 0) { return; }
-      c.po = exitShape(c.s, c.exitX);
-      if (!clearOf(c.po.pts, [capRes])) {
-        var x = yieldOn(0, c.exitX, function (v) { return exitShape(c.s, v); }, [capRes]);
-        c.exitX = c.e = x;
-        c.po = exitShape(c.s, x);
+      if (c.exitX >= 0) {
+        c.po = exitShape(c.s, c.exitX);
+        /* langs de knoppen krimpt de vertrekkende held op zijn eigen weg */
+        if (!clearOf(c.po.pts, [capRes])) {
+          var x = yieldOn(0, c.exitX, function (v) { return exitShape(c.s, v); }, [capRes]);
+          c.exitX = c.e = x;
+          c.po = exitShape(c.s, x);
+        }
+        c.give = 1 - c.exitX;
+      } else {
+        c.po = entryShape(c.s, c.e, c.swing, null);
+        c.give = isFan(c) ? 1 : 1 - (c.e - GROW) / (1 - GROW);
       }
-      leaving.push(c.po.pts);
+      c.pts = c.po.pts;
+      if (!clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
     });
-    outs.forEach(function (c) {
-      if (c.exitX >= 0 || c.e <= GROW) { return; }
-      var obst = leaving.concat([capRes]);
-      var mk = function (v) { return entryShape(c.s, v, c.swing, leaving); };
-      var own = c.e, v = own;
-      if (!clearOf(mk(own).pts, obst)) { v = yieldOn(GROW + 1e-3, own, mk, obst); }
-      /* na het wachten haalt hij in, maar hooguit twee keer zo snel als hij groeit:
-         nooit in één keer */
-      if (c.eHeld != null && c.eHeld < own) { v = Math.min(v, c.eHeld + 2 * (1 - GROW) * moved + 1e-4); }
-      c.eHeld = v < own - 1e-4 ? v : null;
-      c.lag = own - v;
-      c.e = v;
-      c.po = mk(v);
-    });
-    outs.forEach(function (c) { if (c.exitX >= 0 || c.e <= GROW) { c.eHeld = null; } });
-    outs.forEach(function (c) {
-      var po = c.po || entryShape(c.s, c.e, c.swing, null);
-      c.po = null;
-      /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
-      /* vanuit welk punt de vorm te overzien is: het punt op de as, anders het midden van
-         de kaart of het zwaartepunt (de uitkomst is dezelfde, alleen de bemonstering verschilt) */
-      var cands = [po.centre];
-      if (po.cardBox) { cands.push([po.cardBox.l + po.cardBox.w / 2, po.cardBox.t + po.cardBox.h / 2]); }
-      var gx = 0, gy = 0;
-      po.pts.forEach(function (q) { gx += q[0]; gy += q[1]; });
-      cands.push([gx / po.pts.length, gy / po.pts.length]);
-      var pts = null;
-      for (var ci = 0; ci < cands.length && !pts; ci++) { pts = follow(po.pts, cands[ci], placed); }
-      if (!pts) {
-        fellBack++;
-        pts = po.pts;
-        placed.forEach(function (q) { if (pts.length >= 3) { pts = clipAway(pts, q); } });
+    var raw = outs.map(function (c) { return c.pts; });
+    seamLog = [];
+    for (var ia = 0; ia < outs.length; ia++) {
+      for (var ib = ia + 1; ib < outs.length; ib++) {
+        if (raw[ia].length < 3 || raw[ib].length < 3 || clearOf(raw[ia], [raw[ib]])) { continue; }
+        var A = outs[ia], B = outs[ib];
+        var cutL = seamLine(raw[ia], raw[ib]);
+        if (!cutL || cutL.o <= 0) { continue; }
+        var gA = A.give, gB = B.give, wA = gA + gB > 1e-6 ? gA / (gA + gB) : .5;
+        seamLog.push([A.id, B.id, Math.round(cutL.ang * 180 / Math.PI), Math.round(cutL.o), +wA.toFixed(2)]);
+        A.pts = halfPlane(A.pts, -cutL.nx, -cutL.ny, -(cutL.hiA - cutL.o * wA));
+        B.pts = halfPlane(B.pts, cutL.nx, cutL.ny, cutL.loB + cutL.o * (1 - wA));
       }
+    }
+    outs.forEach(function (c) {
+      var po = c.po, pts = c.pts;
+      c.po = c.pts = null;
       if (c.swing > 0 && isFan(c)) { swung.push({ cell: c, pts: pts }); }
       if (pts.length < 3) {
         if (c.visible) { c.visible = false; c.el.style.visibility = 'hidden'; }
@@ -863,11 +886,8 @@
       }
       place(c, pts, rect);
       polys.push(pts);
-      /* hoeveel er van de vorm af moest om te wijken (voor de controle) */
-      var area = function (P) { var a2 = 0; for (var i2 = 0; i2 < P.length; i2++) { var p2 = P[i2], q2 = P[(i2 + 1) % P.length]; a2 += p2[0] * q2[1] - q2[0] * p2[1]; } return Math.abs(a2) / 2; };
-      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, lag: c.lag || 0, cut: 1 - area(pts) / Math.max(1, area(po.pts)) });
-      c.lag = 0;
-      placed.push(pts);
+      /* hoeveel er van de vorm af ging bij de scheidslijn (voor de controle) */
+      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, give: c.give, cut: 1 - polyArea(pts) / Math.max(1, polyArea(po.pts)) });
       setFlags(c, c.e);
       if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
     });
@@ -1190,7 +1210,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack, seams: seamLog };
     }
   };
 })();

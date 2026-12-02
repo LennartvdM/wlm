@@ -98,10 +98,15 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
-  straal, niet erop. Elke vorm buiten de band volgt wat er al ligt (`follow`): zijn rand wijkt overal
-  tot precies één naad afstand, langs de hele omtrek van de voorganger en om zijn hoeken. De volgorde
-  van plaatsen ligt vast (eerst wie terugzakt, dan wie held wordt, dan de wiggen), zodat nooit
-  halverwege wisselt wie voor wie wijkt en geen vorm verspringt.
+  straal, niet erop.
+- **Buren delen één rechte scheidslijn; niemand heeft voorrang.** Zouden twee vormen buiten de band
+  elkaar raken, dan krijgen ze samen één rechte lijn (`seamLine`), net als de naden op de band, en
+  houdt ieder een rechte rand op een halve naad ervan: een nette diagonaal in plaats van dat de ene
+  zijn omtrek in de andere drukt. De lijn ligt waar er het minst af hoeft; omdat twee richtingen soms
+  bijna even goed zijn, is het een gewogen gemiddelde van alle richtingen (`SEAM_SOFT`), zodat de lijn
+  vloeiend draait en nooit omklapt. Wie het zachtst is geeft het meest toe (`give`): een wachtende wig
+  helemaal, een held die net begint te groeien bijna helemaal, halverwege de stap de oude en de nieuwe
+  held evenveel, aan het eind de oude. Een held in rust blijft heel.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - **Twee banden, één tempo in rust.** Alles wat de top voorbij is (de onderste band) loopt op een
@@ -109,19 +114,16 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   eind) en wacht dan. Die snelheid opent een ruim gat in de onderste band (hooguit twee cellen). De
   vertrekkende held schuift dat gat in en krimpt intussen rustig, over de hele stap; hij krijgt alle
   ruimte en wordt nergens ingesnoerd.
-- **Helden worden nooit afgesneden of gemaskeerd.** Komt een held te dicht bij iets, dan schuift hij
-  op zijn eigen weg in plaats van een hap uit zijn vorm te krijgen: de nieuwe held groeit dan even iets
-  later (hooguit ~17% achter, en haalt daarna in, nooit in één keer), de vertrekkende krimpt iets
-  sneller als hij de knoppen nadert. De vertrekkende held is klaar na tweederde van de stap
-  (`EXIT_PACE`). Tijdens een stap is de tekst onder de held weg; dan blijven alleen de twee knoppen
+- De vertrekkende held is klaar na tweederde van de stap (`EXIT_PACE`); komt hij te dicht bij de
+  knoppen, dan krimpt hij daar iets sneller, op zijn eigen weg. Tijdens een stap is de tekst onder de
+  held weg; dan blijven alleen de twee knoppen
   vrij. In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
-  enkel frame iets overlapt. `fellBack` telt hoe vaak `follow` moest terugvallen op een rechte
-  snijlijn (`clipAway`); dat hoort 0 te blijven, anders kan een vorm verspringen.
+  enkel frame iets overlapt; `seams` geeft per frame de scheidslijnen (paar, hoek, overlap, aandeel).
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell
