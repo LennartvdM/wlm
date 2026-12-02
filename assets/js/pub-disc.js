@@ -397,22 +397,45 @@
      ligt op de buitencirkel, of, waar de kaart van de held staat, op de lijn waar de kaart
      begint (Γ). Elke vorm ligt tussen zijn twee grenzen, met een halve naad ervan af: buren
      raken elkaar dus nooit en sluiten altijd met dezelfde naad op elkaar aan.
-     - een wig (uitgeschoven cel): van de binnenrand van de band tot een boog;
+     - een wig (uitgeschoven cel): van de binnenrand van de band tot de buitenrand Γ;
      - een held (of half held): een hals op straal a, de grenzen als trechter, en op de
        koorde tussen de twee buitenpunten een kaart (zo groot als die koorde).
      Waar een cel buitenpunten wil hebben: een wig op zijn eigen naden, een held naar de
      hoeken van de kaart (naar rato van hoe ver hij held is). Willen twee buren elk iets
      anders, dan geeft de zachtste toe (een wig helemaal, de held in rust niet). */
+  /* De buitenrand Γ: binnen de hoek van de kaart de lijn waar de kaart begint, daarbuiten
+     een ovaal: de cirkel van de band (zelfde middelpunt, zelfde hoogte), zo ver in de
+     breedte uitgerekt dat hij door de hoek van de kaart gaat. Zo loopt hij van de ronding
+     van de band naar de hoek van de held: boven en onder komt een wig niet verder dan de
+     band, naar de held toe precies tot de kaart. */
   var cornerAngles = function () {
-    var X2 = card.l + card.w;
+    var X2 = card.l + card.w, dx = Math.abs(X2 - cx), rOut = rc + T / 2;
     var tt = mod(Math.atan2(card.t - cy, X2 - cx), 2 * Math.PI);
     var tb = mod(Math.atan2(card.t + card.h - cy, X2 - cx), 2 * Math.PI);
-    return { X2: X2, tt: tt, tb: tb, Rt: Math.hypot(X2 - cx, card.t - cy), Rb: Math.hypot(X2 - cx, card.t + card.h - cy) };
+    var oval = function (dy) {
+      var b = Math.max(rOut, Math.abs(dy) + gap);
+      return { a: dx / Math.sqrt(1 - (dy / b) * (dy / b)), b: b };
+    };
+    return { X2: X2, tt: tt, tb: tb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
   };
   var gammaR = function (psi, K) {
-    if (psi >= K.tt) { return K.Rt; }
-    if (psi <= K.tb) { return K.Rb; }
-    return (K.X2 - cx) / Math.cos(psi);
+    if (psi > K.tb && psi < K.tt) { return (K.X2 - cx) / Math.cos(psi); }
+    var o = psi >= K.tt ? K.top : K.bot, c = Math.cos(psi), sn = Math.sin(psi);
+    return 1 / Math.sqrt(c * c / (o.a * o.a) + sn * sn / (o.b * o.b));
+  };
+  /* de buitenrand van p naar q (zonder eindpunten): tussen de eindpunten in, met de bolling
+     van Γ (naar rato van g), en met flat 1 recht */
+  var outerEdge = function (p, q, n, flat, g, K) {
+    var a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
+    var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), r0 = radius(p), r1 = radius(q);
+    var G0 = gammaR(mod(a0, 2 * Math.PI), K), G1 = gammaR(mod(a1, 2 * Math.PI), K), out = [];
+    for (var i = 1; i < n; i++) {
+      var f = i / n, a = a0 + da * f;
+      var r = r0 + (r1 - r0) * f + (gammaR(mod(a, 2 * Math.PI), K) - (G0 + (G1 - G0) * f)) * g;
+      var ax = cx + r * Math.cos(a), ay = cy + r * Math.sin(a);
+      out.push([ax + (p[0] + (q[0] - p[0]) * f - ax) * flat, ay + (p[1] + (q[1] - p[1]) * f - ay) * flat]);
+    }
+    return out;
   };
   var polar = function (th, r) { return [cx + r * Math.cos(th), cy + r * Math.sin(th)]; };
   var radius = function (q) { return Math.hypot(q[0] - cx, q[1] - cy); };
@@ -574,7 +597,7 @@
            de held die nog moet beginnen */
         var sl = sideTo(lo, rIn, S.g), sh = sideTo(hi, rIn, S.g);
         if (sl.length < 2 || sh.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
-        pts = sl.concat(arcPts(sl[sl.length - 1], sh[sh.length - 1], 8, 0), sh.slice().reverse(), arcPts(sh[0], sl[0], 6, 0));
+        pts = sl.concat(outerEdge(sl[sl.length - 1], sh[sh.length - 1], 10, 0, S.g, K), sh.slice().reverse(), arcPts(sh[0], sl[0], 6, 0));
       } else {
         E = S.E;
         var a = rIn + (a1 - rIn) * E;
@@ -591,8 +614,8 @@
         var side0 = [], side1 = [], j;
         for (j = 2; j < lo.length - 1; j++) { if ((lo[j][0] - A0[0]) * ax2[0] + (lo[j][1] - A0[1]) * ax2[1] < Dp) { side0.push(lo[j]); } }
         for (j = 2; j < hi.length - 1; j++) { if ((hi[j][0] - A1[0]) * ax2[0] + (hi[j][1] - A1[1]) * ax2[1] < Dp) { side1.push(hi[j]); } }
-        var farEdge = arcPts(F0, F1, 8, E);
-        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : arcPts(A0, A1, 8, 0), sh2.slice().reverse(), arcPts(sh2[0], sl2[0], 6, E));
+        var farEdge = outerEdge(F0, F1, 10, E, S.reach, K);
+        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : outerEdge(A0, A1, 10, 0, S.reach, K), sh2.slice().reverse(), arcPts(sh2[0], sl2[0], 6, E));
         cardBox = bbox([A0, A1, F0, F1]);
       }
       c.po = { pts: pts, cardBox: cardBox, E: E };
@@ -1037,7 +1060,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack, geo: { cx: cx, cy: cy, rc: rc, T: T, gap: gap, card: card, pitch: pitch } };
     }
   };
 })();

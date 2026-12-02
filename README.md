@@ -88,9 +88,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
   assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:
   - *naar de held* (de cel nadert de top): eerst een uitgeschoven wig (één stap voor de top is de
-    volgende al helemaal uit). Een wig schuift uit tot de **buitencirkel**: de straal waarop de kaart van
-    de held begint, om hetzelfde middelpunt als de band. Zijn buitenrand is een boog op die cirkel; er
-    steekt nooit iets voorbij. Zijn bovenkant is de eigen naad, recht doorgetrokken; zijn onderkant
+    volgende al helemaal uit). Een wig schuift uit tot de **buitenrand**: een ovaal, de cirkel van de
+    band (zelfde middelpunt, zelfde hoogte) zo ver in de breedte uitgerekt dat hij door de hoek van de
+    kaart van de held gaat (op 1440 px ongeveer 1,9 keer zo breed). Zo loopt de rand van de ronding van
+    de band naar de hoek van de held; er steekt nooit iets voorbij. Zijn bovenkant is de eigen naad, recht doorgetrokken; zijn onderkant
     draait om de eigen binnenhoek naar de held toe, zodat hij de ruimte tot aan de held vult. Dan komt
     de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten. Die laatste stap is
     één beweging: draaien naar recht, opschuiven naar links en uitgroeien gebeuren tegelijk, lineair
@@ -100,10 +101,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
   straal, niet erop.
 - **Alles buiten de band is één verdeling.** Tussen elke twee buren ligt één grens: binnen de band
-  hun eigen naad, daarbuiten een rechte lijn naar een gedeeld buitenpunt (op de buitencirkel, of
+  hun eigen naad, daarbuiten een rechte lijn naar een gedeeld buitenpunt (op het ovaal, of
   waar de kaart van de held begint). Elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af,
   dus buren sluiten altijd met dezelfde naad op elkaar aan: geen happen, geen maskers, geen wiggen
-  van lege ruimte. Een uitgeschoven cel is een wig tot een boog; een held is een hals, een trechter
+  van lege ruimte. Een uitgeschoven cel is een wig tot het ovaal; een held is een hals, een trechter
   langs de grenzen en een kaart op de koorde tussen zijn buitenpunten, zo groot als die koorde. Hoe
   meer held, hoe meer zijn buitenpunten naar de hoeken van de kaart gaan; willen twee buren elk iets
   anders, dan wint wie het meest held is, en wie verdwijnt eist steeds minder op (`partition`).
