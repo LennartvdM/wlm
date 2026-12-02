@@ -138,9 +138,9 @@ writeFileSync(join(ROOT, 'publicaties', 'index.html'), html);
 console.log(`publicaties/index.html: ${items.length} publicaties, ${first}–${last}`);
 
 // ── the publication disc on the homepage: every publication (newest first) as a card in a
-//    plain list. assets/js/pub-disc.js lays a ring of tiles around the "Mijn werk" text,
-//    fills them from this list and turns the ring under the reader's wheel; a tile that
-//    leaves the visible window comes back with the next publication from the list.
+//    plain list. assets/js/pub-disc.js packs a round bento wheel of tiles next to the
+//    "Mijn werk" text and fills it from this list in order; the publication at nine
+//    o'clock is the hero, shown large with its year, type and title.
 //    Without JavaScript the list is a plain row of covers you scroll sideways. ──
 const discCard = (p) => {
   const m = p.file ? meta[p.file] : null;
@@ -148,7 +148,10 @@ const discCard = (p) => {
   const visual = m && !m.cover.plain
     ? `<img src="publicaties/covers/${encodeURIComponent(p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="" loading="lazy" decoding="async">`
     : `<span class="cover cover--set cover--${p.themes[0]}" aria-hidden="true"><span class="cover__type">${esc(p.type)}</span><span class="cover__title">${esc(p.title)}</span><span class="cover__year">${p.year}</span></span>`;
-  return `        <li><a href="${esc(href)}"${p.file ? '' : ' rel="noopener"'}>${visual}<span class="card-title">${esc(p.title)}</span></a></li>`;
+  // year, type, authors and file facts ride along for the hero card of the disc
+  const facts = [p.file ? 'PDF' : 'Externe link', m?.pages && `${m.pages} p.`, m && size(m.bytes)].filter(Boolean).join(' · ');
+  const data = ` data-year="${p.year}" data-type="${esc(p.type)}" data-facts="${esc(facts)}"${p.authors ? ` data-authors="${esc(p.authors)}"` : ''}`;
+  return `        <li><a href="${esc(href)}"${p.file ? '' : ' rel="noopener"'}${data}>${visual}<span class="card-title">${esc(p.title)}</span></a></li>`;
 };
 const disc = `    <!-- pubdisc:start — GEGENEREERD door scripts/build-publicaties.mjs -->
       <ul class="pub-disc__pool" aria-label="Publicaties">

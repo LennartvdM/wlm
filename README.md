@@ -76,16 +76,17 @@ de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet
 ## De publicatieschijf
 
 Naast de tekst van "Mijn werk" staat een rond bento-rad van omslagen (`assets/js/pub-disc.js`), met
-een grillige rand en een groene naaf op de as vlak bij de rechterrand van het scherm. Alleen de
-schermrand snijdt het rad af. De tegels draaien mee, de omslagen erin blijven rechtop.
+een grillige rand en een naaf vlak bij de rechterrand van het scherm. Het rad is een kiesschijf door
+het werk, in tijdsvolgorde:
 
-- Met de muis binnen het rad komt het iets naar voren en draait scrollen het rad in plaats van de
-  pagina. Boven de tekst of in het midden van het scherm scrolt de pagina gewoon door.
-- Wijzen of focus tilt een omslag op: rechtop, groter, met de titel.
-- Telefoon: een horizontale veeg draait het rad. Toetsenbord: de pijltjes, met de focus op een omslag.
-- Een tegel krijgt pas een omslag vlak voordat hij van rechts het scherm in draait en geeft hem terug
-  als hij er weer uit is, dus elke omwenteling brengt andere publicaties; alle publicaties uit
-  `publicaties.json` doen mee.
+- De publicatie op negen uur is de **held**: zij ligt op een grote, rechte kaart met de hele omslag,
+  jaar, soort, titel, auteurs en de link naar de pdf. De naaf toont het jaar.
+- Elke stap draait het rad één tegel verder. Omlaag is ouder, omhoog nieuwer; dezelfde stap terug
+  brengt dezelfde publicatie terug. Tegels wisselen van omslag op drie uur, buiten beeld.
+- Stappen kan met scrollen boven het rad of de kaart, de knoppen op de kaart, de pijltjestoetsen, een
+  horizontale veeg, of een klik op een tegel (die wordt dan de held). Boven de tekst of in het midden
+  van het scherm scrolt de pagina gewoon door.
+- De generator geeft elke publicatie `data-year`, `data-type`, `data-authors` en `data-facts` mee.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell

@@ -1279,10 +1279,10 @@ body.home-scrolly .section.tinted {
 
 /* --- themes -------------------------------------------------------------- */
 
-/* --- publicatieschijf: a wheel of covers in a band under "Mijn werk" -----------
-   assets/js/pub-disc.js packs the tiles round a centre just below the band and turns
-   the wheel while the reader scrolls over it; a tile that leaves the band returns with
-   another publication. Without JavaScript (no .is-ready) the covers are a sideways row. */
+/* --- publicatieschijf: a round bento wheel of covers with one hero ---------------
+   assets/js/pub-disc.js packs the tiles, turns the wheel one step at a time and deals
+   the publication at nine o'clock onto the hero card. Without JavaScript (no .is-ready)
+   the covers are a sideways row. */
 
 .pub-disc-section,
 body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 4.5rem) clamp(2rem, 5svh, 3.5rem); }
@@ -1292,12 +1292,12 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 .pub-disc-text { padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
 .pub-disc {
   position: relative;
-  height: clamp(20rem, 58svh, 30rem);
+  height: clamp(22rem, 62svh, 32rem);
   margin-top: clamp(1.5rem, 4svh, 2.5rem);
 }
 /* breed scherm: tekst links op de lijn van .wrap, het rad rechts tot de rand van het
    scherm. Het rad begint pas voorbij het midden, zodat wie langs de tekst scrolt niet
-   in het rad blijft hangen. 900px = sideBySide in assets/js/pub-disc.js */
+   in het rad blijft hangen. */
 @media (min-width: 900px) {
   .pub-disc-block {
     display: grid;
@@ -1317,18 +1317,20 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   inset: 0;
   touch-action: pan-y;
 }
-/* de as (pub-disc.js zet left/top); 'gewapend' (muis binnen het rad) komt het rad iets naar voren */
+
+/* het rad: de as (pub-disc.js zet left/top); 'gewapend' komt het iets naar voren */
 .pub-disc__axis {
   position: absolute;
   width: 0;
   height: 0;
   transition: transform .5s cubic-bezier(.2, .8, .2, 1);
 }
-.pub-disc.is-armed .pub-disc__axis { transform: scale(1.025); }
+.pub-disc.is-armed .pub-disc__axis { transform: scale(1.02); }
 .pub-disc__ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .pub-disc.is-spinning .pub-disc__ring,
 .pub-disc.is-spinning .pub-disc__tile > a { will-change: transform; }
-/* de naaf: een groene schijf op de as met een draai-teken */
+
+/* de naaf: het jaar van de held, als een teller */
 .pub-disc__hub {
   position: absolute;
   left: calc(var(--pub-disc-hub, 6rem) / -2);
@@ -1342,43 +1344,43 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   color: var(--paper);
   box-shadow: 0 10px 28px -12px rgba(22, 40, 32, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
-.pub-disc__hub svg {
-  width: 30%;
-  height: 30%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform .6s cubic-bezier(.2, .8, .2, 1), color .3s ease;
+.pub-disc__hub-year {
+  font-size: calc(var(--pub-disc-hub, 6rem) * .2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  line-height: 1;
+  transform: translateX(-8%);
+  transition: color .3s ease;
 }
-.pub-disc.is-armed .pub-disc__hub { color: var(--yellow); }
-.pub-disc.is-armed .pub-disc__hub svg { transform: rotate(45deg); }
+.pub-disc.is-armed .pub-disc__hub-year { color: var(--yellow); }
+
+/* de tegels */
 .pub-disc__tile {
   position: absolute;
-  transition: transform .34s cubic-bezier(.2, .8, .2, 1), box-shadow .34s ease;
-}
-.pub-disc__tile.has-card {
   border-radius: 4px;
   overflow: hidden;
   background: var(--paper);
   box-shadow: 0 6px 18px -8px rgba(38, 37, 31, .45);
   contain: layout paint;
+  cursor: pointer;
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, opacity .3s ease;
 }
-.pub-disc.is-armed .pub-disc__tile.has-card { box-shadow: 0 10px 22px -10px rgba(38, 37, 31, .5); }
-/* opgetild (wijzen of focus): rechtop, groter, bovenop, met de titel onderaan */
-.pub-disc__tile.is-lifted {
-  z-index: 3;
-  border-radius: 5px;
-  box-shadow: 0 26px 50px -18px rgba(38, 37, 31, .6), 0 0 0 1px rgba(255, 255, 255, .6);
+.pub-disc.is-armed .pub-disc__tile { box-shadow: 0 10px 22px -10px rgba(38, 37, 31, .5); }
+@media (hover: hover) {
+  .pub-disc:not(.is-spinning) .pub-disc__tile:hover {
+    z-index: 2;
+    transform: scale(1.07);
+    box-shadow: 0 18px 34px -14px rgba(38, 37, 31, .6);
+  }
 }
-.pub-disc:not(.is-spinning) .pub-disc__tile > a { transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
-.pub-disc__tile > a:focus-visible { outline: none; }
-.pub-disc__tile.is-lifted:focus-within { box-shadow: 0 26px 50px -18px rgba(38, 37, 31, .6), 0 0 0 3px var(--yellow); }
+/* de tegel van de held: zijn omslag ligt op de kaart, hier blijft een schim */
+.pub-disc__tile.is-hero { box-shadow: 0 0 0 2px var(--yellow); }
+.pub-disc__tile.is-hero > a { opacity: .32; }
 .pub-disc__tile > a,
 .pub-disc__pool a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
-/* in een tegel: de link draait terug (pub-disc.js zet de transform), titel in het midden */
-.pub-disc__tile > a { display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; }
+/* in een tegel: de link draait terug (pub-disc.js zet de transform) */
+.pub-disc__tile > a { transform-origin: 50% 50%; transition: opacity .3s ease; }
 .pub-disc__tile > a > img { position: absolute; inset: 0; }
 .pub-disc__tile img,
 .pub-disc__pool img {
@@ -1387,11 +1389,12 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   height: 100%;
   object-fit: cover;
   object-position: 50% 0;
-  transition: transform .3s ease;
 }
 .pub-disc__tile.is-tall img { object-position: 50% 50%; }
 .pub-disc__tile .cover,
-.pub-disc__pool .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.pub-disc__pool .cover,
+.pub-disc__hero-visual .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.pub-disc__tile .card-title { display: none; }
 /* getekende omslag in een tegel: alleen de titel, in het midden van het venster, op
    normale grootte (pub-disc.js zet --inv = 1 / de vergroting van de omslag) */
 .pub-disc__tile .cover--set { justify-content: center; align-items: center; padding: 0; text-align: center; }
@@ -1409,9 +1412,102 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   transform: scale(var(--inv, 1));
   transform-origin: 50% 50%;
 }
-.pub-disc__tile.is-small .cover__type,
-.pub-disc__tile.is-small .cover__year,
-.pub-disc__tile.is-wide .cover__year { display: none; }
+
+/* de held: een kaart op negen uur, half over de rand van het rad (pub-disc.js zet
+   left en width); omslag in de echte verhouding, daaronder jaar, soort, titel */
+.pub-disc__hero {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  padding: var(--pub-hero-pad, 12px);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 30px 60px -24px rgba(38, 37, 31, .5), 0 0 0 1px rgba(38, 37, 31, .06);
+  transform: translateY(-50%);
+  transition: box-shadow .4s ease;
+}
+.pub-disc.is-armed .pub-disc__hero { box-shadow: 0 36px 70px -24px rgba(38, 37, 31, .58), 0 0 0 1px rgba(38, 37, 31, .08); }
+.pub-disc__hero-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  background: var(--paper-deep);
+}
+.pub-disc__hero-visual {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 8px 22px -12px rgba(38, 37, 31, .5);
+}
+.pub-disc__hero-visual img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.pub-disc__hero-visual.is-landscape { background: var(--paper-deep); }
+.pub-disc__hero-visual.is-landscape img { object-fit: contain; object-position: 50% 50%; }
+.pub-disc__hero-cover:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.pub-disc__hero-text { padding: .8rem .15rem .1rem; }
+.pub-disc__hero-kicker {
+  margin: 0 0 .3rem;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.pub-disc__hero-title {
+  display: -webkit-box;
+  min-height: 2.6em;
+  overflow: hidden;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.pub-disc__hero-title:hover { color: var(--green); text-decoration: underline; }
+.pub-disc__hero-authors {
+  margin: .3rem 0 0;
+  overflow: hidden;
+  font-size: .76rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pub-disc__hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .65rem;
+}
+.pub-disc__hero-facts { font-size: .72rem; color: var(--ink-soft); }
+.pub-disc__hero-nav { display: flex; flex: none; gap: .3rem; }
+.pub-disc__step {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.pub-disc__step:hover,
+.pub-disc__step:focus-visible { background: var(--green); border-color: var(--green); color: var(--paper); outline: none; }
+.pub-disc__step svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 599px) {
+  .pub-disc__hero-text { padding-top: .55rem; }
+  .pub-disc__hero-title { font-size: .82rem; }
+  .pub-disc__hero-authors { display: none; }
+  .pub-disc__hero-facts { font-size: .66rem; }
+}
+
+/* zonder JavaScript: de lijst als een rij omslagen */
 .pub-disc__pool .card-title {
   position: absolute;
   inset: auto 0 0 0;
@@ -1425,37 +1521,8 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   opacity: 0;
   transition: opacity .18s ease;
 }
-.pub-disc__tile .card-title {
-  position: relative;
-  max-width: 76%;
-  padding: .45rem .65rem;
-  border-radius: 3px;
-  font-family: var(--sans);
-  font-size: .72rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  color: #fff;
-  background: rgba(22, 40, 32, .9);
-  opacity: 0;
-  transition: opacity .18s ease;
-}
-.pub-disc__tile.is-small .card-title { font-size: .64rem; padding: .35rem .45rem; }
-.pub-disc__tile.is-lifted .card-title {
-  position: absolute;
-  inset: auto 0 0 0;
-  max-width: none;
-  padding: 1.5rem .6rem .5rem;
-  border-radius: 0;
-  font-size: .6rem;
-  text-align: left;
-  background: linear-gradient(to top, rgba(22, 40, 32, .92), rgba(22, 40, 32, 0));
-  opacity: 1;
-}
 .pub-disc__pool a:hover .card-title,
 .pub-disc__pool a:focus-visible .card-title { opacity: 1; }
-.pub-disc.is-spinning .pub-disc__tile .card-title { opacity: 0; }
-
 .pub-disc__pool { margin: 0; padding: 0; list-style: none; }
 .pub-disc.is-ready .pub-disc__pool { display: none; }
 .pub-disc:not(.is-ready) { height: auto; }
@@ -1477,7 +1544,6 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__hint { display: none; font-size: .8rem; letter-spacing: .02em; color: var(--ink-soft); }
 .pub-disc-can-spin .pub-disc__hint { display: inline; }
-
 
 /* --- about band ------------------------------------------------------------ */
 
