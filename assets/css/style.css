@@ -636,20 +636,33 @@ body.home-scrolly [data-site-snap] {
   place-items: center;
 }
 /* Breed scherm: de achtergrond van het stage blijft schermbreed, maar alles erin
-   (fragment, foto's, het 'verder lezen') staat in het vak links van een vrije strook
-   rechts. Daar scrolt de lezer veilig langs de scrollytell verder; alleen boven het
-   fragment zelf pakt de pager de wheel. site.js leest de strook uit padding-right. */
+   (koptekst, fragment, foto's, het 'verder lezen') staat LINKS, vanaf een vaste
+   marge op de schermrand. Niet op de lijn van de gecentreerde .wrap: die schuift op
+   een breed scherm naar het midden, en dan valt het fragment terug in het midden van
+   het scherm. Alles rechts van het fragment is een vrije strook waar de lezer veilig
+   verder scrolt; alleen boven het fragment zelf pakt de pager de wheel.
+   site.js leest --monitor-gutter (padding-left) en zet --monitor-free (de strook). */
 @media (min-width: 900px) {
-  .monitor-panorama { --monitor-lane: clamp(14rem, 28vw, 30rem); }
+  .monitor-panorama {
+    --monitor-gutter: clamp(1.25rem, 5vw, 6rem);
+    --monitor-lane: clamp(14rem, 28vw, 30rem); /* minimale strook */
+  }
+  .monitor-intro.wrap {
+    max-width: none;
+    margin-inline: 0;
+    padding-left: var(--monitor-gutter);
+    padding-right: var(--monitor-free, var(--monitor-lane));
+  }
   .monitor-stage {
     justify-items: start;
-    padding-left: max(clamp(1.25rem, 4vw, 2.5rem), calc((100% - 71rem) / 2 + clamp(1.25rem, 4vw, 2.5rem)));
+    padding-left: var(--monitor-gutter);
     padding-right: var(--monitor-lane);
   }
-  .monitor-release { right: var(--monitor-lane); }
+  .monitor-release { right: var(--monitor-free, var(--monitor-lane)); }
   /* de foto's staan in het vak links, maar worden er niet hard afgesneden: hun eigen
      zachte randen lopen de strook in (het stage zelf knipt nog wel af) */
-  .monitor-photo-layer { right: var(--monitor-lane); overflow: visible; }
+  .monitor-photo-layer { right: var(--monitor-free, var(--monitor-lane)); overflow: visible; }
+}
 }
 .monitor-sample {
   --brand: #1c1c6e;

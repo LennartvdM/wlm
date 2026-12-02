@@ -521,11 +521,22 @@
       var stageStyle = monitorStage ? getComputedStyle(monitorStage) : null;
       var lane = stageStyle ? (parseFloat(stageStyle.paddingRight) || 0) + (parseFloat(stageStyle.paddingLeft) || 0) : 0;
       var room = vw - lane;
+      /* breed scherm: het fragment blijft links en nooit breder dan ruim de helft van
+         het scherm, zodat rechts altijd een brede vrije strook overblijft */
       var sampleW = mobile
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
-        : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1);
+        : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1,
+          lane ? Math.max(vw * .56, 40 * rootSize) : Infinity);
       sampleW = Math.round(sampleW);
       if (Math.abs((room - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      /* de vrije strook: alles rechts van het fragment (foto's, 'verder lezen' en de
+         koptekst blijven links ervan) */
+      if (lane && stageStyle) {
+        var gutter = parseFloat(stageStyle.paddingLeft) || 0;
+        monitor.style.setProperty('--monitor-free', Math.max(0, Math.round(vw - gutter - sampleW - 1.5 * rootSize)) + 'px');
+      } else {
+        monitor.style.removeProperty('--monitor-free');
+      }
       monitor.style.setProperty('--monitor-stage-h', stageH + 'px');
       monitor.style.setProperty('--monitor-sample-h', sampleH + 'px');
       monitor.style.setProperty('--monitor-sample-w', sampleW + 'px');

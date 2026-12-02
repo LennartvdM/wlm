@@ -95,6 +95,11 @@ Eén regel: **er overlapt nooit iets**.
 
 ## De Monitor-scrollytell
 
-De achtergrond van het stage is schermbreed; het fragment, de foto's en "verder lezen" staan links op
-de lijn van de koptekst. Rechts blijft een vrije strook (`--monitor-lane` in `style.css`) waar de lezer
-veilig langs de scrollytell verder scrolt; alleen boven het fragment zelf bladert de wheel door de dia's.
+De achtergrond van het stage is schermbreed. Op een breed scherm (vanaf 900px) staan koptekst,
+fragment, foto's en "verder lezen" **links, vanaf een vaste marge op de schermrand**
+(`--monitor-gutter`), en is het fragment nooit breder dan ruim de helft van het scherm. Alles rechts
+ervan is een vrije strook (`--monitor-free`, gezet door `site.js`) waar de lezer veilig verder scrolt;
+alleen boven het fragment zelf bladert de wheel door de dia's.
+
+Let op: lijn het fragment niet uit op de gecentreerde `.wrap`. Die schuift op een breed scherm naar
+het midden, en dan staat het fragment weer midden in beeld, precies waar de lezer scrolt.
