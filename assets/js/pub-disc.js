@@ -17,15 +17,17 @@
  * - Hoe ver een cel uit staat volgt uit zijn plek op de band. Een cel komt al ruim vóór
  *   de top naar buiten en groeit: als de held uit staat, is de volgende al half uit.
  *   Na de top zakt hij terug. Alleen het doel en de vertrekkende held worden held.
- * - De vormen buiten de band hebben rechte randen en staan in het assenstelsel van de
- *   cel zelf (de as is zijn straal). NAAR de held: eerst schuift de buitenrand langs de
- *   eigen naden naar buiten tot de buitencirkel, de straal waar de kaart van de held
- *   begint (een uitgeschoven wig met een boog als buitenrand: de volgende groeit al), dan komt de
- *   binnenrand los als hals en verbreedt het buitenste deel zich tot trechter en kaart.
- *   VAN de held terug: één beweging, rechtstreeks van kaart naar cel, zonder omweg langs
- *   de uitgeschoven wig.
- * - Waar een cel zijn voorganger nadert, wordt hij afgesneden langs een lijn op precies
- *   één naad afstand: hij volgt de vorm van de held met dezelfde naad als overal.
+ * - Alles buiten de band is één verdeling (partition): tussen elke twee buren ligt één
+ *   grens (binnen de band hun naad, daarbuiten een rechte lijn naar een gedeeld
+ *   buitenpunt), en elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af.
+ *   Een uitgeschoven cel is een wig tot een boog; een held is een hals, een trechter
+ *   langs de grenzen en een kaart op de koorde tussen zijn buitenpunten. Hoe meer held,
+ *   hoe meer de buitenpunten naar de hoeken van de kaart gaan; willen twee buren elk
+ *   iets anders, dan geeft de zachtste toe. Niemand wordt afgesneden of gemaskeerd: buren
+ *   sluiten altijd met dezelfde naad op elkaar aan.
+ * - Buiten de band loopt alles op de klok van de bovenste band, zodat buren dezelfde naad
+ *   delen; de vertrekkende held krimpt over de hele stap het gat in dat de (snellere)
+ *   onderste band voor hem opent.
  *
  * Inhoud
  * - Tijdsvolgorde: omlaag scrollen gaat terug in de tijd, omhoog weer vooruit; dezelfde
@@ -157,7 +159,7 @@
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
-  var fellBack = 0;                             /* voor de controle: hoe vaak follow niet kon */
+  var fellBack = 0;                             /* (oude controle, blijft 0) */
   var polys = [], meta = [];                    /* voor de controle: de vormen van dit frame */
 
   /* ── de baan ── */
@@ -215,194 +217,6 @@
     return { outer: outer, inner: inner.reverse(), hidden: flag.hidden };
   };
 
-  /* ── de vormen buiten de band: één bouwsteen, twee wegen ──
-     Alle vormen hebben rechte randen en worden beschreven in het assenstelsel van de cel
-     zelf: r langs de as (vanuit het middelpunt van de bocht naar buiten), y dwars erop.
-     Binnen de band liggen de zijkanten op de eigen naden; pas buiten de band (voorbij rf)
-     mag de vorm zich verbreden. De as draait pas naar recht als de cel los is van de band. */
-  var build = function (sMid, o) {
-    /* o: { turn, a (binnenrand), sh (schouder), out (buitenrand), hs (halve breedte van de
-       kaart), flatIn, flatOut (0 = boog zoals in de band, 1 = recht) } */
-    var p0 = at(sMid);
-    var theta = Math.atan2(p0.ny, p0.nx);
-    var dth = Math.atan2(Math.sin(Math.PI - theta), Math.cos(Math.PI - theta));
-    var phi = theta + dth * o.turn;
-    var ux = Math.cos(phi), uy = Math.sin(phi), tx = -uy, ty = ux;
-    var ox = cx, oy = cy + (card.t + card.h / 2 - cy) * o.turn;
-    var P = function (r, y) { return [ox + ux * r + tx * y, oy + uy * r + ty * y]; };
-    var halfAng = pitch / rc / 2;
-    var w = function (r) { return r * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng); };
-    var rOut = rc + T / 2, rf = rOut + gap, a1 = rOut + gap + pullX;
-    /* een hoek op de naad, op straal r (flat 0: op de cirkel, 1: op de rechte rand) */
-    var onSeam = function (r, flat) {
-      var x = r, y = w(r);
-      for (var it = 0; it < 3; it++) { x = r * flat + Math.sqrt(Math.max(0, r * r - y * y)) * (1 - flat); y = w(x); }
-      return [x, y];
-    };
-    /* een dwarsrand op straal r van -half tot +half: boog (flat 0) of recht (flat 1) */
-    var cross = function (r, half, flat, n) {
-      var out = [];
-      for (var q = 1; q < n; q++) {
-        var y = -half + 2 * half * q / n;
-        out.push([r * flat + Math.sqrt(Math.max(0, r * r - y * y)) * (1 - flat), y]);
-      }
-      return out;
-    };
-    var top = [], bot = [], innerHalf, innerR = o.a;
-    if (o.a < rf) {
-      var ci = onSeam(o.a, o.flatIn), cb = onSeam(Math.min(rf, o.out), o.out < rf ? o.flatOut : 1);
-      top.push([ci[0], -ci[1]], [cb[0], -cb[1]]);
-      bot.push([ci[0], ci[1]], [cb[0], cb[1]]);
-      innerHalf = ci[1];
-    } else {
-      innerHalf = w(rf) + (neckH / 2 - w(rf)) * smooth((o.a - rf) / Math.max(1, a1 - rf));
-      top.push([o.a, -innerHalf]);
-      bot.push([o.a, innerHalf]);
-    }
-    var pts, cardBox = null;
-    if (o.out > rf) {
-      /* de buitenrand: een boog om het middelpunt (flatOut 0) of recht (flatOut 1); de
-         hoeken liggen op die rand */
-      var sh = Math.max(o.sh, o.a, rf);
-      var xo = o.out * o.flatOut + Math.sqrt(Math.max(0, o.out * o.out - o.hs * o.hs)) * (1 - o.flatOut);
-      if (sh < xo - .5) { top.push([sh, -o.hs]); bot.push([sh, o.hs]); }
-      top.push([xo, -o.hs]);
-      bot.push([xo, o.hs]);
-      pts = top.concat(cross(o.out, o.hs, o.flatOut, 6), bot.reverse());
-      cardBox = bbox([P(Math.min(sh, xo), -o.hs), P(o.out, -o.hs), P(o.out, o.hs), P(Math.min(sh, xo), o.hs)]);
-    } else {
-      /* nog helemaal in de band: de buitenrand tussen de naden */
-      pts = top.concat(cross(o.out, top[top.length - 1][1] * -1, o.flatOut, 6), bot.reverse());
-    }
-    pts = pts.concat(cross(innerR, innerHalf, o.a < rf ? o.flatIn : 1, 6).reverse());
-    /* een punt op de as van waaruit de hele vorm te zien is (voor follow) */
-    var rMid = (o.a + o.out) / 2;
-    if (o.out > rf) { rMid = Math.max(rMid, Math.min(rf + 2, (rf + o.out) / 2)); }
-    return { pts: pts.map(function (q) { return P(q[0], q[1]); }), cardBox: cardBox, centre: P(rMid, 0) };
-  };
-
-  /* De uitgeschoven wig: de cel die al aan het groeien is. Zijn bovenkant is de eigen
-     naad, recht doorgetrokken; zijn buitenrand is een boog op de buitencirkel (g = 1: de
-     straal waarop de kaart van de held begint), om hetzelfde middelpunt als de band. Zijn
-     onderkant draait (gl van 0 naar 1) om de eigen binnenhoek van de naad naar de held
-     toe: zo vult hij de ruimte tot aan de held, die hij verder op één naad afstand volgt
-     (follow). */
-  var fanShape = function (sMid, g, gl) {
-    var rOut = rc + T / 2, r2 = rOut + gap + pullX + funnelLen;
-    var R = rOut + (r2 - rOut) * g;
-    var inner = edge(sMid, -T / 2), arc = edge(sMid, R - rc);
-    var p0 = at(sMid), pa = at(sMid - pitch / 2), pts;
-    if (gl > 0 && pa.curve) {
-      /* de richting van de onderkant: van de eigen naad (gl 0) naar de lijn die vanaf de
-         binnenhoek precies één naad langs de bovenhoek van de hals van de held loopt (gl 1) */
-      var th = Math.atan2(pa.ny, pa.nx), c0 = inner[0];
-      var oy = card.t + card.h / 2, fx = -funnelLen, fy = -(card.h - neckH) / 2, fl = Math.hypot(fx, fy) || 1;
-      var gx = cx - (rOut + gap + pullX) - fy / fl * gap, gy = oy - neckH / 2 + fx / fl * gap;
-      var aim = Math.atan2(gy - c0[1], gx - c0[0]);
-      /* alleen omlaag naar de top toe draaien (de cel staat erboven), nooit de eigen cel in */
-      var turnBy = Math.atan2(Math.sin(aim - th), Math.cos(aim - th));
-      if (!(pa.ny < 0 && turnBy < 0)) { turnBy = 0; }
-      var ph = th + turnBy * gl;
-      var ux = Math.cos(ph), uy = Math.sin(ph);
-      var mx = c0[0] - cx, my = c0[1] - cy, bq = mx * ux + my * uy;
-      var t = -bq + Math.sqrt(Math.max(0, bq * bq - (mx * mx + my * my - R * R)));
-      var hx = c0[0] + ux * t, hy = c0[1] + uy * t;
-      var a0 = Math.atan2(hy - cy, hx - cx), a1 = Math.atan2(arc[0][1] - cy, arc[0][0] - cx);
-      var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-      var n = Math.max(1, Math.ceil(Math.abs(da) / .06));
-      pts = [];
-      for (var q = 0; q < n; q++) { pts.push([cx + R * Math.cos(a0 + da * q / n), cy + R * Math.sin(a0 + da * q / n)]); }
-      pts = pts.concat(arc, inner.reverse());
-    } else {
-      pts = arc.concat(inner.reverse());
-    }
-    return { pts: pts, cardBox: null, E: 0, centre: [p0.x, p0.y] };
-  };
-
-  /* Twee vormen mengen (b: aandeel van A). Beide worden langs hun omtrek in even veel
-     gelijke stukken verdeeld, in dezelfde draairichting, vanaf het punt dat het dichtst
-     bij het ankerpunt ligt; dan punt voor punt gemengd. */
-  var blend = function (A, B, b, anchor) {
-    var M = 96;
-    var prep = function (P) {
-      var ar = 0, i, n = P.length;
-      for (i = 0; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; ar += p[0] * q[1] - q[0] * p[1]; }
-      if (ar < 0) { P = P.slice().reverse(); }
-      var i0 = 0, best = Infinity;
-      for (i = 0; i < n; i++) { var dd = Math.hypot(P[i][0] - anchor.x, P[i][1] - anchor.y); if (dd < best) { best = dd; i0 = i; } }
-      P = P.slice(i0).concat(P.slice(0, i0));
-      var cum = [0];
-      for (i = 0; i < n; i++) { var u = P[i], v = P[(i + 1) % n]; cum.push(cum[i] + Math.hypot(v[0] - u[0], v[1] - u[1])); }
-      var out = [], j = 0, L = cum[n];
-      for (i = 0; i < M; i++) {
-        var t = L * i / M;
-        while (j < n - 1 && cum[j + 1] < t) { j++; }
-        var f = (t - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]), u2 = P[j], v2 = P[(j + 1) % n];
-        out.push([u2[0] + (v2[0] - u2[0]) * f, u2[1] + (v2[1] - u2[1]) * f]);
-      }
-      return out;
-    };
-    var pa = prep(A), pb = prep(B);
-    return pa.map(function (p, i) { return [p[0] * b + pb[i][0] * (1 - b), p[1] * b + pb[i][1] * (1 - b)]; });
-  };
-
-  /* NAAR de held (de cel nadert de top, d ≤ 0): eerst een uitgeschoven wig (de volgende
-     is al aan het groeien), daarna van wig naar held. */
-  var entryShape = function (sMid, e, gl, avoid) {
-    var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
-    var r2 = a1 + funnelLen;   /* de buitencirkel: de straal waarop de kaart van de held begint */
-    if (e <= GROW) { return fanShape(sMid, smooth(e / GROW), gl || 0); }
-    /* Van wig naar held in één beweging, net als het teruggaan: over de hele stap tegelijk
-       draait de as naar recht (en schuift de vorm mee naar de hoogte van de kaart), komt de
-       binnenrand los als hals, groeit de kaart vanaf de buitencirkel naar buiten en worden
-       de bogen recht. Alles op dezelfde maat (E), en die loopt gelijk op met de band:
-       geen fase wacht op een andere, en niets versnelt of remt. */
-    var x = (e - GROW) / (1 - GROW), E = x;
-    var w0 = r2 * Math.sin(halfAng) - (gap / 2) * Math.cos(halfAng);   /* halve breedte van de wig op de buitencirkel */
-    var res = build(sMid, {
-      turn: E,
-      a: rIn + (a1 - rIn) * E,
-      sh: r2,
-      out: r2 + card.w * E,
-      hs: w0 + (card.h / 2 - w0) * E,
-      flatIn: E,
-      flatOut: E
-    });
-    res.E = E;
-    /* in rust ligt de onderkant van de wig tegen de held (gl); die draait niet eerst terug,
-       maar gaat geleidelijk op in de beweging */
-    if (gl > 0) {
-      var b = gl * (1 - smooth(x / .45));
-      if (b > 0) {
-        /* de wig zoals hij in rust lag: op één naad van de held die nu vertrekt */
-        var fan = fanShape(sMid, 1, gl), fpts = fan.pts;
-        if (avoid && avoid.length) { fpts = follow(fpts, fan.centre, avoid) || fpts; }
-        res.pts = blend(fpts, res.pts, b, at(sMid - pitch / 2));
-      }
-    }
-    return res;
-  };
-
-  /* VAN de held terug de band in (de cel is de top voorbij, d > 0): één beweging,
-     rechtstreeks van kaart naar cel. De kaart krimpt terwijl de hals de band in zakt;
-     geen omweg langs de uitgeschoven wig. x: 1 = held, 0 = cel in de band. */
-  var exitShape = function (sMid, x) {
-    var X = x;
-    var halfAng = pitch / rc / 2, rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
-    var wOut = rOut * Math.tan(halfAng) - (gap / 2) / Math.cos(halfAng);
-    var res = build(sMid, {
-      turn: smooth((x - .25) / .75),
-      a: rIn + (a1 - rIn) * smooth(x / .5),
-      sh: rOut + (a1 + funnelLen - rOut) * X,
-      out: rOut + (a1 + funnelLen + card.w - rOut) * X,
-      hs: wOut + (card.h / 2 - wOut) * X,
-      flatIn: smooth(x / .3),
-      flatOut: smooth(X * 5)
-    });
-    res.E = X;
-    return res;
-  };
-
   /* Een groeiende cel volgt zijn voorganger: hij wordt afgesneden langs een lijn die
      precies één naad (gap) van die vorm af ligt. De lijn is de beste scheidingslijn
      langs een van de randen van de voorganger, verschoven tot de hele voorganger aan de
@@ -446,172 +260,10 @@
     return res;
   };
 
-
-  /* Het halfvlak n·p >= h van een vorm (Sutherland-Hodgman): een rechte snede. */
-  var halfPlane = function (pts, nx, ny, h) {
-    var keep = function (p) { return nx * p[0] + ny * p[1] >= h; };
-    var cut = function (p, q) {
-      var fp = nx * p[0] + ny * p[1] - h, fq = nx * q[0] + ny * q[1] - h, t = fp / (fp - fq);
-      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    };
-    var res = [];
-    for (var j = 0; j < pts.length; j++) {
-      var cur = pts[j], prev = pts[(j + pts.length - 1) % pts.length];
-      if (keep(cur)) {
-        if (!keep(prev)) { res.push(cut(prev, cur)); }
-        res.push(cur);
-      } else if (keep(prev)) { res.push(cut(prev, cur)); }
-    }
-    return res;
-  };
   var polyArea = function (P) {
     var a2 = 0;
     for (var i = 0; i < P.length; i++) { var p = P[i], q = P[(i + 1) % P.length]; a2 += p[0] * q[1] - q[0] * p[1]; }
     return Math.abs(a2) / 2;
-  };
-
-  /* De gedeelde scheidslijn van twee buren A en B: een richting n met A aan de lage kant en
-     B aan de hoge. o is hoeveel er langs n samen af moet, inclusief de naad. Elke richting
-     scheidt ze; de beste is die met de kleinste o. Maar als twee richtingen ongeveer even
-     goed zijn en het stuivertje wisselt, zou de lijn in één frame omklappen. Daarom het
-     gewogen gemiddelde van alle richtingen (hoe minder er af moet, hoe zwaarder): de lijn
-     draait vloeiend van de ene naar de andere. */
-  var SEAM_SOFT = 8;      /* px: hoe ruim de richtingen meetellen */
-  var seamLog = [];
-  var seamLine = function (A, B) {
-    var span = function (ang) {
-      var nx = Math.cos(ang), ny = Math.sin(ang), hi = -Infinity, lo = Infinity, i, v;
-      for (i = 0; i < A.length; i++) { v = nx * A[i][0] + ny * A[i][1]; if (v > hi) { hi = v; } }
-      for (i = 0; i < B.length; i++) { v = nx * B[i][0] + ny * B[i][1]; if (v < lo) { lo = v; } }
-      return { ang: ang, nx: nx, ny: ny, hiA: hi, loB: lo, o: hi - lo + gap };
-    };
-    var all = [], k, min = Infinity;
-    for (k = 0; k < 180; k++) { var c = span(k * Math.PI / 90); all.push(c); if (c.o < min) { min = c.o; } }
-    if (min <= 0) { return null; }
-    var sx = 0, sy = 0;
-    all.forEach(function (c) { var w = Math.exp(-(c.o - min) / SEAM_SOFT); sx += w * c.nx; sy += w * c.ny; });
-    return span(Math.atan2(sy, sx));
-  };
-
-  /* Een vorm volgt wat er al ligt: overal waar hij dichter dan één naad (gap) bij een
-     andere vorm zou komen, wijkt zijn rand tot precies die afstand. Gezien vanuit een
-     punt binnen de vorm (c): langs elke straal loopt de vorm tot zijn eigen rand, of tot
-     waar de straal binnen een naad van een andere vorm komt. Zo is de naad langs de hele
-     omtrek van de voorganger even breed, ook om zijn hoeken. Geeft null als dat vanuit
-     c niet kan (dan snijdt de aanroeper langs een rechte lijn, clipAway). */
-  var follow = function (pts, c, placed) {
-    var bb = bbox(pts), near = [], g = gap, i, n = pts.length;
-    for (i = 0; i < placed.length; i++) {
-      var qb = placed[i].box || (placed[i].box = bbox(placed[i]));
-      if (qb.l - g < bb.l + bb.w && qb.l + qb.w + g > bb.l && qb.t - g < bb.t + bb.h && qb.t + qb.h + g > bb.t) { near.push(placed[i]); }
-    }
-    if (!near.length) { return pts; }
-    var cast = function (ang) {
-      var dx = Math.cos(ang), dy = Math.sin(ang), tf = Infinity, tq = Infinity, id = 'f', k, j, a, b, t;
-      for (k = 0; k < n; k++) {
-        a = pts[k]; b = pts[(k + 1) % n];
-        var ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
-        if (Math.abs(den) < 1e-9) { continue; }
-        var wx = a[0] - c[0], wy = a[1] - c[1];
-        t = (wx * ey - wy * ex) / den;
-        var u = (wx * dy - wy * dx) / den;
-        if (t > 0 && u >= -1e-7 && u <= 1 + 1e-7 && t < tf) { tf = t; }
-      }
-      for (j = 0; j < near.length; j++) {
-        var Q = near[j], m = Q.length;
-        for (k = 0; k < m; k++) {
-          a = Q[k]; b = Q[(k + 1) % m];
-          var vx = c[0] - a[0], vy = c[1] - a[1];
-          /* de hoek a: een cirkel met straal g */
-          var mm = vx * dx + vy * dy, qq = vx * vx + vy * vy - g * g;
-          if (qq <= 0) { return { ang: ang, t: 0, id: 'x' }; }
-          var disc = mm * mm - qq;
-          if (disc >= 0) { t = -mm - Math.sqrt(disc); if (t >= 0 && t < tq) { tq = t; id = 'q' + j + 'v' + k; } }
-          /* de rand a-b: twee lijnen op afstand g */
-          var sx = b[0] - a[0], sy = b[1] - a[1], L = Math.hypot(sx, sy);
-          if (L < 1e-6) { continue; }
-          sx /= L; sy /= L;
-          var h0 = vy * sx - vx * sy, dn = dy * sx - dx * sy;
-          if (Math.abs(h0) <= g) {
-            var u0 = vx * sx + vy * sy;
-            if (u0 >= 0 && u0 <= L) { return { ang: ang, t: 0, id: 'x' }; }
-          } else if (h0 * dn < 0) {
-            t = (Math.abs(h0) - g) / Math.abs(dn);
-            var u1 = (vx + dx * t) * sx + (vy + dy * t) * sy;
-            if (u1 >= 0 && u1 <= L && t < tq) { tq = t; id = 'q' + j + 's' + k; }
-          }
-        }
-      }
-      return tq < tf - .01 ? { ang: ang, t: tq, id: id } : { ang: ang, t: tf, id: 'f' };
-    };
-    /* de richtingen: elk eigen hoekpunt, en ertussen om de paar graden */
-    var list = [], acc = Math.atan2(pts[0][1] - c[1], pts[0][0] - c[0]), a00 = acc, sign = 0;
-    list.push({ ang: acc, vert: true });
-    for (i = 1; i <= n; i++) {
-      var p = pts[i % n], an = Math.atan2(p[1] - c[1], p[0] - c[0]);
-      var dlt = Math.atan2(Math.sin(an - acc), Math.cos(an - acc));
-      if (Math.abs(dlt) > 1e-6) {
-        if (sign && dlt * sign < 0) {
-          if (Math.abs(dlt) > .03) { return null; }       /* niet vanuit c te overzien */
-          dlt = 0;                                         /* een spriet van een paar px: afrondingsruis */
-        } else { sign = dlt; }
-      }
-      var steps = Math.max(1, Math.ceil(Math.abs(dlt) / .035));
-      for (var s2 = 1; s2 <= steps; s2++) {
-        if (i === n && s2 === steps) { break; }
-        list.push({ ang: acc + dlt * s2 / steps, vert: s2 === steps });
-      }
-      acc += dlt;
-    }
-    if (Math.abs(Math.abs(acc - a00) - 2 * Math.PI) > .01) { return null; }
-    var S = [], cutAny = false;
-    for (i = 0; i < list.length; i++) {
-      var r = cast(list[i].ang);
-      if (!(r.t > 1) || !isFinite(r.t)) { return null; }
-      r.vert = list[i].vert;
-      if (r.id !== 'f') { cutAny = true; }
-      S.push(r);
-    }
-    if (!cutAny) { return pts; }
-    var res = [];
-    var put = function (r) { res.push([c[0] + Math.cos(r.ang) * r.t, c[1] + Math.sin(r.ang) * r.t]); };
-    var xy = function (r) { return [c[0] + Math.cos(r.ang) * r.t, c[1] + Math.sin(r.ang) * r.t]; };
-    /* Het stuk rand tussen twee stralen. Zelfde begrenzing: een rechte rand is klaar, een
-       boogje om een hoek van de ander wordt fijner bemonsterd. Andere begrenzing: de
-       overgang (de hoek) opzoeken en beide kanten apart afmaken. */
-    var bad = function (r) { return !(r.t > 1) || !isFinite(r.t); };
-    var round = function (A, B, lvl) {
-      if (A.id.indexOf('v') < 0 || lvl > 6) { return true; }
-      var pa = xy(A), pb = xy(B);
-      if (Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) < 1.5) { return true; }
-      var mid = cast((A.ang + B.ang) / 2);
-      if (bad(mid)) { return false; }
-      if (mid.id !== A.id) { return span(A, mid, 9) && (put(mid), span(mid, B, 9)); }
-      return round(A, mid, lvl + 1) && (put(mid), round(mid, B, lvl + 1));
-    };
-    var span = function (A, B, depth) {
-      if (A.id === B.id) { return round(A, B, 0); }
-      var lo = A, hi = B, third = null;
-      for (var it = 0; it < 14 && Math.abs(hi.ang - lo.ang) * Math.max(lo.t, hi.t) > .04; it++) {
-        var mid = cast((lo.ang + hi.ang) / 2);
-        if (bad(mid)) { return false; }
-        if (mid.id === lo.id) { lo = mid; } else if (mid.id === hi.id) { hi = mid; } else { third = mid; break; }
-      }
-      if (lo !== A) { if (!round(A, lo, 0)) { return false; } put(lo); }
-      if (third) {
-        if (depth < 6 && !span(lo, third, depth + 1)) { return false; }
-        put(third);
-        if (depth < 6 && !span(third, hi, depth + 1)) { return false; }
-      }
-      if (hi !== B) { put(hi); return round(hi, B, 0); }
-      return true;
-    };
-    for (i = 0; i < S.length; i++) {
-      var A = S[i], B = S[i + 1] || { ang: S[0].ang + (acc - a00), t: S[0].t, id: S[0].id };
-      if (A.id !== 'f' || A.vert) { put(A); }
-      if (!span(A, B, 0)) { return null; }
-    }
-    return res;
   };
 
   /* Ligt vorm A overal minstens één naad (gap) van de vormen in obst af? */
@@ -652,14 +304,6 @@
       for (i = 0; i < B.length; i++) { for (j = 0; j < A.length; j++) { if (segDist(B[i], A[j], A[(j + 1) % A.length]) < need) { return false; } } }
     }
     return true;
-  };
-  /* de grootste waarde tussen lo en hi waarbij de vorm vrij ligt (lo geldt als vrij) */
-  var yieldOn = function (lo, hi, make, obst) {
-    for (var it = 0; it < 12; it++) {
-      var mid = (lo + hi) / 2;
-      if (clearOf(make(mid).pts, obst)) { lo = mid; } else { hi = mid; }
-    }
-    return lo;
   };
 
   var bbox = function (pts) {
@@ -728,7 +372,7 @@
   /* de vertrekkende held: zijn plek neemt de voorsprong van de onderste band snel over
      (hij schuift de vrijgekomen ruimte in), zijn vorm krimpt rustig over de hele stap */
   var HERO_RAMP = 4;
-  var EXIT_PACE = 1.5;     /* de vertrekkende held is klaar na 1/EXIT_PACE van de stap */
+  var EXIT_PACE = 1;       /* de vertrekkende held krimpt over de hele stap (1/EXIT_PACE ervan) */
   var place_d = function (k, hero) {
     var d = offset(k);
     if (d <= 0) { return d; }
@@ -744,6 +388,215 @@
     if (d < -1) { return GROW * smooth((d + ANT) / (ANT - 1)); }
     if (d < -MORPH) { return GROW; }
     return GROW + (1 - GROW) * (1 + Math.min(0, d) / MORPH);
+  };
+
+  /* ── De verdeling buiten de band ──
+     Alle vormen buiten de band komen uit één verdeling, niet uit losse vormen die achteraf
+     tegen elkaar worden afgesneden. Tussen elke twee buren ligt één grens: binnen de band
+     hun naad (op de straal), daarbuiten een rechte lijn naar een buitenpunt. Dat buitenpunt
+     ligt op de buitencirkel, of, waar de kaart van de held staat, op de lijn waar de kaart
+     begint (Γ). Elke vorm ligt tussen zijn twee grenzen, met een halve naad ervan af: buren
+     raken elkaar dus nooit en sluiten altijd met dezelfde naad op elkaar aan.
+     - een wig (uitgeschoven cel): van de binnenrand van de band tot een boog;
+     - een held (of half held): een hals op straal a, de grenzen als trechter, en op de
+       koorde tussen de twee buitenpunten een kaart (zo groot als die koorde).
+     Waar een cel buitenpunten wil hebben: een wig op zijn eigen naden, een held naar de
+     hoeken van de kaart (naar rato van hoe ver hij held is). Willen twee buren elk iets
+     anders, dan geeft de zachtste toe (een wig helemaal, de held in rust niet). */
+  var cornerAngles = function () {
+    var X2 = card.l + card.w;
+    var tt = mod(Math.atan2(card.t - cy, X2 - cx), 2 * Math.PI);
+    var tb = mod(Math.atan2(card.t + card.h - cy, X2 - cx), 2 * Math.PI);
+    return { X2: X2, tt: tt, tb: tb, Rt: Math.hypot(X2 - cx, card.t - cy), Rb: Math.hypot(X2 - cx, card.t + card.h - cy) };
+  };
+  var gammaR = function (psi, K) {
+    if (psi >= K.tt) { return K.Rt; }
+    if (psi <= K.tb) { return K.Rb; }
+    return (K.X2 - cx) / Math.cos(psi);
+  };
+  var polar = function (th, r) { return [cx + r * Math.cos(th), cy + r * Math.sin(th)]; };
+  var radius = function (q) { return Math.hypot(q[0] - cx, q[1] - cy); };
+  var cellState = function (c) {
+    if (!c || !c.visible || !(c.e > 0)) { return { out: false, give: 0 }; }
+    if (c.exitX >= 0) { return { out: true, hero: true, E: c.exitX, reach: c.exitX, give: 1 - c.exitX }; }
+    if (c.e > GROW) { var E = (c.e - GROW) / (1 - GROW); return { out: true, hero: true, E: E, reach: 1, give: 1 - E }; }
+    return { out: true, hero: false, g: smooth(c.e / GROW), give: 1 };
+  };
+  /* een polylijn een halve naad opzij (side +1: naar de cel erboven) */
+  var offsetLine = function (B, side) {
+    var o = side * gap / 2, segs = [], i;
+    for (i = 0; i < B.length - 1; i++) {
+      var dx = B[i + 1][0] - B[i][0], dy = B[i + 1][1] - B[i][1], l = Math.hypot(dx, dy) || 1;
+      segs.push({ p: B[i], d: [dx / l, dy / l], n: [-dy / l, dx / l] });
+    }
+    var out = [[B[0][0] + segs[0].n[0] * o, B[0][1] + segs[0].n[1] * o]];
+    for (i = 1; i < segs.length; i++) {
+      var A = segs[i - 1], C2 = segs[i];
+      var a0 = [A.p[0] + A.n[0] * o, A.p[1] + A.n[1] * o], c0 = [C2.p[0] + C2.n[0] * o, C2.p[1] + C2.n[1] * o];
+      var den = A.d[0] * C2.d[1] - A.d[1] * C2.d[0];
+      if (Math.abs(den) < 1e-6) { out.push(c0); continue; }
+      var t = ((c0[0] - a0[0]) * C2.d[1] - (c0[1] - a0[1]) * C2.d[0]) / den;
+      out.push([a0[0] + A.d[0] * t, a0[1] + A.d[1] * t]);
+    }
+    var Lz = segs[segs.length - 1], e = B[B.length - 1];
+    out.push([e[0] + Lz.n[0] * o, e[1] + Lz.n[1] * o]);
+    return out;
+  };
+  /* het stuk van een (naar buiten lopende) polylijn tussen straal r0 en r1 */
+  var crossR = function (p, q, r) {
+    var dx = q[0] - p[0], dy = q[1] - p[1], fx = p[0] - cx, fy = p[1] - cy;
+    var A = dx * dx + dy * dy, Bq = 2 * (fx * dx + fy * dy), Cq = fx * fx + fy * fy - r * r;
+    var disc = Math.max(0, Bq * Bq - 4 * A * Cq), t = (-Bq + Math.sqrt(disc)) / (2 * A || 1);
+    t = clamp(t, 0, 1);
+    return [p[0] + dx * t, p[1] + dy * t];
+  };
+  /* een zijde (P, K, Q, ...) van straal a tot het punt op een fractie f van K naar Q:
+     zo krimpt een zijde gelijkmatig, ook als hij schuin loopt */
+  var sideTo = function (L, a, f) {
+    var end = [L[1][0] + (L[2][0] - L[1][0]) * f, L[1][1] + (L[2][1] - L[1][1]) * f];
+    var re = radius(end), out = [];
+    if (a <= radius(L[1])) {
+      out.push(radius(L[0]) >= a ? L[0] : crossR(L[0], L[1], a));
+      out.push(L[1]);
+    } else {
+      out.push(re > a ? crossR(L[1], end, a) : end);
+    }
+    out.push(end);
+    return out;
+  };
+  /* boog van p naar q om het middelpunt (zonder eindpunten), met flat 1 recht */
+  var arcPts = function (p, q, n, flat) {
+    var a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
+    var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), r0 = radius(p), r1 = radius(q), out = [];
+    for (var i = 1; i < n; i++) {
+      var f = i / n, a = a0 + da * f, r = r0 + (r1 - r0) * f;
+      var ax = cx + r * Math.cos(a), ay = cy + r * Math.sin(a);
+      out.push([ax + (p[0] + (q[0] - p[0]) * f - ax) * flat, ay + (p[1] + (q[1] - p[1]) * f - ay) * flat]);
+    }
+    return out;
+  };
+  var partition = function (outs) {
+    var K = cornerAngles(), pa = pitch / rc;
+    var rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
+    var desire = function (c, S, up) {
+      var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
+      if (S.hero) { th += ((up ? K.tt : K.tb) - th) * S.E; }
+      return th;
+    };
+    var raw = {}, bounds = {};
+    var stOf = function (c) { return c.st || (c.st = cellState(c)); };
+    /* de grens tussen cel k (onder) en k+1 (boven): eerst alleen de middellijn tot het buitenpunt */
+    var centre = function (k) {
+      k = mod(k, N);
+      if (raw[k]) { return raw[k]; }
+      var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
+      var seamD = Math.PI + D.sp / rc + pa / 2, seamU = Math.PI + U.sp / rc - pa / 2;
+      var psi;
+      if (SD.out && SU.out) {
+        /* hoe sterk ieder zijn plek opeist: een held naar hoe ver hij held is, een wig
+           nauwelijks; en wie verdwijnt (terug de band in) eist steeds minder op, tot niets:
+           zo verandert er niets op het moment dat hij weg is */
+        var prD = SD.hero ? SD.reach : SD.g, prU = SU.hero ? SU.reach : SU.g;
+        var eD = SD.hero ? SD.E * SD.reach : 0, eU = SU.hero ? SU.E * SU.reach : 0, lowE = .05 * (1 - Math.max(eD, eU));
+        var wD = eD + lowE * prD, wU = eU + lowE * prU, wt = wD + wU;
+        var fD = wt > 1e-9 ? wD / wt : .5;
+        psi = desire(D, SD, true) * fD + desire(U, SU, false) * (1 - fD);
+      } else if (SD.out) {
+        psi = desire(D, SD, true);
+      } else {
+        psi = desire(U, SU, false);
+      }
+      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, Q: polar(psi, gammaR(psi, K)) });
+    };
+    /* de as van een (half) held: loodrecht op de koorde tussen zijn buitenpunten, naar buiten */
+    var axisOf = function (c) {
+      if (c.axis) { return c.axis; }
+      var q0 = centre(c.id - 1).Q, q1 = centre(c.id).Q;
+      var x = q1[1] - q0[1], y = -(q1[0] - q0[0]), l = Math.hypot(x, y) || 1;
+      x /= l; y /= l;
+      if (x * ((q0[0] + q1[0]) / 2 - cx) + y * ((q0[1] + q1[1]) / 2 - cy) < 0) { x = -x; y = -y; }
+      return (c.axis = [x, y]);
+    };
+    /* voorbij het buitenpunt loopt de grens rechtdoor, in de gemiddelde richting van de
+       kaarten aan weerszijden (naar rato van hoe ver ze kaart zijn): zo lopen twee kaarten
+       naast elkaar met één naad, en een kaart naast een wig (die daar niet komt) loopt
+       langs zijn eigen as */
+    var boundary = function (k) {
+      k = mod(k, N);
+      if (bounds[k]) { return bounds[k]; }
+      var c0 = centre(k), SD = stOf(c0.D), SU = stOf(c0.U);
+      var Nm = polar((c0.seamU + c0.seamD) / 2, rOut);
+      var dx = c0.Q[0] - Nm[0], dy = c0.Q[1] - Nm[1], l = Math.hypot(dx, dy) || 1;
+      var eD = SD.hero ? Math.max(SD.E, 1e-3) : 0, eU = SU.hero ? Math.max(SU.E, 1e-3) : 0;
+      var vx = eD || eU ? 0 : dx / l, vy = eD || eU ? 0 : dy / l, ax;
+      if (eD) { ax = axisOf(c0.D); vx += ax[0] * eD; vy += ax[1] * eD; }
+      if (eU) { ax = axisOf(c0.U); vx += ax[0] * eU; vy += ax[1] * eU; }
+      var vl = Math.hypot(vx, vy) || 1;
+      var far = [c0.Q[0] + vx / vl * card.w * 3, c0.Q[1] + vy / vl * card.w * 3];
+      /* binnen de band houdt ieder zijn eigen naad, daarna recht naar het gedeelde
+         buitenpunt; lopen de twee banden gelijk, dan is dat één lijn, loopt de onderste
+         voor, dan loopt de geopende plek in de band taps toe naar dat punt */
+      var BU = [polar(c0.seamU, rIn), polar(c0.seamU, rOut), c0.Q, far];
+      var BD = [polar(c0.seamD, rIn), polar(c0.seamD, rOut), c0.Q, far];
+      return (bounds[k] = { lo: offsetLine(BU, 1), hi: offsetLine(BD, -1) });
+    };
+    /* vanaf punt A (op zijde L, na index i) verder langs L tot de afstand langs de as d is */
+    var advance = function (L, i, A, ax, d) {
+      /* hooguit anderhalf keer de diepte langs de grens: loopt de grens erg schuin (een
+         cel die bijna terug is), dan gaat de kaartrand daarna recht langs de as */
+      var prev = A, acc = 0, len = 0, cap = 1.5 * d;
+      for (var j = i + 1; j < L.length; j++) {
+        var q = L[j], sx = q[0] - prev[0], sy = q[1] - prev[1], sl = Math.hypot(sx, sy) || 1e-9;
+        var dp = (sx * ax[0] + sy * ax[1]) / sl;            /* as-winst per px langs de grens */
+        var need = dp > 1e-6 ? (d - acc) / dp : Infinity;
+        var room = cap - len, go = Math.min(need, room, sl);
+        prev = [prev[0] + sx / sl * go, prev[1] + sy / sl * go];
+        acc += dp * go; len += go;
+        if (go === need || go === room) { break; }
+      }
+      return [prev[0] + ax[0] * Math.max(0, d - acc), prev[1] + ax[1] * Math.max(0, d - acc)];
+    };
+    /* Buiten de band lopen alle vormen op de klok van de bovenste band: zo delen buren
+       altijd precies dezelfde naad. Pas als een vorm bijna terug is in de onderste band
+       (die vooruit kan lopen), schuift hij naar zijn plek daar. */
+    cells.forEach(function (c) {
+      c.st = null; c.axis = null;
+      var S = stOf(c), sTop = -c.dTop * pitch, w = 0;
+      if (S.out) { w = S.hero ? (c.exitX >= 0 ? Math.pow(1 - c.exitX, 3) : 0) : 1 - S.g; }
+      c.sp = S.out ? sTop + (c.s - sTop) * w : c.s;
+    });
+    outs.forEach(function (c) {
+      var S = stOf(c);
+      var lo = boundary(c.id - 1).lo, hi = boundary(c.id).hi;   /* van de grens eronder de bovenkant, van die erboven de onderkant */
+      var pts, cardBox = null, E = 0;
+      if (!S.hero) {
+        /* tot op de boog door de buitenpunten (naar rato van g): zo is een hele wig precies
+           de held die nog moet beginnen */
+        var sl = sideTo(lo, rIn, S.g), sh = sideTo(hi, rIn, S.g);
+        if (sl.length < 2 || sh.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
+        pts = sl.concat(arcPts(sl[sl.length - 1], sh[sh.length - 1], 8, 0), sh.slice().reverse(), arcPts(sh[0], sl[0], 6, 0));
+      } else {
+        E = S.E;
+        var a = rIn + (a1 - rIn) * E;
+        /* tot het buitenpunt (bij het teruggaan nog niet helemaal uit: naar rato) */
+        var sl2 = sideTo(lo, a, S.reach), sh2 = sideTo(hi, a, S.reach);
+        if (sl2.length < 2 || sh2.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
+        var A0 = sl2[sl2.length - 1], A1 = sh2[sh2.length - 1];
+        var chx = A1[0] - A0[0], chy = A1[1] - A0[1], chl = Math.hypot(chx, chy) || 1;
+        var ax2 = [chy / chl, -chx / chl];
+        if (ax2[0] * ((A0[0] + A1[0]) / 2 - cx) + ax2[1] * ((A0[1] + A1[1]) / 2 - cy) < 0) { ax2 = [-ax2[0], -ax2[1]]; }
+        var Dp = card.w * E;
+        /* de kaart: zijn zijkanten lopen verder langs de grenzen */
+        var F0 = advance(lo, 1, A0, ax2, Dp), F1 = advance(hi, 1, A1, ax2, Dp);
+        var side0 = [], side1 = [], j;
+        for (j = 2; j < lo.length - 1; j++) { if ((lo[j][0] - A0[0]) * ax2[0] + (lo[j][1] - A0[1]) * ax2[1] < Dp) { side0.push(lo[j]); } }
+        for (j = 2; j < hi.length - 1; j++) { if ((hi[j][0] - A1[0]) * ax2[0] + (hi[j][1] - A1[1]) * ax2[1] < Dp) { side1.push(hi[j]); } }
+        var farEdge = arcPts(F0, F1, 8, E);
+        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : arcPts(A0, A1, 8, 0), sh2.slice().reverse(), arcPts(sh2[0], sl2[0], 6, E));
+        cardBox = bbox([A0, A1, F0, F1]);
+      }
+      c.po = { pts: pts, cardBox: cardBox, E: E };
+    });
   };
 
   /* Eén pas per frame. Hoe ver een cel uit staat volgt uit zijn plek op de band; alleen
@@ -790,12 +643,12 @@
         e = profile(d);
         if (!heroic) { e = Math.min(e, GROW); }
       } else if (heroic) {
-        /* rustig krimpen, in tweederde van de stap, maar nooit groter dan zijn plek
-           toelaat (bij een lange run staat hij al verder weg) */
+        /* rustig krimpen, over de hele stap, maar nooit groter dan zijn plek toelaat (bij
+           een lange run staat hij al verder weg) */
         exitX = clamp(1 - Math.max(cell.dTop * EXIT_PACE, d - 1) / DEP, 0, 1);
         e = exitX;
       } else {
-        e = GROW * smooth(clamp(1 - d / DEP, 0, 1));
+        e = GROW * smooth(clamp(1 - cell.dTop / DEP, 0, 1));   /* op de klok van de bovenste band */
       }
       cell.e = e;
       cell.exitX = exitX;
@@ -836,37 +689,11 @@
        de lijn in één beweging mee: aan het begin wijkt de nieuwe, halverwege allebei even
        veel, aan het eind de oude. Alleen de tekst en de knoppen wijken nooit. */
     var capRes = placed[0];
+    partition(outs);
     outs.forEach(function (c) {
-      if (c.exitX >= 0) {
-        c.po = exitShape(c.s, c.exitX);
-        /* langs de knoppen krimpt de vertrekkende held op zijn eigen weg */
-        if (!clearOf(c.po.pts, [capRes])) {
-          var x = yieldOn(0, c.exitX, function (v) { return exitShape(c.s, v); }, [capRes]);
-          c.exitX = c.e = x;
-          c.po = exitShape(c.s, x);
-        }
-        c.give = 1 - c.exitX;
-      } else {
-        c.po = entryShape(c.s, c.e, c.swing, null);
-        c.give = isFan(c) ? 1 : 1 - (c.e - GROW) / (1 - GROW);
-      }
       c.pts = c.po.pts;
-      if (!clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
+      if (c.pts.length >= 3 && !clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
     });
-    var raw = outs.map(function (c) { return c.pts; });
-    seamLog = [];
-    for (var ia = 0; ia < outs.length; ia++) {
-      for (var ib = ia + 1; ib < outs.length; ib++) {
-        if (raw[ia].length < 3 || raw[ib].length < 3 || clearOf(raw[ia], [raw[ib]])) { continue; }
-        var A = outs[ia], B = outs[ib];
-        var cutL = seamLine(raw[ia], raw[ib]);
-        if (!cutL || cutL.o <= 0) { continue; }
-        var gA = A.give, gB = B.give, wA = gA + gB > 1e-6 ? gA / (gA + gB) : .5;
-        seamLog.push([A.id, B.id, Math.round(cutL.ang * 180 / Math.PI), Math.round(cutL.o), +wA.toFixed(2)]);
-        A.pts = halfPlane(A.pts, -cutL.nx, -cutL.ny, -(cutL.hiA - cutL.o * wA));
-        B.pts = halfPlane(B.pts, cutL.nx, cutL.ny, cutL.loB + cutL.o * (1 - wA));
-      }
-    }
     outs.forEach(function (c) {
       var po = c.po, pts = c.pts;
       c.po = c.pts = null;
@@ -887,7 +714,7 @@
       place(c, pts, rect);
       polys.push(pts);
       /* hoeveel er van de vorm af ging bij de scheidslijn (voor de controle) */
-      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, give: c.give, cut: 1 - polyArea(pts) / Math.max(1, polyArea(po.pts)) });
+      meta.push({ id: c.id, s: mod(c.s, Ltot), sp: c.sp, sraw: c.s, dTop: c.dTop, x: c.exitX, e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, give: c.st ? c.st.give : 0, cut: 1 - polyArea(pts) / Math.max(1, polyArea(po.pts)) });
       setFlags(c, c.e);
       if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
     });
@@ -1210,7 +1037,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack, seams: seamLog };
+      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack };
     }
   };
 })();
