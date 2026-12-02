@@ -86,7 +86,8 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   de hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
   alleen uit zijn plek op de band: een cel komt al ruim vóór de top naar buiten en groeit (vermenigvuldigd
-  vanuit het middelpunt van de bocht, dus binnen zijn eigen wig), zodat de volgende publicatie al half
+  vanuit het middelpunt van de bocht, dus binnen zijn eigen wig), zodat de volgende publicatie (boven de
+  held: omlaag scrollen laat de band omlaag door de top lopen) al half
   uit is terwijl de held er staat. Na de top zakt hij terug. Groei wordt elk frame begrensd zodat niets
   de held of de tekst raakt.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.

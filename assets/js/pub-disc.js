@@ -359,9 +359,11 @@
     var k, cell, changed = null;
     for (k = 0; k < N; k++) {
       cell = cells[k];
-      /* afstand van cel k tot de top, afgewikkeld: telt op als de band doorloopt */
-      var u = (beltPos - k) * pitch;
-      var lap = Math.floor((u - seamS) / Ltot) + 1;
+      /* plaats van cel k op de baan t.o.v. de top (s neemt toe naar boven). De band
+         loopt omlaag door de top als je omlaag scrolt: de volgende cel komt van boven,
+         dus de cel die al naar buiten komt, staat boven de held. */
+      var u = (k - beltPos) * pitch;
+      var lap = -(Math.floor((u - seamS) / Ltot) + 1);
       var idx = mod(k + N * lap, P);
       cell.s = u;
       if (idx !== cell.idx) {
