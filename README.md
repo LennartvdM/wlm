@@ -105,7 +105,8 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
-  enkel frame iets overlapt.
+  enkel frame iets overlapt. `fellBack` telt hoe vaak `follow` moest terugvallen op een rechte
+  snijlijn (`clipAway`); dat hoort 0 te blijven, anders kan een vorm verspringen.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell
