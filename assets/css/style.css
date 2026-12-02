@@ -1301,7 +1301,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 @media (min-width: 900px) {
   .pub-disc-block {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(20rem, 42vw, 46rem);
+    grid-template-columns: minmax(0, 1fr) clamp(22rem, 50vw, 54rem);
     align-items: center;
   }
   .pub-disc-text {
@@ -1318,13 +1318,10 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   touch-action: pan-y;
 }
 
-/* het rad: de as (pub-disc.js zet left/top). As en ring zijn bewust géén gedraaide
-   of geschaalde elementen: pub-disc.js plaatst en kantelt elke tegel zelf, zodat de
-   tegels en de kaart één stapelvolgorde delen en de held bovenop de kaart kan landen. */
+/* de band: de as (pub-disc.js zet left/top); pub-disc.js plaatst elke kaart zelf */
 .pub-disc__axis { position: absolute; width: 0; height: 0; }
 .pub-disc__ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.pub-disc.is-spinning .pub-disc__tile,
-.pub-disc.is-spinning .pub-disc__tile > a { will-change: transform; }
+.pub-disc.is-spinning .pub-disc__tile { will-change: transform; }
 
 /* de naaf: het jaar van de held, als een teller */
 .pub-disc__hub {
@@ -1352,9 +1349,11 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc.is-armed .pub-disc__hub-year { color: var(--yellow); }
 
-/* de tegels (plaats, kanteling en, voor de held, de maat komen uit pub-disc.js) */
+/* de kaarten op de band (plaats en maat komen per frame uit pub-disc.js) */
 .pub-disc__tile {
   position: absolute;
+  left: 0;
+  top: 0;
   border-radius: 4px;
   overflow: hidden;
   background: var(--paper);
@@ -1365,21 +1364,19 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc.is-armed .pub-disc__tile { box-shadow: 0 10px 22px -10px rgba(38, 37, 31, .5); }
 @media (hover: hover) {
+  /* klein genoeg om binnen de tussenruimte te blijven: ook hier geen overlap */
   .pub-disc:not(.is-spinning) .pub-disc__tile:not(.is-hero):hover {
-    z-index: 3;
-    scale: 1.07;
-    box-shadow: 0 18px 34px -14px rgba(38, 37, 31, .6);
+    scale: 1.04;
+    box-shadow: 0 16px 30px -14px rgba(38, 37, 31, .6);
   }
 }
-/* de held: de tegel die tot de hele omslag is uitgegroeid en op de kaart ligt */
+/* de held: de kaart die uit de band is geschoven en tot de hele omslag is uitgegroeid */
 .pub-disc__tile.is-hero,
-.pub-disc.is-armed .pub-disc__tile.is-hero { box-shadow: 0 14px 30px -14px rgba(38, 37, 31, .55); }
-.pub-disc__tile.is-hero:focus-within { box-shadow: 0 0 0 3px var(--yellow), 0 14px 30px -14px rgba(38, 37, 31, .55); }
+.pub-disc.is-armed .pub-disc__tile.is-hero { border-radius: 6px; box-shadow: 0 24px 48px -22px rgba(38, 37, 31, .55); }
+.pub-disc__tile.is-hero:focus-within { box-shadow: 0 0 0 3px var(--yellow), 0 24px 48px -22px rgba(38, 37, 31, .55); }
 .pub-disc__tile > a:focus { outline: none; }
 .pub-disc__tile > a,
 .pub-disc__pool a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
-/* in een tegel: de link draait terug (pub-disc.js zet de transform) */
-.pub-disc__tile > a { transform-origin: 50% 50%; }
 .pub-disc__tile > a > img { position: absolute; inset: 0; }
 .pub-disc__tile img,
 .pub-disc__pool img {
@@ -1389,26 +1386,22 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   object-fit: cover;
   object-position: 50% 0;
 }
-.pub-disc__tile.is-tall img { object-position: 50% 50%; }
 .pub-disc__tile .cover,
 .pub-disc__pool .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
 .pub-disc__tile .card-title { display: none; }
-/* getekende omslag in een tegel: alleen de titel, in het midden van het venster, op
-   normale grootte (pub-disc.js zet --inv = 1 / de vergroting van de omslag) */
+/* getekende omslag in een kleine cel: alleen de titel, in het midden */
 .pub-disc__tile .cover--set { justify-content: center; align-items: center; padding: 0; text-align: center; }
 .pub-disc__tile .cover--set::before,
 .pub-disc__tile .cover--set .cover__type,
 .pub-disc__tile .cover--set .cover__year { display: none; }
 .pub-disc__tile .cover--set .cover__title {
   display: -webkit-box;
-  max-width: 56%;
+  max-width: 84%;
   margin: 0;
   overflow: hidden;
-  font-size: clamp(10px, 6cqi, 14px);
+  font-size: clamp(9px, 9cqi, 13px);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  transform: scale(var(--inv, 1));
-  transform-origin: 50% 50%;
+  -webkit-line-clamp: 4;
 }
 
 /* als held krijgt de getekende omslag zijn volle opmaak terug */
@@ -1422,26 +1415,12 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   margin-top: 6%;
   overflow: visible;
   font-size: clamp(13px, 8cqi, 19px);
-  transform: none;
 }
 
-/* de held: een kaart op negen uur, half over de rand van het rad (pub-disc.js zet
-   left en width); omslag in de echte verhouding, daaronder jaar, soort, titel */
-.pub-disc__hero {
-  position: absolute;
-  z-index: 5;
-  top: 50%;
-  padding: var(--pub-hero-pad, 12px);
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: 0 30px 60px -24px rgba(38, 37, 31, .5), 0 0 0 1px rgba(38, 37, 31, .06);
-  transform: translateY(-50%);
-  transition: box-shadow .4s ease;
-}
-.pub-disc.is-armed .pub-disc__hero { box-shadow: 0 36px 70px -24px rgba(38, 37, 31, .58), 0 0 0 1px rgba(38, 37, 31, .08); }
-/* het vak waarin de held landt: de omslag in haar echte verhouding */
-.pub-disc__hero-bay { aspect-ratio: 3 / 4; border-radius: 4px; background: var(--paper-deep); }
-.pub-disc__hero-text { padding: .8rem .15rem .1rem; }
+/* onder de held: zijn gegevens en de twee knoppen (pub-disc.js zet left, top en
+   width). Geen vlak erachter: er ligt nooit iets over iets anders heen. */
+.pub-disc__hero { position: absolute; }
+.pub-disc__hero-text { padding: 0; }
 .pub-disc__hero-kicker {
   margin: 0 0 .3rem;
   font-size: .68rem;

@@ -75,21 +75,21 @@ de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet
 
 ## De publicatieschijf
 
-Naast de tekst van "Mijn werk" staat een rond bento-rad van omslagen (`assets/js/pub-disc.js`), met
-een grillige rand en een naaf vlak bij de rechterrand van het scherm. Het rad is een kiesschijf door
-het werk, in tijdsvolgorde:
+Naast de tekst van "Mijn werk" staat een lopende band van omslagen (`assets/js/pub-disc.js`).
+Eén regel: **er overlapt nooit iets**.
 
-- De tegel die negen uur nadert **vervormt tot de held**: hij schuift uit het rad, draait recht, groeit
-  uit tot de hele omslag (3:4) en landt op de kaart met jaar, soort, titel en auteurs. Bij de volgende
-  stap vervormt hij terug naar zijn cel. Het is de tegel zelf, geen kopie; de buren wijken voor hem uit.
-  De tekst op de kaart en het jaar in de naaf wisselen halverwege de vervorming.
-- Het rad is geen gedraaid element: `pub-disc.js` plaatst en kantelt elke tegel zelf. Zo delen de
-  tegels en de kaart één stapelvolgorde en kan de held bovenop de kaart landen.
-- Elke stap draait het rad één tegel verder. Omlaag is ouder, omhoog nieuwer; dezelfde stap terug
-  brengt dezelfde publicatie terug. Tegels wisselen van omslag op drie uur, buiten beeld.
-- Stappen kan met scrollen boven het rad of de kaart, de knoppen op de kaart, de pijltjestoetsen, een
-  horizontale veeg, of een klik op een tegel (die wordt dan de held). Boven de tekst of in het midden
-  van het scherm scrolt de pagina gewoon door.
+- **De naaf** (de binnencirkel) toont het jaar. Daaromheen loopt **de band**: rechtopstaande
+  omslagkaarten in drie maten die als gondels een cirkel volgen. Hun afstand is zo gekozen dat hun
+  omschreven cirkels elkaar niet raken, dus ze kunnen elkaar nergens op de cirkel raken. Rechts van de
+  naaf loopt de band het scherm uit.
+- **De held** is de kaart op negen uur. Die schuift de band uit de lege ruimte ernaast in en groeit dan
+  pas uit tot de hele omslag, met jaar, soort, titel en auteurs eronder. Het is de kaart zelf, geen kopie.
+- **Een stap gaat strikt na elkaar**: de held trekt in, de band loopt door, de volgende kaart schuift
+  uit. De band loopt nooit terwijl er een kaart uit staat.
+- De band loopt in tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde
+  publicatie terug. Een kaart wisselt van publicatie op drie uur, rechts buiten beeld.
+- Stappen kan met scrollen boven de band of de held, de knoppen onder de held, de pijltjestoetsen, een
+  horizontale veeg, of een klik op een kaart. Boven de tekst scrolt de pagina gewoon door.
 - De generator geeft elke publicatie `data-year`, `data-type`, `data-authors` en `data-facts` mee.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
