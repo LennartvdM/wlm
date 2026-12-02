@@ -85,8 +85,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - **De held** is de cel op de top van de bocht: een kaart met een trechtervormige hals naar de band,
   de hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
-  alleen uit zijn plek op de band: een cel groeit al ruim vóór de top naar buiten, binnen zijn eigen wig
-  (de binnenrand blijft in de band), zodat de volgende publicatie al half uit is terwijl de held er staat.
+  alleen uit zijn plek op de band. Het uittrekken is één familie van vormen met rechte randen: eerst een
+  uitgeschoven wig (de buitenrand schuift langs de eigen naden naar buiten en wordt recht; één stap voor
+  de top is de wig helemaal uit), daarna komt de binnenrand los als hals en verbreedt het buitenste deel
+  zich tot trechter en kaart. De as van de vorm is de straal van de cel en draait de laatste graden mee.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
   straal, niet erop. Een groeiende cel volgt zijn voorganger: waar hij de held nadert, wordt hij afgesneden
   langs een lijn op precies één naad afstand van de held.
