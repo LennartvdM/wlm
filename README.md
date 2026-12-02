@@ -108,8 +108,13 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   eigen klok: tijdens een stap legt hij zijn ene cel 5× zo snel af (omlaag meteen, omhoog pas aan het
   eind) en wacht dan. Die snelheid opent een ruim gat in de onderste band (hooguit twee cellen). De
   vertrekkende held schuift dat gat in en krimpt intussen rustig, over de hele stap; hij krijgt alle
-  ruimte en wordt nergens ingesnoerd. De nieuwe held wijkt waar ze elkaar raken. Tijdens een stap is
-  de tekst onder de held weg; dan blijft alleen de rij met de knoppen vrij. In rust staan de banden
+  ruimte en wordt nergens ingesnoerd.
+- **Helden worden nooit afgesneden of gemaskeerd.** Komt een held te dicht bij iets, dan schuift hij
+  op zijn eigen weg in plaats van een hap uit zijn vorm te krijgen: de nieuwe held groeit dan even iets
+  later (hooguit ~17% achter, en haalt daarna in, nooit in één keer), de vertrekkende krimpt iets
+  sneller als hij de knoppen nadert. De vertrekkende held is klaar na tweederde van de stap
+  (`EXIT_PACE`). Tijdens een stap is de tekst onder de held weg; dan blijven alleen de twee knoppen
+  vrij. In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale

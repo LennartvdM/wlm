@@ -143,7 +143,7 @@
   var card = { l: 0, t: 0, w: 0, h: 0 };        /* de kaart van de held */
   var funnelLen = 0;                            /* lengte van de trechter */
   var capBox = { l: 0, t: 0, w: 0, h: 0 };
-  var footTop = 0, footH = 0;                   /* de rij met de knoppen, binnen dat vak */      /* het vak van de tekst en knoppen onder de held */
+  var navBox = { l: 0, t: 0, w: 0, h: 0 };      /* de twee knoppen, binnen dat vak */      /* het vak van de tekst en knoppen onder de held */
   var neckX = 0, neckH = 0, pullX = 0;          /* hals van de trechter, en hoe ver de cel los komt */
   var cells = [];
   var step = 0, beltPos = 0;
@@ -154,6 +154,7 @@
      vertrekkende held al weg als de nieuwe ruimte nodig heeft (en omgekeerd). */
   var BOTTOM_F = 5;
   var bottomPos = 0, btween = null;
+  var lastPos = 0;         /* beltPos in het vorige frame */
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var raf = 0, lastTime = 0;
   var shownIdx = -1;
@@ -568,6 +569,54 @@
     return res;
   };
 
+  /* Ligt vorm A overal minstens één naad (gap) van de vormen in obst af? */
+  var segDist = function (p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    var t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  var inside = function (pt, P) {
+    var c = false;
+    for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
+      var a = P[i], b = P[j];
+      if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) { c = !c; }
+    }
+    return c;
+  };
+  var clearOf = function (A, obst) {
+    var ba = bbox(A), need = gap - .3;
+    for (var o = 0; o < obst.length; o++) {
+      var B = obst[o], bb = B.box || (B.box = bbox(B));
+      if (ba.l - gap > bb.l + bb.w || bb.l - gap > ba.l + ba.w || ba.t - gap > bb.t + bb.h || bb.t - gap > ba.t + ba.h) { continue; }
+      if (inside(A[0], B) || inside(B[0], A)) { return false; }
+      var i, j;
+      for (i = 0; i < A.length; i++) {
+        var a0 = A[i], a1 = A[(i + 1) % A.length];
+        for (j = 0; j < B.length; j++) {
+          var b0 = B[j], b1 = B[(j + 1) % B.length];
+          if (segDist(a0, b0, b1) < need) { return false; }
+          /* kruisen de randen elkaar halverwege? */
+          var o1 = (b1[0] - b0[0]) * (a0[1] - b0[1]) - (b1[1] - b0[1]) * (a0[0] - b0[0]);
+          var o2 = (b1[0] - b0[0]) * (a1[1] - b0[1]) - (b1[1] - b0[1]) * (a1[0] - b0[0]);
+          var o3 = (a1[0] - a0[0]) * (b0[1] - a0[1]) - (a1[1] - a0[1]) * (b0[0] - a0[0]);
+          var o4 = (a1[0] - a0[0]) * (b1[1] - a0[1]) - (a1[1] - a0[1]) * (b1[0] - a0[0]);
+          if (o1 * o2 < 0 && o3 * o4 < 0) { return false; }
+        }
+      }
+      for (i = 0; i < B.length; i++) { for (j = 0; j < A.length; j++) { if (segDist(B[i], A[j], A[(j + 1) % A.length]) < need) { return false; } } }
+    }
+    return true;
+  };
+  /* de grootste waarde tussen lo en hi waarbij de vorm vrij ligt (lo geldt als vrij) */
+  var yieldOn = function (lo, hi, make, obst) {
+    for (var it = 0; it < 12; it++) {
+      var mid = (lo + hi) / 2;
+      if (clearOf(make(mid).pts, obst)) { lo = mid; } else { hi = mid; }
+    }
+    return lo;
+  };
+
   var bbox = function (pts) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
@@ -602,8 +651,7 @@
     heroAuthors.textContent = authors || ' ';
     heroFacts.textContent = c.getAttribute('data-facts') || '';
     /* waar de rij met de knoppen nu staat (alleen bij een andere publicatie gemeten) */
-    footTop = heroFoot.offsetTop;
-    footH = heroFoot.offsetHeight;
+    navBox = { l: heroFoot.offsetLeft + heroNav.offsetLeft, t: heroFoot.offsetTop + heroNav.offsetTop, w: heroNav.offsetWidth, h: heroNav.offsetHeight };
   };
 
   var place = function (cell, pts, rect) {
@@ -635,6 +683,7 @@
   /* de vertrekkende held: zijn plek neemt de voorsprong van de onderste band snel over
      (hij schuift de vrijgekomen ruimte in), zijn vorm krimpt rustig over de hele stap */
   var HERO_RAMP = 4;
+  var EXIT_PACE = 1.5;     /* de vertrekkende held is klaar na 1/EXIT_PACE van de stap */
   var place_d = function (k, hero) {
     var d = offset(k);
     if (d <= 0) { return d; }
@@ -696,9 +745,9 @@
         e = profile(d);
         if (!heroic) { e = Math.min(e, GROW); }
       } else if (heroic) {
-        /* rustig krimpen op de klok van de stap, maar nooit groter dan zijn plek toelaat
-           (bij een lange run staat hij al verder weg) */
-        exitX = clamp(1 - Math.max(cell.dTop, d - 1) / DEP, 0, 1);
+        /* rustig krimpen, in tweederde van de stap, maar nooit groter dan zijn plek
+           toelaat (bij een lange run staat hij al verder weg) */
+        exitX = clamp(1 - Math.max(cell.dTop * EXIT_PACE, d - 1) / DEP, 0, 1);
         e = exitX;
       } else {
         e = GROW * smooth(clamp(1 - d / DEP, 0, 1));
@@ -730,12 +779,13 @@
        terugzakt (die krijgt alle ruimte om rustig te krimpen), dan wie held wordt, dan de
        uitgeschoven wiggen van voorbij de top naar boven. Zo ligt de voorganger er altijd al als zijn volger
        geplaatst wordt. */
-    /* De tekst onder de held is weg tijdens een stap; dan blijft alleen de rij met de knoppen
-       vrij. Als de tekst weer verschijnt, groeit het vrije vak mee naar boven. */
+    /* De tekst onder de held is weg tijdens een stap; dan blijven alleen de twee knoppen
+       vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
     var showCap = smooth((cells[target].e - .7) / .15);   /* vrij vóórdat de tekst verschijnt (.85) */
-    var capTop = capBox.t + (Math.max(capBox.t, capBox.t + footTop) - capBox.t) * (1 - showCap);
-    var capBot = Math.max(capBox.t + capBox.h, capBox.t + footTop + footH);
-    placed.push([[capBox.l, capTop], [capBox.l + capBox.w, capTop], [capBox.l + capBox.w, capBot], [capBox.l, capBot]]);
+    var nl = capBox.l + navBox.l, nt = capBox.t + navBox.t, nr = nl + navBox.w, nb = nt + navBox.h;
+    var cl = capBox.l, ct = capBox.t, cr = capBox.l + capBox.w, cbm = Math.max(capBox.t + capBox.h, nb);
+    var rl = nl + (cl - nl) * showCap, rt = nt + (ct - nt) * showCap, rr = nr + (cr - nr) * showCap, rb = nb + (cbm - nb) * showCap;
+    placed.push([[rl, rt], [rr, rt], [rr, rb], [rl, rb]]);
     var isFan = function (c) { return c.exitX < 0 && c.e <= GROW; };
     var rank = function (c) { return c.exitX >= 0 ? 0 : c.e > GROW ? 1 : 2; };
     outs.sort(function (a, b) {
@@ -746,10 +796,42 @@
     var ghosts = [], swung = [];
     /* de vertrekkende held, zoals hij zou zijn zonder te wijken: daar paste de wachtende
        wig in rust tegenaan, en die pasvorm loopt geleidelijk over in de beweging */
+    /* De helden worden nergens afgesneden. Komt een held te dicht bij iets dat er al ligt,
+       dan schuift hij op zijn eigen weg: de vertrekkende held krimpt iets sneller (langs de
+       knoppen), de nieuwe groeit iets later (langs de vertrekkende). Zo blijft elke vorm
+       zijn eigen vorm. */
+    var capRes = placed[0];
+    var moved = Math.abs(beltPos - lastPos);
+    lastPos = beltPos;
     var leaving = [];
-    outs.forEach(function (c) { if (c.exitX >= 0) { c.po = exitShape(c.s, c.exitX); leaving.push(c.po.pts); } });
     outs.forEach(function (c) {
-      var po = c.exitX >= 0 ? c.po : entryShape(c.s, c.e, c.swing, c.e > GROW ? leaving : null);
+      if (c.exitX < 0) { return; }
+      c.po = exitShape(c.s, c.exitX);
+      if (!clearOf(c.po.pts, [capRes])) {
+        var x = yieldOn(0, c.exitX, function (v) { return exitShape(c.s, v); }, [capRes]);
+        c.exitX = c.e = x;
+        c.po = exitShape(c.s, x);
+      }
+      leaving.push(c.po.pts);
+    });
+    outs.forEach(function (c) {
+      if (c.exitX >= 0 || c.e <= GROW) { return; }
+      var obst = leaving.concat([capRes]);
+      var mk = function (v) { return entryShape(c.s, v, c.swing, leaving); };
+      var own = c.e, v = own;
+      if (!clearOf(mk(own).pts, obst)) { v = yieldOn(GROW + 1e-3, own, mk, obst); }
+      /* na het wachten haalt hij in, maar hooguit twee keer zo snel als hij groeit:
+         nooit in één keer */
+      if (c.eHeld != null && c.eHeld < own) { v = Math.min(v, c.eHeld + 2 * (1 - GROW) * moved + 1e-4); }
+      c.eHeld = v < own - 1e-4 ? v : null;
+      c.lag = own - v;
+      c.e = v;
+      c.po = mk(v);
+    });
+    outs.forEach(function (c) { if (c.exitX >= 0 || c.e <= GROW) { c.eHeld = null; } });
+    outs.forEach(function (c) {
+      var po = c.po || entryShape(c.s, c.e, c.swing, null);
+      c.po = null;
       /* wie later geplaatst wordt, volgt de vormen die er al liggen op één naad afstand */
       /* vanuit welk punt de vorm te overzien is: het punt op de as, anders het midden van
          de kaart of het zwaartepunt (de uitkomst is dezelfde, alleen de bemonstering verschilt) */
@@ -783,7 +865,8 @@
       polys.push(pts);
       /* hoeveel er van de vorm af moest om te wijken (voor de controle) */
       var area = function (P) { var a2 = 0; for (var i2 = 0; i2 < P.length; i2++) { var p2 = P[i2], q2 = P[(i2 + 1) % P.length]; a2 += p2[0] * q2[1] - q2[0] * p2[1]; } return Math.abs(a2) / 2; };
-      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, cut: 1 - area(pts) / Math.max(1, area(po.pts)) });
+      meta.push({ id: c.id, s: mod(c.s, Ltot), e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, lag: c.lag || 0, cut: 1 - area(pts) / Math.max(1, area(po.pts)) });
+      c.lag = 0;
       placed.push(pts);
       setFlags(c, c.e);
       if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
