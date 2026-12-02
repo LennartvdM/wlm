@@ -108,6 +108,12 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   langs de grenzen en een kaart op de koorde tussen zijn buitenpunten, zo groot als die koorde. Hoe
   meer held, hoe meer zijn buitenpunten naar de hoeken van de kaart gaan; willen twee buren elk iets
   anders, dan wint wie het meest held is, en wie verdwijnt eist steeds minder op (`partition`).
+  Twee vormen die allebei buiten de band staan (de opkomende en de vertrekkende held) delen
+  ook in de band één naad, en hun kaartranden lopen allebei over dezelfde grens: één rechte
+  naad tussen de twee, geen open spie. De vertrekkende held geeft toe (zijn hals wordt iets
+  breder); pas als hij bijna weg is gaat de naad uiteen naar ieders eigen plek in de band.
+- De volgende opvolger schuift de hele stap lang lineair uit de band, gelijk op met de held die
+  opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - **Twee banden, één tempo in rust.** Alles wat de top voorbij is (de onderste band) loopt op een

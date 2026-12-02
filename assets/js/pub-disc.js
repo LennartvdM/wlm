@@ -68,11 +68,12 @@
   var GROW = .3;
   var RADIAL = GROW;       /* cellen die alleen passeren of wachten, groeien hooguit tot hier */
   /* e hangt alleen af van de plek op de band (d: stappen tot de top, negatief = nadert):
-     van ANT tot 1 stap vóór de top schuift een cel uit; één stap voor de top (de
+     van ANT (twee) tot 1 stap vóór de top schuift een cel uit, lineair, gelijk op met de
+     held die tegelijk opkomt en de held die vertrekt; één stap voor de top (de
      volgende, terwijl de held uit staat) is hij een hele uitgeschoven wig; in die laatste
      stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
      stappen erna is hij weer in de band */
-  var ANT = 1.8, MORPH = 1, DEP = 1;
+  var ANT = 2, MORPH = 1, DEP = 1;
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
 
@@ -385,7 +386,7 @@
   /* e als functie van de plek op de band (d in stappen; negatief = nadert de top) */
   var profile = function (d) {
     if (d <= -ANT) { return 0; }
-    if (d < -1) { return GROW * smooth((d + ANT) / (ANT - 1)); }
+    if (d < -1) { return GROW * (d + ANT) / (ANT - 1); }
     if (d < -MORPH) { return GROW; }
     return GROW + (1 - GROW) * (1 + Math.min(0, d) / MORPH);
   };
@@ -443,7 +444,7 @@
     if (!c || !c.visible || !(c.e > 0)) { return { out: false, give: 0 }; }
     if (c.exitX >= 0) { return { out: true, hero: true, E: c.exitX, reach: c.exitX, give: 1 - c.exitX }; }
     if (c.e > GROW) { var E = (c.e - GROW) / (1 - GROW); return { out: true, hero: true, E: E, reach: 1, give: 1 - E }; }
-    return { out: true, hero: false, g: smooth(c.e / GROW), give: 1 };
+    return { out: true, hero: false, g: c.e / GROW, give: 1 };
   };
   /* een polylijn een halve naad opzij (side +1: naar de cel erboven) */
   var offsetLine = function (B, side) {
@@ -559,15 +560,30 @@
       /* binnen de band houdt ieder zijn eigen naad, daarna recht naar het gedeelde
          buitenpunt; lopen de twee banden gelijk, dan is dat één lijn, loopt de onderste
          voor, dan loopt de geopende plek in de band taps toe naar dat punt */
-      var BU = [polar(c0.seamU, rIn), polar(c0.seamU, rOut), c0.Q, far];
-      var BD = [polar(c0.seamD, rIn), polar(c0.seamD, rOut), c0.Q, far];
+      var sU = c0.seamU, sD = c0.seamD;
+      if (SD.out && SU.out) {
+        /* twee vormen buiten de band delen één naad, ook in de band: wie op weg terug is
+           naar zijn plek in de onderste band geeft toe (zijn hals wordt iets breder), zo
+           komt er tussen twee helden nooit een open spie */
+        var wD = c0.D.drift || 0, wU = c0.U.drift || 0;
+        var one = wD + wU > 1e-9 ? (c0.seamU * wD + c0.seamD * wU) / (wD + wU) : c0.seamU;
+        /* pas als een van de twee bijna weg is, gaat de naad weer uiteen (naar ieders
+           eigen plek): zo is de overgang naar 'terug in de band' zonder sprong */
+        var prD = SD.hero ? SD.reach : SD.g, prU = SU.hero ? SU.reach : SU.g;
+        var split = Math.pow(1 - clamp(Math.min(prD, prU), 0, 1), 3);
+        sU = one + (c0.seamU - one) * split;
+        sD = one + (c0.seamD - one) * split;
+      }
+      var BU = [polar(sU, rIn), polar(sU, rOut), c0.Q, far];
+      var BD = [polar(sD, rIn), polar(sD, rOut), c0.Q, far];
       return (bounds[k] = { lo: offsetLine(BU, 1), hi: offsetLine(BD, -1) });
     };
     /* vanaf punt A (op zijde L, na index i) verder langs L tot de afstand langs de as d is */
-    var advance = function (L, i, A, ax, d) {
+    var advance = function (L, i, A, ax, d, shared) {
       /* hooguit anderhalf keer de diepte langs de grens: loopt de grens erg schuin (een
-         cel die bijna terug is), dan gaat de kaartrand daarna recht langs de as */
-      var prev = A, acc = 0, len = 0, cap = 1.5 * d;
+         cel die bijna terug is), dan gaat de kaartrand daarna recht langs de as. Ligt aan
+         de overkant ook een kaart, dan blijft hij op de grens (één naad tussen de twee) */
+      var prev = A, acc = 0, len = 0, cap = (shared ? 6 : 1.5) * d, via = [];
       for (var j = i + 1; j < L.length; j++) {
         var q = L[j], sx = q[0] - prev[0], sy = q[1] - prev[1], sl = Math.hypot(sx, sy) || 1e-9;
         var dp = (sx * ax[0] + sy * ax[1]) / sl;            /* as-winst per px langs de grens */
@@ -576,8 +592,9 @@
         prev = [prev[0] + sx / sl * go, prev[1] + sy / sl * go];
         acc += dp * go; len += go;
         if (go === need || go === room) { break; }
+        if (j < L.length - 1) { via.push(q); }
       }
-      return [prev[0] + ax[0] * Math.max(0, d - acc), prev[1] + ax[1] * Math.max(0, d - acc)];
+      return { p: [prev[0] + ax[0] * Math.max(0, d - acc), prev[1] + ax[1] * Math.max(0, d - acc)], via: via };
     };
     /* Buiten de band lopen alle vormen op de klok van de bovenste band: zo delen buren
        altijd precies dezelfde naad. Pas als een vorm bijna terug is in de onderste band
@@ -587,6 +604,7 @@
       var S = stOf(c), sTop = -c.dTop * pitch, w = 0;
       if (S.out) { w = S.hero ? (c.exitX >= 0 ? Math.pow(1 - c.exitX, 3) : 0) : 1 - S.g; }
       c.sp = S.out ? sTop + (c.s - sTop) * w : c.s;
+      c.drift = S.out ? w : 1;
     });
     outs.forEach(function (c) {
       var S = stOf(c);
@@ -610,10 +628,9 @@
         if (ax2[0] * ((A0[0] + A1[0]) / 2 - cx) + ax2[1] * ((A0[1] + A1[1]) / 2 - cy) < 0) { ax2 = [-ax2[0], -ax2[1]]; }
         var Dp = card.w * E;
         /* de kaart: zijn zijkanten lopen verder langs de grenzen */
-        var F0 = advance(lo, 1, A0, ax2, Dp), F1 = advance(hi, 1, A1, ax2, Dp);
-        var side0 = [], side1 = [], j;
-        for (j = 2; j < lo.length - 1; j++) { if ((lo[j][0] - A0[0]) * ax2[0] + (lo[j][1] - A0[1]) * ax2[1] < Dp) { side0.push(lo[j]); } }
-        for (j = 2; j < hi.length - 1; j++) { if ((hi[j][0] - A1[0]) * ax2[0] + (hi[j][1] - A1[1]) * ax2[1] < Dp) { side1.push(hi[j]); } }
+        var SB = stOf(cells[mod(c.id - 1, N)]), SA = stOf(cells[mod(c.id + 1, N)]);
+        var G0 = advance(lo, 1, A0, ax2, Dp, SB.hero), G1 = advance(hi, 1, A1, ax2, Dp, SA.hero);
+        var F0 = G0.p, F1 = G1.p, side0 = G0.via, side1 = G1.via;
         var farEdge = outerEdge(F0, F1, 10, E, S.reach, K);
         pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : outerEdge(A0, A1, 10, 0, S.reach, K), sh2.slice().reverse(), arcPts(sh2[0], sl2[0], 6, E));
         cardBox = bbox([A0, A1, F0, F1]);
@@ -671,7 +688,7 @@
         exitX = clamp(1 - Math.max(cell.dTop * EXIT_PACE, d - 1) / DEP, 0, 1);
         e = exitX;
       } else {
-        e = GROW * smooth(clamp(1 - cell.dTop / DEP, 0, 1));   /* op de klok van de bovenste band */
+        e = GROW * clamp(1 - cell.dTop / DEP, 0, 1);   /* op de klok van de bovenste band */
       }
       cell.e = e;
       cell.exitX = exitX;
