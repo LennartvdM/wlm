@@ -82,10 +82,13 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   uit lopen. In het ronde eind staat de naaf met het jaar. De cellen vullen de baan: rechthoeken op de
   rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
-- **De held** is de cel op de top van de bocht. Hij krimpt iets, schuift recht naar links tot hij
-  helemaal buiten de band ligt, en vervormt dan pas tot een kaart met een trechtervormige hals naar de
-  band. Er blijft een gestippelde lege plek achter. Jaar, soort, titel en auteurs staan eronder.
-- **Een stap gaat strikt na elkaar**: de held trekt in, de band loopt door, de volgende cel komt uit.
+- **De held** is de cel op de top van de bocht: een kaart met een trechtervormige hals naar de band,
+  de hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
+- **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
+  alleen uit zijn plek op de band: een cel komt al ruim vóór de top naar buiten en groeit (vermenigvuldigd
+  vanuit het middelpunt van de bocht, dus binnen zijn eigen wig), zodat de volgende publicatie al half
+  uit is terwijl de held er staat. Na de top zakt hij terug. Groei wordt elk frame begrensd zodat niets
+  de held of de tekst raakt.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
