@@ -84,7 +84,11 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
 - **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
   ervoor; de kaart staat diep in de bocht van de band (één naad plus een kleine marge ervan af),
-  zodat de band zo dicht mogelijk op de kaart zit. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
+  zodat de band zo dicht mogelijk op de kaart zit. De grens met de buren loopt radiaal tot de
+  zijkant van de kaart (gericht op een punt een lip-lengte achter de hoek) en dan langs die zijkant
+  naar de hoek: de opvolger sluit met één rechte naad op de kaart aan, er wijst geen punt de lege
+  bocht in. Tijdens de stap loopt de lijn nog recht (dat stuk langs de kaart groeit pas mee als de
+  held helemaal kaart is), en tussen twee kaarten blijft het één rechte naad. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
   alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
   assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:

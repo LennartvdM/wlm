@@ -74,6 +74,7 @@
      stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
      stappen erna is hij weer in de band */
   var ANT = 2, MORPH = 1, DEP = 1;
+  var LIP = .3;                                 /* waar de radiale grenzen van de held op richten: zo ver achter de hoek (× breedte kaart) */
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
 
@@ -418,7 +419,13 @@
       var b = Math.max(rOut, Math.abs(dy) + gap);
       return { a: dx / Math.sqrt(1 - (dy / b) * (dy / b)), b: b };
     };
-    return { X2: X2, tt: tt, tb: tb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
+    /* de radiale grenzen van de held richten op een punt een lip-lengte achter de hoek van de
+       kaart: zo komen ze een eind onder de hoek op de rand van de kaart uit en lopen ze dan
+       langs die rand naar de hoek (geen punt die in de lege bocht naar de hoek wijst) */
+    var Xv = X2 - card.w * LIP;
+    var vt = mod(Math.atan2(card.t - cy, Xv - cx), 2 * Math.PI);
+    var vb = mod(Math.atan2(card.t + card.h - cy, Xv - cx), 2 * Math.PI);
+    return { X2: X2, tt: tt, tb: tb, vt: vt, vb: vb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
   };
   var gammaR = function (psi, K) {
     if (psi > K.tb && psi < K.tt) { return (K.X2 - cx) / Math.cos(psi); }
@@ -483,15 +490,22 @@
      buitenpunt) van straal a tot het punt op een fractie f van K naar Q:
      zo krimpt een zijde gelijkmatig, ook als hij schuin loopt */
   var sideTo = function (L, a, f) {
-    var end = [L[1][0] + (L[2][0] - L[1][0]) * f, L[1][1] + (L[2][1] - L[1][1]) * f];
-    var re = radius(end), out = [];
+    /* het pad K → Q' → Q (Q' = waar de radiale lijn de rand van de kaart raakt) */
+    var l1 = Math.hypot(L[2][0] - L[1][0], L[2][1] - L[1][1]), l2 = Math.hypot(L[3][0] - L[2][0], L[3][1] - L[2][1]);
+    var want = (l1 + l2) * f, seg = want > l1 && l2 > 1e-9 ? 1 : 0;
+    var p0 = L[1 + seg], p1 = L[2 + seg], ls = seg ? l2 : l1;
+    var t = ls > 1e-9 ? clamp((want - (seg ? l1 : 0)) / ls, 0, 1) : 1;
+    var end = [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+    var walk = seg ? [L[1], L[2], end] : [L[1], end], out = [], k;
     if (a <= radius(L[1]) + 1e-6) {
       out.push(radius(L[0]) >= a ? L[0] : crossR(L[0], L[1], a));
-      out.push(L[1]);
+      out = out.concat(walk);
     } else {
-      out.push(re > a ? crossR(L[1], end, a) : end);
+      for (k = 0; k < walk.length - 1 && radius(walk[k + 1]) <= a; k++) { }
+      if (k >= walk.length - 1) { out.push(end, end); }
+      else { out.push(crossR(walk[k], walk[k + 1], a)); out = out.concat(walk.slice(k + 1)); }
     }
-    out.push(end);
+    out.idx = 1 + seg;            /* het eindpunt ligt op het stuk L[idx] → L[idx + 1] */
     return out;
   };
   /* boog van p naar q om het middelpunt (zonder eindpunten), met flat 1 recht */
@@ -508,9 +522,9 @@
   var partition = function (outs) {
     var K = cornerAngles(), pa = pitch / rc;
     var rIn = rc - T / 2, rOut = rc + T / 2;
-    var desire = function (c, S, up) {
+    var desire = function (c, S, up, v) {
       var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
-      if (S.hero) { th += ((up ? K.tt : K.tb) - th) * S.E; }
+      if (S.hero) { th += ((up ? (v ? K.vt : K.tt) : (v ? K.vb : K.tb)) - th) * S.E; }
       return th;
     };
     var raw = {}, bounds = {};
@@ -521,7 +535,7 @@
       if (raw[k]) { return raw[k]; }
       var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
       var seamD = Math.PI + D.sp / rc + pa / 2, seamU = Math.PI + U.sp / rc - pa / 2;
-      var psi;
+      var psi, psiR;
       if (SD.out && SU.out) {
         /* hoe sterk ieder zijn plek opeist: een held naar hoe ver hij held is, een wig
            nauwelijks; en wie verdwijnt (terug de band in) eist steeds minder op, tot niets:
@@ -531,12 +545,14 @@
         var wD = eD + lowE * prD, wU = eU + lowE * prU, wt = wD + wU;
         var fD = wt > 1e-9 ? wD / wt : .5;
         psi = desire(D, SD, true) * fD + desire(U, SU, false) * (1 - fD);
+        psiR = desire(D, SD, true, 1) * fD + desire(U, SU, false, 1) * (1 - fD);
       } else if (SD.out) {
-        psi = desire(D, SD, true);
+        psi = desire(D, SD, true); psiR = desire(D, SD, true, 1);
       } else {
-        psi = desire(U, SU, false);
+        psi = desire(U, SU, false); psiR = desire(U, SU, false, 1);
       }
-      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, psi: psi, Q: polar(psi, gammaR(psi, K)) });
+      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, psi: psi, psiR: psiR,
+        Q: polar(psi, gammaR(psi, K)), Qv: polar(psiR, gammaR(psiR, K)) });
     };
     /* de as van een (half) held: loodrecht op de koorde tussen zijn buitenpunten, naar buiten */
     var axisOf = function (c) {
@@ -587,10 +603,19 @@
          als hij nog in de band ligt: dan wordt hij langs die lijn bijgesneden); de buurman
          aan de andere kant volgt hem naar rato van hoe ver hij uit is. Zo lopen de twee
          lijnen nooit door elkaar, hooguit iets uit elkaar */
-      var psi = c0.psi;
+      /* naast een held in rust loopt de lijn radiaal naar de rand van de kaart en dan langs die
+         rand naar de hoek (w = 1). Twee kaarten naast elkaar delen één rechte naad: dan geen
+         stuk langs de rand (w → 0, de lijn loopt recht van de band naar het buitenpunt) */
+      var hD = SD.hero ? SD.E : 0, hU = SU.hero ? SU.E : 0;
+      /* alleen een held die (bijna) helemaal kaart is: halverwege zou de rand een hoek in de
+         vorm geven, dan loopt de lijn nog recht */
+      var w = Math.pow(Math.max(hD, hU), 6) * (1 - clamp(3 * Math.min(hD, hU), 0, 1));
+      var psi = c0.psiR + (c0.psi - c0.psiR) * (1 - w);
       var kU = psi < sU ? sU + (psi - sU) * pU : psi, kD = psi > sD ? sD + (psi - sD) * pD : psi;
-      var BU = [polar(sU, rIn), polar(kU, rOut), c0.Q, far];
-      var BD = [polar(sD, rIn), polar(kD, rOut), c0.Q, far];
+      var KU = polar(kU, rOut), KD = polar(kD, rOut);
+      var bend = function (Kp) { return [c0.Qv[0] * w + (Kp[0] + c0.Q[0]) / 2 * (1 - w), c0.Qv[1] * w + (Kp[1] + c0.Q[1]) / 2 * (1 - w)]; };
+      var BU = [polar(sU, rIn), KU, bend(KU), c0.Q, far];
+      var BD = [polar(sD, rIn), KD, bend(KD), c0.Q, far];
       return (bounds[k] = { lo: offsetLine(BU, 1), hi: offsetLine(BD, -1) });
     };
     var boundaryOf = function (k) {
@@ -639,6 +664,7 @@
         /* de hals schuift naar rato van E van de binnenrand van de band naar het buitenpunt
            (de hoek van de kaart): een held is precies de kaart, zonder lip ervoor */
         var sl2 = sideTo(lo, rIn + (radius(lo[2]) - rIn) * E, S.reach), sh2 = sideTo(hi, rIn + (radius(hi[2]) - rIn) * E, S.reach);
+        var i0 = sl2.idx, i1 = sh2.idx;
         if (sl2.length < 2 || sh2.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
         var A0 = sl2[sl2.length - 1], A1 = sh2[sh2.length - 1];
         var chx = A1[0] - A0[0], chy = A1[1] - A0[1], chl = Math.hypot(chx, chy) || 1;
@@ -647,7 +673,7 @@
         var Dp = card.w * E;
         /* de kaart: zijn zijkanten lopen verder langs de grenzen */
         var SB = stOf(cells[mod(c.id - 1, N)]), SA = stOf(cells[mod(c.id + 1, N)]);
-        var G0 = advance(lo, 1, A0, ax2, Dp, SB.hero), G1 = advance(hi, 1, A1, ax2, Dp, SA.hero);
+        var G0 = advance(lo, i0, A0, ax2, Dp, SB.hero), G1 = advance(hi, i1, A1, ax2, Dp, SA.hero);
         var F0 = G0.p, F1 = G1.p, side0 = G0.via, side1 = G1.via;
         var farEdge = outerEdge(F0, F1, 10, E, S.reach, K);
         var neck = arcPts(sh2[0], sl2[0], 6, E);   /* de hals: recht naar rato van E */
