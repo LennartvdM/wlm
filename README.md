@@ -82,8 +82,9 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   uit lopen. In het ronde eind staat de naaf met het jaar. De cellen vullen de baan: rechthoeken op de
   rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
-- **De held** is de cel op de top van de bocht: een kaart met een trechtervormige hals naar de band,
-  de hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
+- **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
+  ervoor; de kaart staat diep in de bocht van de band (één naad plus een kleine marge ervan af),
+  zodat de band zo dicht mogelijk op de kaart zit. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
   alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
   assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:
@@ -106,7 +107,8 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   naad naar die lijn. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs
   die lijn bijgesneden (net als de opvolger boven de held): zo komt hij er zonder sprong uit. Elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af,
   dus buren sluiten altijd met dezelfde naad op elkaar aan: geen happen, geen maskers, geen wiggen
-  van lege ruimte. Een uitgeschoven cel is een wig tot het ovaal; een held is een hals, een trechter
+  van lege ruimte. Een uitgeschoven cel is een wig tot het ovaal; een held is een hals (die naar rato van
+  hoe ver hij held is van de band naar de hoeken van de kaart schuift), een trechter
   langs de grenzen en een kaart op de koorde tussen zijn buitenpunten, zo groot als die koorde. Hoe
   meer held, hoe meer zijn buitenpunten naar de hoeken van de kaart gaan; willen twee buren elk iets
   anders, dan wint wie het meest held is, en wie verdwijnt eist steeds minder op (`partition`).

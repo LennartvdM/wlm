@@ -10,7 +10,7 @@
  *   uit de baan wordt berekend (clip-path); de omslag erin staat altijd rechtop.
  * - De cel op de top van de bocht is de held. Hij wordt uit de band getrokken: eerst
  *   los van zijn plek (er blijft een lege plek achter), dan vervormt hij tot een kaart
- *   met een trechtervormige hals naar de band, de hele omslag op de kaart. Daaronder
+ *   (in rust precies de kaart, geen lip ervoor), de hele omslag op de kaart. Daaronder
  *   staan jaar, soort, titel en auteurs.
  *
  * Beweging (een lopende band met vaste snelheid, geen veer)
@@ -399,7 +399,8 @@
      begint (Γ). Elke vorm ligt tussen zijn twee grenzen, met een halve naad ervan af: buren
      raken elkaar dus nooit en sluiten altijd met dezelfde naad op elkaar aan.
      - een wig (uitgeschoven cel): van de binnenrand van de band tot de buitenrand Γ;
-     - een held (of half held): een hals op straal a, de grenzen als trechter, en op de
+     - een held (of half held): een hals die met E van de binnenrand naar het buitenpunt
+       schuift (in rust: de rand van de kaart), de grenzen als trechter, en op de
        koorde tussen de twee buitenpunten een kaart (zo groot als die koorde).
      Waar een cel buitenpunten wil hebben: een wig op zijn eigen naden, een held naar de
      hoeken van de kaart (naar rato van hoe ver hij held is). Willen twee buren elk iets
@@ -506,7 +507,7 @@
   };
   var partition = function (outs) {
     var K = cornerAngles(), pa = pitch / rc;
-    var rIn = rc - T / 2, rOut = rc + T / 2, a1 = rOut + gap + pullX;
+    var rIn = rc - T / 2, rOut = rc + T / 2;
     var desire = function (c, S, up) {
       var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
       if (S.hero) { th += ((up ? K.tt : K.tb) - th) * S.E; }
@@ -635,9 +636,9 @@
         pts = sl.concat(outerEdge(sl[sl.length - 1], sh[sh.length - 1], 10, 0, S.g, K), sh.slice().reverse(), arcPts(sh[0], sl[0], 6, 0));
       } else {
         E = S.E;
-        var a = rIn + (a1 - rIn) * E;
-        /* tot het buitenpunt (bij het teruggaan nog niet helemaal uit: naar rato) */
-        var sl2 = sideTo(lo, a, S.reach), sh2 = sideTo(hi, a, S.reach);
+        /* de hals schuift naar rato van E van de binnenrand van de band naar het buitenpunt
+           (de hoek van de kaart): een held is precies de kaart, zonder lip ervoor */
+        var sl2 = sideTo(lo, rIn + (radius(lo[2]) - rIn) * E, S.reach), sh2 = sideTo(hi, rIn + (radius(hi[2]) - rIn) * E, S.reach);
         if (sl2.length < 2 || sh2.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
         var A0 = sl2[sl2.length - 1], A1 = sh2[sh2.length - 1];
         var chx = A1[0] - A0[0], chy = A1[1] - A0[1], chl = Math.hypot(chx, chy) || 1;
@@ -860,7 +861,7 @@
       T = outerR * .4;
       rc = outerR - T / 2;
       pitch = T * 1.02;
-      funnel = card.w * .3;
+      funnel = 0;                     /* geen lip: de kaart staat direct voor de band */
       pullX = Math.max(14, T * .24);
       neckX = card.l + card.w + funnel;
       cx = neckX + pullX + gap + outerR;
