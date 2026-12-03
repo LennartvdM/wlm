@@ -100,9 +100,11 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
   straal, niet erop.
-- **Alles buiten de band is één verdeling.** Tussen elke twee buren ligt één grens: binnen de band
-  hun eigen naad, daarbuiten een rechte lijn naar een gedeeld buitenpunt (op het ovaal, of
-  waar de kaart van de held begint). Elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af,
+- **Alles buiten de band is één verdeling.** Tussen elke twee buren ligt één grens: buiten de band
+  een radiale lijn (recht op het midden van de jaarcirkel af) naar een gedeeld buitenpunt (op het
+  ovaal, of waar de kaart van de held begint); dwars door de band loopt hij schuin van de eigen
+  naad naar die lijn. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs
+  die lijn bijgesneden (net als de opvolger boven de held): zo komt hij er zonder sprong uit. Elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af,
   dus buren sluiten altijd met dezelfde naad op elkaar aan: geen happen, geen maskers, geen wiggen
   van lege ruimte. Een uitgeschoven cel is een wig tot het ovaal; een held is een hals, een trechter
   langs de grenzen en een kaart op de koorde tussen zijn buitenpunten, zo groot als die koorde. Hoe

@@ -450,9 +450,13 @@
   var offsetLine = function (B, side) {
     var o = side * gap / 2, segs = [], i;
     for (i = 0; i < B.length - 1; i++) {
-      var dx = B[i + 1][0] - B[i][0], dy = B[i + 1][1] - B[i][1], l = Math.hypot(dx, dy) || 1;
+      var dx = B[i + 1][0] - B[i][0], dy = B[i + 1][1] - B[i][1], l = Math.hypot(dx, dy);
+      if (l < 1e-6) { segs.push(null); continue; }
       segs.push({ p: B[i], d: [dx / l, dy / l], n: [-dy / l, dx / l] });
     }
+    /* een segment zonder lengte neemt de richting van een buur over */
+    for (i = 0; i < segs.length; i++) { if (!segs[i]) { var nb = segs[i - 1] || segs[i + 1] || { d: [1, 0], n: [0, 1] }; segs[i] = { p: B[i], d: nb.d, n: nb.n }; } }
+    for (i = segs.length - 1; i >= 0; i--) { if (segs[i].p !== B[i]) { segs[i] = { p: B[i], d: segs[i].d, n: segs[i].n }; } }
     var out = [[B[0][0] + segs[0].n[0] * o, B[0][1] + segs[0].n[1] * o]];
     for (i = 1; i < segs.length; i++) {
       var A = segs[i - 1], C2 = segs[i];
@@ -474,12 +478,13 @@
     t = clamp(t, 0, 1);
     return [p[0] + dx * t, p[1] + dy * t];
   };
-  /* een zijde (P, K, Q, ...) van straal a tot het punt op een fractie f van K naar Q:
+  /* een zijde (P, K, Q, ...: naad op de binnenrand, punt op de buitenrand van de band,
+     buitenpunt) van straal a tot het punt op een fractie f van K naar Q:
      zo krimpt een zijde gelijkmatig, ook als hij schuin loopt */
   var sideTo = function (L, a, f) {
     var end = [L[1][0] + (L[2][0] - L[1][0]) * f, L[1][1] + (L[2][1] - L[1][1]) * f];
     var re = radius(end), out = [];
-    if (a <= radius(L[1])) {
+    if (a <= radius(L[1]) + 1e-6) {
       out.push(radius(L[0]) >= a ? L[0] : crossR(L[0], L[1], a));
       out.push(L[1]);
     } else {
@@ -530,7 +535,7 @@
       } else {
         psi = desire(U, SU, false);
       }
-      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, Q: polar(psi, gammaR(psi, K)) });
+      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, psi: psi, Q: polar(psi, gammaR(psi, K)) });
     };
     /* de as van een (half) held: loodrecht op de koorde tussen zijn buitenpunten, naar buiten */
     var axisOf = function (c) {
@@ -574,9 +579,21 @@
         sU = one + (c0.seamU - one) * split;
         sD = one + (c0.seamD - one) * split;
       }
-      var BU = [polar(sU, rIn), polar(sU, rOut), c0.Q, far];
-      var BD = [polar(sD, rIn), polar(sD, rOut), c0.Q, far];
+      /* buiten de band loopt de grens recht naar het midden van de naaf (radiaal, door het
+         buitenpunt Q); dwars door de band loopt hij schuin van de naad naar die lijn */
+      var pU = SU.out ? (SU.hero ? SU.reach : SU.g) : 0, pD = SD.out ? (SD.hero ? SD.reach : SD.g) : 0;
+      /* op de rand: schuift de lijn een cel zijn plek in, dan volgt die cel hem altijd (ook
+         als hij nog in de band ligt: dan wordt hij langs die lijn bijgesneden); de buurman
+         aan de andere kant volgt hem naar rato van hoe ver hij uit is. Zo lopen de twee
+         lijnen nooit door elkaar, hooguit iets uit elkaar */
+      var psi = c0.psi;
+      var kU = psi < sU ? sU + (psi - sU) * pU : psi, kD = psi > sD ? sD + (psi - sD) * pD : psi;
+      var BU = [polar(sU, rIn), polar(kU, rOut), c0.Q, far];
+      var BD = [polar(sD, rIn), polar(kD, rOut), c0.Q, far];
       return (bounds[k] = { lo: offsetLine(BU, 1), hi: offsetLine(BD, -1) });
+    };
+    var boundaryOf = function (k) {
+      return boundary(k);
     };
     /* vanaf punt A (op zijde L, na index i) verder langs L tot de afstand langs de as d is */
     var advance = function (L, i, A, ax, d, shared) {
@@ -632,11 +649,25 @@
         var G0 = advance(lo, 1, A0, ax2, Dp, SB.hero), G1 = advance(hi, 1, A1, ax2, Dp, SA.hero);
         var F0 = G0.p, F1 = G1.p, side0 = G0.via, side1 = G1.via;
         var farEdge = outerEdge(F0, F1, 10, E, S.reach, K);
-        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : outerEdge(A0, A1, 10, 0, S.reach, K), sh2.slice().reverse(), arcPts(sh2[0], sl2[0], 6, E));
+        var neck = arcPts(sh2[0], sl2[0], 6, E);   /* de hals: recht naar rato van E */
+        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : outerEdge(A0, A1, 10, 0, S.reach, K), sh2.slice().reverse(), neck);
         cardBox = bbox([A0, A1, F0, F1]);
       }
       c.po = { pts: pts, cardBox: cardBox, E: E };
     });
+    return boundaryOf;
+  };
+  /* een cel in de band naast een uitgetrokken cel: bijsnijden langs hun grens (een
+     halfvlak door de eerste twee punten), keep +1: de kant van de cel erboven houden */
+  var trimBy = function (pts, L, keep) {
+    var P = L[0], dx = L[1][0] - P[0], dy = L[1][1] - P[1], out = [], i;
+    var side = function (q) { return keep * ((q[0] - P[0]) * -dy + (q[1] - P[1]) * dx); };
+    for (i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length], sa = side(a), sb = side(b);
+      if (sa >= 0) { out.push(a); }
+      if ((sa >= 0) !== (sb >= 0)) { var t = sa / (sa - sb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return out;
   };
 
   /* Eén pas per frame. Hoe ver een cel uit staat volgt uit zijn plek op de band; alleen
@@ -670,7 +701,7 @@
     meta = [];
     var placed = [];            /* vormen die al vast liggen en niet geraakt mogen worden */
     /* de tekst en de knoppen onder de held: daar blijft alles van af */
-    var outs = [];
+    var outs = [], ins = [];
     for (k = 0; k < N; k++) {
       cell = cells[k];
       var d = cell.dd;
@@ -705,13 +736,7 @@
       var visible = !cell.shapeNow.hidden && minX < W + 2;
       if (visible !== cell.visible) { cell.visible = visible; cell.el.style.visibility = visible ? '' : 'hidden'; }
       if (!visible) { continue; }
-      if (e > 0) { outs.push(cell); } else {
-        var pts0 = cell.shapeNow.outer.concat(cell.shapeNow.inner);
-        place(cell, pts0, null);
-        polys.push(pts0);
-        meta.push({ id: k, s: mod(cell.s, Ltot), e: 0 });
-        setFlags(cell, 0);
-      }
+      if (e > 0) { outs.push(cell); } else { ins.push(cell); }
     }
     /* De tekst onder de held is weg tijdens een stap; dan blijven alleen de twee knoppen
        vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
@@ -729,7 +754,18 @@
        de lijn in één beweging mee: aan het begin wijkt de nieuwe, halverwege allebei even
        veel, aan het eind de oude. Alleen de tekst en de knoppen wijken nooit. */
     var capRes = placed[0];
-    partition(outs);
+    var bnd = partition(outs);
+    outs.forEach(function (c) { c.isOut = true; });
+    ins.forEach(function (c) {
+      var pts0 = c.shapeNow.outer.concat(c.shapeNow.inner);
+      if (cells[mod(c.id + 1, N)].isOut) { pts0 = trimBy(pts0, bnd(c.id).hi, -1); }
+      if (cells[mod(c.id - 1, N)].isOut) { pts0 = trimBy(pts0, bnd(c.id - 1).lo, 1); }
+      place(c, pts0, null);
+      polys.push(pts0);
+      meta.push({ id: c.id, s: mod(c.s, Ltot), e: 0 });
+      setFlags(c, 0);
+    });
+    outs.forEach(function (c) { c.isOut = false; });
     outs.forEach(function (c) {
       c.pts = c.po.pts;
       if (c.pts.length >= 3 && !clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
