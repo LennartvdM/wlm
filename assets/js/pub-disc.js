@@ -74,7 +74,6 @@
      stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
      stappen erna is hij weer in de band */
   var ANT = 2, MORPH = 1, DEP = 1;
-  var LIP = .3;                                 /* waar de radiale grenzen van de held op richten: zo ver achter de hoek (× breedte kaart) */
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
   var HUB_VIS = .7;        /* zoveel van de straal van de naaf valt nog binnen het scherm */
@@ -146,7 +145,6 @@
   var pitch = 0, gap = 0, N = 0;
   var seamS = 0;                                /* hier (op de terugweg) wisselt een cel van publicatie */
   var card = { l: 0, t: 0, w: 0, h: 0 };        /* de kaart van de held */
-  var funnelLen = 0;                            /* lengte van de trechter */
   var capBox = { l: 0, t: 0, w: 0, h: 0 };
   var navBox = { l: 0, t: 0, w: 0, h: 0 };      /* de twee knoppen, binnen dat vak */      /* het vak van de tekst en knoppen onder de held */
   var neckX = 0, neckH = 0, pullX = 0;          /* hals van de trechter, en hoe ver de cel los komt */
@@ -420,13 +418,7 @@
       var b = Math.max(rOut, Math.abs(dy) + gap);
       return { a: dx / Math.sqrt(1 - (dy / b) * (dy / b)), b: b };
     };
-    /* de radiale grenzen van de held richten op een punt een lip-lengte achter de hoek van de
-       kaart: zo komen ze een eind onder de hoek op de rand van de kaart uit en lopen ze dan
-       langs die rand naar de hoek (geen punt die in de lege bocht naar de hoek wijst) */
-    var Xv = X2 - card.w * LIP;
-    var vt = mod(Math.atan2(card.t - cy, Xv - cx), 2 * Math.PI);
-    var vb = mod(Math.atan2(card.t + card.h - cy, Xv - cx), 2 * Math.PI);
-    return { X2: X2, tt: tt, tb: tb, vt: vt, vb: vb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
+    return { X2: X2, tt: tt, tb: tb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
   };
   var gammaR = function (psi, K) {
     if (psi > K.tb && psi < K.tt) { return (K.X2 - cx) / Math.cos(psi); }
@@ -525,7 +517,9 @@
     var rIn = rc - T / 2, rOut = rc + T / 2;
     var desire = function (c, S, up, v) {
       var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
-      if (S.hero) { th += ((up ? (v ? K.vt : K.tt) : (v ? K.vb : K.tb)) - th) * S.E; }
+      /* v: het radiale stuk van de grens. Dat blijft op de naad: de held trekt alleen het
+         buitenpunt naar de hoek van de kaart, de ruimte ernaast houdt de buurman */
+      if (S.hero && !v) { th += ((up ? K.tt : K.tb) - th) * S.E; }
       return th;
     };
     var raw = {}, bounds = {};
@@ -878,7 +872,7 @@
        rechterrand van het scherm snijdt net door de naaf (HUB_VIS van zijn straal blijft
        zichtbaar), de rechte stukken van de band liggen erachter. Links daarvan de bocht,
        en diep in de bocht de kaart (met tekst eronder). */
-    var outerR = 0, funnel = 0, capH = 0;
+    var outerR = 0, capH = 0;
     for (var f = 1; f >= .3; f -= .02) {
       /* zo groot als de hoogte toelaat: de band vult het vak van boven tot onder, de kaart
          hoort daarbij (en moet met zijn tekst eronder nog passen) */
@@ -890,7 +884,6 @@
       T = outerR * .4;
       rc = outerR - T / 2;
       pitch = T * 1.02;
-      funnel = card.w * LIP;
       pullX = Math.max(14, T * .24);
       cx = W - (rc - T / 2) * HUB_FILL * HUB_VIS;
       card.l = cx - outerR - gap - pullX - card.w;
@@ -904,7 +897,6 @@
     cy = card.t + card.h / 2;
     stage.style.left = card.l + 'px';
     stage.style.top = (card.t + card.h + capGap) + 'px';
-    funnelLen = funnel;
     capBox = { l: card.l, t: card.t + card.h + capGap, w: card.w, h: capH };
 
     /* de baan: de rechte stukken lopen tot ruim voorbij de schermrand */
