@@ -132,6 +132,11 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   bocht is (vlak voor de tekst verschijnt). In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
+- **Hover.** Het hele rad onder de muis: de band komt een tikje los van het papier (schaduw) en de
+  naaf krijgt een gele ring; de hint naast de tekst wordt groen. Een cel onder de muis: gele rand
+  langs zijn vorm, iets lichter en iets omhoog, en de naaf toont zijn jaar. De held: diepere schaduw,
+  en zijn titel eronder licht op. Alleen de vorm zelf vangt de muis (de vakken eromheen niet), en
+  tijdens een stap rust de hover van de cellen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen

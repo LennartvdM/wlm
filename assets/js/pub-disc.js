@@ -333,7 +333,7 @@
     var type = c.getAttribute('data-type') || '';
     var authors = c.getAttribute('data-authors') || '';
     var titleEl = c.querySelector('.card-title');
-    hubYear.textContent = year;
+    hubYear.textContent = preview ? yearOf(preview.idx) : year;
     heroKicker.textContent = [year, type].filter(Boolean).join(' · ');
     heroTitle.textContent = titleEl ? titleEl.textContent : '';
     heroTitle.href = c.href;
@@ -971,6 +971,7 @@
       origin = -1;
       root.classList.remove('is-spinning');
       render();
+      rehover();
     }
   };
 
@@ -980,6 +981,7 @@
       bottomPos = step;
       origin = -1;
       render();
+      rehover();
       return;
     }
     if (beltPos === step) { render(); return; }
@@ -995,6 +997,7 @@
     if (!raf) {
       root.classList.add('is-spinning');
       raf = requestAnimationFrame(tick);
+      hubPreview(null);
     }
   };
 
@@ -1077,6 +1080,35 @@
     });
     win.addEventListener('pointerleave', function () { root.classList.remove('is-armed'); });
   }
+
+  /* muis boven een cel: de naaf toont het jaar van die cel (niet tijdens een stap, en niet
+     voor de held zelf: dat jaar staat er al) */
+  var preview = null, lastX = -1, lastY = -1;
+  var yearOf = function (idx) { return idx >= 0 && cards[idx] ? cards[idx].getAttribute('data-year') || '' : ''; };
+  var hubPreview = function (cell) {
+    if (cell && (cell.idx < 0 || cell === heroCell() || raf)) { cell = null; }
+    if (cell === preview) { return; }
+    preview = cell;
+    hub.classList.toggle('is-preview', !!cell);
+    hubYear.textContent = yearOf(cell ? cell.idx : shownIdx);
+  };
+  var cellAt = function (x, y) {
+    var t = document.elementFromPoint(x, y);
+    t = t && t.closest && t.closest('.pub-disc__tile');
+    return t && t.__cell && win.contains(t) ? t.__cell : null;
+  };
+  if (finePointer) {
+    win.addEventListener('pointerover', function (event) {
+      if (event.pointerType !== 'mouse') { return; }
+      lastX = event.clientX; lastY = event.clientY;
+      var t = event.target.closest && event.target.closest('.pub-disc__tile');
+      hubPreview(t ? t.__cell : null);
+    });
+    win.addEventListener('pointermove', function (event) { lastX = event.clientX; lastY = event.clientY; });
+    win.addEventListener('pointerleave', function () { lastX = -1; hubPreview(null); });
+  }
+  /* na een stap: wat ligt er nu onder de muis */
+  var rehover = function () { hubPreview(lastX >= 0 ? cellAt(lastX, lastY) : null); };
 
   /* touch: horizontale veeg stapt, verticaal blijft gewoon scrollen (touch-action: pan-y) */
   var drag = null;
