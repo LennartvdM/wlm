@@ -880,11 +880,13 @@
        en diep in de bocht de kaart (met tekst eronder). */
     var outerR = 0, funnel = 0, capH = 0;
     for (var f = 1; f >= .3; f -= .02) {
-      card.h = Math.min(H * .58, 440) * f;
+      /* zo groot als de hoogte toelaat: de band vult het vak van boven tot onder, de kaart
+         hoort daarbij (en moet met zijn tekst eronder nog passen) */
+      outerR = (H / 2 - 6) * f;
+      card.h = outerR / .76;
       card.w = card.h * .75;
       stage.style.width = card.w + 'px';
       capH = stage.getBoundingClientRect().height;
-      outerR = Math.min(H / 2 - 6, card.h * .76);
       T = outerR * .4;
       rc = outerR - T / 2;
       pitch = T * 1.02;
@@ -895,8 +897,11 @@
       neckX = card.l + card.w;
       if (card.h + capGap + capH <= H - 8 && card.l >= margin) { break; }
     }
-    cy = H / 2;
-    card.t = clamp(cy - card.h / 2, 4, H - 4 - card.h - capGap - capH);
+    /* de kaart (met tekst eronder) zo midden mogelijk; de band draait om het midden van de
+       kaart, zodat een vertrekkende kaart symmetrisch langs de tekst eronder komt. Steekt de
+       band daardoor iets boven het vak uit, dan valt dat in de marge van de sectie. */
+    card.t = clamp(H / 2 - card.h / 2, 4, H - 4 - card.h - capGap - capH);
+    cy = card.t + card.h / 2;
     stage.style.left = card.l + 'px';
     stage.style.top = (card.t + card.h + capGap) + 'px';
     funnelLen = funnel;

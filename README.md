@@ -82,7 +82,9 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   uit lopen. In het ronde eind staat de naaf met het jaar. Alleen het stuk rond de naaf is in beeld:
   de rechterrand van het scherm snijdt net door de naaf (70% van zijn straal blijft zichtbaar, het
   jaar past er nog in), de rechte stukken liggen grotendeels buiten beeld. Op een breed scherm staat
-  het rad dus rechts tegen de rand, met ruimte tussen de tekst en de kaart. De cellen vullen de baan: rechthoeken op de
+  het rad dus rechts tegen de rand, met ruimte tussen de tekst en de kaart. Het rad is zo groot als
+  de hoogte van het vak toelaat: de band vult het vak van boven tot onder en draait om het midden
+  van de kaart (de kaart met zijn tekst eronder moet passen). De cellen vullen de baan: rechthoeken op de
   rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
 - **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
