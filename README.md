@@ -136,7 +136,7 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   bocht is (vlak voor de tekst verschijnt). In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
-- **Dimmen.** Alleen de held staat op volle sterkte; de andere omslagen staan op 55% (ze zakken
+- **Dimmen.** Alleen de held staat op volle sterkte; de andere omslagen staan op 75% (ze zakken
   weg in het papier), zodat er minder om de aandacht vecht. Hoe ver een cel held is, volgt uit zijn
   vorm: een held die komt of gaat, licht op of dimt gelijk met zijn groei. De cel onder de muis komt
   helemaal terug.

@@ -74,7 +74,7 @@
      stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
      stappen erna is hij weer in de band */
   var ANT = 2, MORPH = 1, DEP = 1;
-  var DIM = .55;           /* sterkte van de omslagen die niet de held zijn */
+  var DIM = .75;           /* sterkte van de omslagen die niet de held zijn */
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
   var HUB_VIS = .7;        /* zoveel van de straal van de naaf valt nog binnen het scherm */
