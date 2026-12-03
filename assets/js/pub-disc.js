@@ -77,6 +77,7 @@
   var LIP = .3;                                 /* waar de radiale grenzen van de held op richten: zo ver achter de hoek (× breedte kaart) */
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
+  var HUB_VIS = .7;        /* zoveel van de straal van de naaf valt nog binnen het scherm */
 
   var mod = function (a, b) { return ((a % b) + b) % b; };
   var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
@@ -873,11 +874,11 @@
     gap = small ? 4 : 6;
     caption(mod(step, P));
 
-    /* Van groot naar klein tot alles past: de kaart (met tekst eronder) links, de
-       trechter, de baan rechts daarvan met het middelpunt van de bocht binnen het
-       scherm en een stuk rechte baan in beeld. */
+    /* Van groot naar klein tot alles past. Alleen het stuk rond de naaf is te zien: de
+       rechterrand van het scherm snijdt net door de naaf (HUB_VIS van zijn straal blijft
+       zichtbaar), de rechte stukken van de band liggen erachter. Links daarvan de bocht,
+       en diep in de bocht de kaart (met tekst eronder). */
     var outerR = 0, funnel = 0, capH = 0;
-    card.l = margin;
     for (var f = 1; f >= .3; f -= .02) {
       card.h = Math.min(H * .58, 440) * f;
       card.w = card.h * .75;
@@ -889,14 +890,12 @@
       pitch = T * 1.02;
       funnel = card.w * LIP;
       pullX = Math.max(14, T * .24);
-      neckX = card.l + card.w + funnel;
-      cx = neckX + pullX + gap + outerR;
-      if (card.h + capGap + capH <= H - 8 && W - cx >= (small ? T * .3 : pitch * 1.4)) { break; }
+      cx = W - (rc - T / 2) * HUB_FILL * HUB_VIS;
+      card.l = cx - outerR - gap - pullX - card.w;
+      neckX = card.l + card.w;
+      if (card.h + capGap + capH <= H - 8 && card.l >= margin) { break; }
     }
     cy = H / 2;
-    /* de band en de naaf blijven waar ze staan; de kaart schuift een lip-lengte de bocht in
-       (er zit geen lip meer tussen kaart en band) */
-    card.l += funnel;
     card.t = clamp(cy - card.h / 2, 4, H - 4 - card.h - capGap - capH);
     stage.style.left = card.l + 'px';
     stage.style.top = (card.t + card.h + capGap) + 'px';

@@ -79,7 +79,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 (`assets/js/pub-disc.js`). Eén regel: **er overlapt nooit iets**.
 
 - **De baan**: een halve cirkel naar de tekst gekeerd, met twee rechte stukken die rechts het scherm
-  uit lopen. In het ronde eind staat de naaf met het jaar. De cellen vullen de baan: rechthoeken op de
+  uit lopen. In het ronde eind staat de naaf met het jaar. Alleen het stuk rond de naaf is in beeld:
+  de rechterrand van het scherm snijdt net door de naaf (70% van zijn straal blijft zichtbaar, het
+  jaar past er nog in), de rechte stukken liggen grotendeels buiten beeld. Op een breed scherm staat
+  het rad dus rechts tegen de rand, met ruimte tussen de tekst en de kaart. De cellen vullen de baan: rechthoeken op de
   rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
 - **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
