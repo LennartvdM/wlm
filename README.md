@@ -89,43 +89,33 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
 - **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
   ervoor. De band en de naaf staan op dezelfde plek; de kaart is de bocht in geschoven (één naad
-  plus een kleine marge van de band af). De grens met de buren loopt radiaal op de eigen naad van de
-  opvolger tot de zijkant van de kaart en dan langs die zijkant naar de hoek: de opvolger houdt al
-  zijn ruimte tot de kaart, er wijst geen punt de lege bocht in. Tijdens de stap loopt de lijn nog
-  recht (dat stuk langs de kaart groeit pas mee als de held helemaal kaart is), en tussen twee
-  kaarten blijft het één rechte naad. De rand van de binnenkomende held komt in één beweging op de
-  lijn van de kaart aan en schiet er nooit voorbij (geen inzakken en terugveren), vooruit en achteruit. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
-- **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
-  alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
-  assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:
-  - *naar de held* (de cel nadert de top): eerst een uitgeschoven wig (één stap voor de top is de
-    volgende al helemaal uit). Een wig schuift uit tot de **buitenrand**: een ovaal, de cirkel van de
-    band (zelfde middelpunt, zelfde hoogte) zo ver in de breedte uitgerekt dat hij door de hoek van de
-    kaart van de held gaat (op 1440 px ongeveer 1,9 keer zo breed). Zo loopt de rand van de ronding van
-    de band naar de hoek van de held; er steekt nooit iets voorbij. Zijn bovenkant is de eigen naad, recht doorgetrokken; zijn onderkant
-    draait om de eigen binnenhoek naar de held toe, zodat hij de ruimte tot aan de held vult. Dan komt
-    de binnenrand los als hals en groeit de kaart vanaf die cirkel naar buiten. Die laatste stap is
-    één beweging: draaien naar recht, opschuiven naar links en uitgroeien gebeuren tegelijk, lineair
-    met de band (geen fase wacht op een andere);
-  - *van de held terug* (de top voorbij): één beweging, rechtstreeks van kaart naar cel. De kaart krimpt
-    terwijl de hals de band in zakt, zonder omweg langs de uitgeschoven wig.
+  plus een kleine marge van de band af). De opvolger is een wig die tot de **buitenrand** Γ' reikt:
+  de rechte lijn een naad naast de kaart, en boven en onder de hoek van de kaart een kwart ellips
+  die recht uit die lijn komt en vlak op de hoogte van de band uitkomt (Γ' heeft geen knik). De
+  onderkant van de opvolger is zijn eigen naad, een straal door het midden van de naaf. Er blijft
+  een gestippelde lege plek achter.
+- **Elke grens tussen twee buren is één rechte lijn door het midden van de naaf** (de naad), in de
+  band en daarbuiten, en ieder houdt er een halve naad van af. Er zijn geen grenzen met een knik
+  meer: geen bochten in een rand, geen hap uit een kaart, geen deuk. De vormen zijn bol en hebben
+  alleen rechte randen, plus de ronding van de band en van Γ'.
+- **Een stap** (de band loopt met vaste snelheid, de vormen volgen alleen uit de plek op de band;
+  terug is precies dezelfde film achterstevoren). De nieuwe held (van boven) en de oude (naar
+  onder) delen de hele stap één grens: de naad tussen hun twee plekken.
+  - Eerste 30%: de oude held kantelt zijn bovenrand van de bovenkant van de kaart naar die gedeelde
+    naad. De nieuwe blijft een wig in de bocht; zijn buitenrand wordt een rechthoek (de ronding
+    krimpt weg) en zijn binnenrand komt los van de band.
+  - Dan komt de nieuwe held naar buiten tussen zijn twee naden: zijn bovenhoek rijdt op de naad met
+    de wig erboven, zijn onderkant ligt op de gedeelde naad met de oude held, die aan de andere kant
+    terug de band in gaat. Zijn bovenrand komt in één beweging naar de lijn van de kaart en schiet er
+    nooit voorbij (geen inzakken en terugveren). Op het moment dat de naad erboven door de hoek van
+    de kaart gaat, is de nieuwe held helemaal los van de band: zijn rechterrand is dan de rand van de
+    kaart en zijn bovenhoek is de hoek van de kaart.
+  - Laatste 30%: zijn onderrand kantelt van de gedeelde naad naar de onderkant van de kaart, terwijl
+    de oude held al een wig in de bocht is en de band in schuift.
+  - De vertrekkende held is dezelfde vorm gespiegeld en terug in de tijd.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
-  straal, niet erop.
-- **Alles buiten de band is één verdeling.** Tussen elke twee buren ligt één grens: buiten de band
-  een radiale lijn (recht op het midden van de jaarcirkel af) naar een gedeeld buitenpunt (op het
-  ovaal, of waar de kaart van de held begint); dwars door de band loopt hij schuin van de eigen
-  naad naar die lijn. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs
-  die lijn bijgesneden (net als de opvolger boven de held): zo komt hij er zonder sprong uit. Elke vorm ligt tussen zijn twee grenzen, een halve naad ervan af,
-  dus buren sluiten altijd met dezelfde naad op elkaar aan: geen happen, geen maskers, geen wiggen
-  van lege ruimte. Een uitgeschoven cel is een wig tot het ovaal; een held is een hals (die naar rato van
-  hoe ver hij held is van de band naar de hoeken van de kaart schuift), een trechter
-  langs de grenzen en een kaart op de koorde tussen zijn buitenpunten, zo groot als die koorde. Hoe
-  meer held, hoe meer zijn buitenpunten naar de hoeken van de kaart gaan; willen twee buren elk iets
-  anders, dan wint wie het meest held is, en wie verdwijnt eist steeds minder op (`partition`).
-  Twee vormen die allebei buiten de band staan (de opkomende en de vertrekkende held) delen
-  ook in de band één naad, en hun kaartranden lopen allebei over dezelfde grens: één rechte
-  naad tussen de twee, geen open spie. De vertrekkende held geeft toe (zijn hals wordt iets
-  breder); pas als hij bijna weg is gaat de naad uiteen naar ieders eigen plek in de band.
+  straal, niet erop. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs hun naad
+  bijgesneden (`partition`).
 - De volgende opvolger schuift de hele stap lang lineair uit de band, gelijk op met de held die
   opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
@@ -138,8 +128,8 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
 - Buiten de band loopt alles op de klok van de bovenste band, zodat buren precies dezelfde naad
   delen; de vertrekkende held krimpt over de hele stap het gat in dat de onderste band opent, en is
   pas terug als de banden weer gelijk staan. Tijdens een stap is de tekst onder de held weg; dan
-  blijven alleen de twee knoppen
-  vrij. In rust staan de banden
+  blijven alleen de twee knoppen vrij, en het hele vak pas weer als de vertrekkende held terug in de
+  bocht is (vlak voor de tekst verschijnt). In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale

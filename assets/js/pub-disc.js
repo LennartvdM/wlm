@@ -410,20 +410,19 @@
      breedte uitgerekt dat hij door de hoek van de kaart gaat. Zo loopt hij van de ronding
      van de band naar de hoek van de held: boven en onder komt een wig niet verder dan de
      band, naar de held toe precies tot de kaart. */
-  var cornerAngles = function () {
-    var X2 = card.l + card.w, dx = Math.abs(X2 - cx), rOut = rc + T / 2;
+  var cornerAngles = function (shift) {
+    var X2 = card.l + card.w + (shift || 0), dx = Math.abs(X2 - cx), rOut = rc + T / 2, h = card.h / 2;
     var tt = mod(Math.atan2(card.t - cy, X2 - cx), 2 * Math.PI);
     var tb = mod(Math.atan2(card.t + card.h - cy, X2 - cx), 2 * Math.PI);
-    var oval = function (dy) {
-      var b = Math.max(rOut, Math.abs(dy) + gap);
-      return { a: dx / Math.sqrt(1 - (dy / b) * (dy / b)), b: b };
-    };
-    return { X2: X2, tt: tt, tb: tb, top: oval(card.t - cy), bot: oval(card.t + card.h - cy) };
+    /* boven en onder de hoek: een kwart ellips die recht (verticaal) uit de rand van de kaart
+       komt en vlak op de hoogte van de band uitkomt; zo heeft Γ geen knik */
+    return { X2: X2, tt: tt, tb: tb, a: dx, h: h, b: Math.max(rOut, h + gap) - h };
   };
   var gammaR = function (psi, K) {
     if (psi > K.tb && psi < K.tt) { return (K.X2 - cx) / Math.cos(psi); }
-    var o = psi >= K.tt ? K.top : K.bot, c = Math.cos(psi), sn = Math.sin(psi);
-    return 1 / Math.sqrt(c * c / (o.a * o.a) + sn * sn / (o.b * o.b));
+    var c = Math.cos(psi), sn = Math.abs(Math.sin(psi));
+    var qa = c * c / (K.a * K.a) + sn * sn / (K.b * K.b), qb = -2 * sn * K.h / (K.b * K.b), qc = K.h * K.h / (K.b * K.b) - 1;
+    return (-qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))) / (2 * qa);
   };
   /* de buitenrand van p naar q (zonder eindpunten): tussen de eindpunten in, met de bolling
      van Γ (naar rato van g), en met flat 1 recht */
@@ -513,140 +512,159 @@
     return out;
   };
   var partition = function (outs) {
-    var K = cornerAngles(), pa = pitch / rc;
-    var rIn = rc - T / 2, rOut = rc + T / 2;
-    var desire = function (c, S, up, v) {
-      var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
-      /* v: het radiale stuk van de grens. Dat blijft op de naad: de held trekt alleen het
-         buitenpunt naar de hoek van de kaart, de ruimte ernaast houdt de buurman */
-      if (S.hero && !v) {
-        th += ((up ? K.tt : K.tb) - th) * S.E;
-        /* de rand aan de buitenkant (boven als de cel boven de top staat, onder als hij
-           eronder staat) komt nooit voorbij de hoek van de kaart: zo zakt de bovenrand van
-           een binnenkomende held niet eerst onder de kaart om dan terug te komen, en gaat de
-           onderrand van een vertrekkende held niet eerst omhoog */
-        if (up && c.s >= 0) { th = Math.max(th, K.tt); }
-        if (!up && c.s <= 0) { th = Math.min(th, K.tb); }
-      }
-      return th;
-    };
-    var raw = {}, bounds = {};
+    /* Γ' : de buitenrand voor alles wat in de bocht blijft, een naad van de kaart af */
+    var X2 = card.l + card.w, Kw = cornerAngles(gap), pa = pitch / rc;
+    var rIn = rc - T / 2, rOut = rc + T / 2, FAR = W + H + card.w * 4, cb = card.t + card.h;
+    var bounds = {};
     var stOf = function (c) { return c.st || (c.st = cellState(c)); };
-    /* de grens tussen cel k (onder) en k+1 (boven): eerst alleen de middellijn tot het buitenpunt */
-    var centre = function (k) {
-      k = mod(k, N);
-      if (raw[k]) { return raw[k]; }
-      var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
-      var seamD = Math.PI + D.sp / rc + pa / 2, seamU = Math.PI + U.sp / rc - pa / 2;
-      var psi, psiR;
-      if (SD.out && SU.out) {
-        /* hoe sterk ieder zijn plek opeist: een held naar hoe ver hij held is, een wig
-           nauwelijks; en wie verdwijnt (terug de band in) eist steeds minder op, tot niets:
-           zo verandert er niets op het moment dat hij weg is */
-        var prD = SD.hero ? SD.reach : SD.g, prU = SU.hero ? SU.reach : SU.g;
-        var eD = SD.hero ? SD.E * SD.reach : 0, eU = SU.hero ? SU.E * SU.reach : 0, lowE = .05 * (1 - Math.max(eD, eU));
-        var wD = eD + lowE * prD, wU = eU + lowE * prU, wt = wD + wU;
-        var fD = wt > 1e-9 ? wD / wt : .5;
-        psi = desire(D, SD, true) * fD + desire(U, SU, false) * (1 - fD);
-        psiR = desire(D, SD, true, 1) * fD + desire(U, SU, false, 1) * (1 - fD);
-      } else if (SD.out) {
-        psi = desire(D, SD, true); psiR = desire(D, SD, true, 1);
-      } else {
-        psi = desire(U, SU, false); psiR = desire(U, SU, false, 1);
+    var lerp = function (a, b, f) { return a + (b - a) * f; };
+    var at = function (L, s) { return [L.p[0] + L.u[0] * s, L.p[1] + L.u[1] * s]; };
+    /* een rechte lijn op een naad (een straal door het midden van de naaf), een halve naad
+       opzij naar de cel die hij begrenst; als [punt, ver punt] met richting naar buiten */
+    var line = function (th, side) {
+      var B = offsetLine([polar(th, 1), polar(th, FAR)], side);
+      var dx = B[1][0] - B[0][0], dy = B[1][1] - B[0][1], l = Math.hypot(dx, dy);
+      B.p = B[0]; B.u = [dx / l, dy / l];
+      return B;
+    };
+    var sR = function (L, r) { var q = crossR(L.p, L[1], r); return Math.hypot(q[0] - L.p[0], q[1] - L.p[1]); };
+    var sX = function (L, x) { return (x - L.p[0]) / L.u[0]; };
+    /* de buitenrand als straal per richting: van de band (g 0) tot Γ' (g 1); met box > 0
+       schuift Γ' naar de rechthoek [x vanaf X2', y tussen bx.t en bx.b] (rechte randen) */
+    var outerR = function (g, box, bx) {
+      return function (a) {
+        var G = gammaR(a, Kw);
+        if (box > 0) {
+          /* de rechthoek met een afgeronde hoek (straal rho, krimpt naar 0): zo komt er
+             nooit een flauwe knik in de rand */
+          var c = Math.cos(a), sn = Math.sin(a), xl = X2 + gap, B = (xl - cx) / c;
+          if (Math.abs(sn) > 1e-9) {
+            var yE = sn < 0 ? bx.t : bx.b, rho = Kw.b * (1 - box), C = [xl + rho, yE + (sn < 0 ? rho : -rho)];
+            var tL = B, tE = (yE - cy) / sn, zone;
+            if (tL <= tE) { var yL = cy + sn * tL; zone = sn < 0 ? yL < C[1] : yL > C[1]; B = tL; }
+            else { zone = cx + c * tE < C[0]; B = tE; }
+            if (zone && rho > 1e-6) {
+              var ox = cx - C[0], oy = cy - C[1], od = ox * c + oy * sn;
+              B = -od + Math.sqrt(Math.max(0, od * od - (ox * ox + oy * oy) + rho * rho));
+            }
+          }
+          G += (B - G) * box;
+        }
+        return rOut + (G - rOut) * g;
+      };
+    };
+    var angOf = function (q) { return mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI); };
+    /* waar de lijn die buitenrand raakt */
+    var sG = function (L, R) {
+      var lo = sR(L, rIn), hi = FAR;
+      for (var i = 0; i < 40; i++) {
+        var m = (lo + hi) / 2, q = at(L, m);
+        if (radius(q) < R(angOf(q))) { lo = m; } else { hi = m; }
       }
-      return (raw[k] = { D: D, U: U, seamD: seamD, seamU: seamU, psi: psi, psiR: psiR,
-        Q: polar(psi, gammaR(psi, K)), Qv: polar(psiR, gammaR(psiR, K)) });
+      return (lo + hi) / 2;
     };
-    /* de as van een (half) held: loodrecht op de koorde tussen zijn buitenpunten, naar buiten */
-    var axisOf = function (c) {
-      if (c.axis) { return c.axis; }
-      var q0 = centre(c.id - 1).Q, q1 = centre(c.id).Q;
-      var x = q1[1] - q0[1], y = -(q1[0] - q0[0]), l = Math.hypot(x, y) || 1;
-      x /= l; y /= l;
-      if (x * ((q0[0] + q1[0]) / 2 - cx) + y * ((q0[1] + q1[1]) / 2 - cy) < 0) { x = -x; y = -y; }
-      return (c.axis = [x, y]);
+    var rim = function (p, q, n, R) {
+      var a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
+      var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), out = [];
+      for (var i = 1; i < n; i++) { var a = a0 + da * i / n, r = R(mod(a, 2 * Math.PI)); out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+      return out;
     };
-    /* voorbij het buitenpunt loopt de grens rechtdoor, in de gemiddelde richting van de
-       kaarten aan weerszijden (naar rato van hoe ver ze kaart zijn): zo lopen twee kaarten
-       naast elkaar met één naad, en een kaart naast een wig (die daar niet komt) loopt
-       langs zijn eigen as */
+    /* De grens tussen cel k (onder) en k+1 (boven): op hun naad, recht naar het midden van
+       de naaf, binnen en buiten de band. Ieder houdt er een halve naad van af. */
     var boundary = function (k) {
       k = mod(k, N);
       if (bounds[k]) { return bounds[k]; }
-      var c0 = centre(k), SD = stOf(c0.D), SU = stOf(c0.U);
-      var Nm = polar((c0.seamU + c0.seamD) / 2, rOut);
-      var dx = c0.Q[0] - Nm[0], dy = c0.Q[1] - Nm[1], l = Math.hypot(dx, dy) || 1;
-      var eD = SD.hero ? Math.max(SD.E, 1e-3) : 0, eU = SU.hero ? Math.max(SU.E, 1e-3) : 0;
-      var vx = eD || eU ? 0 : dx / l, vy = eD || eU ? 0 : dy / l, ax;
-      if (eD) { ax = axisOf(c0.D); vx += ax[0] * eD; vy += ax[1] * eD; }
-      if (eU) { ax = axisOf(c0.U); vx += ax[0] * eU; vy += ax[1] * eU; }
-      var vl = Math.hypot(vx, vy) || 1;
-      var far = [c0.Q[0] + vx / vl * card.w * 3, c0.Q[1] + vy / vl * card.w * 3];
-      /* binnen de band houdt ieder zijn eigen naad, daarna recht naar het gedeelde
-         buitenpunt; lopen de twee banden gelijk, dan is dat één lijn, loopt de onderste
-         voor, dan loopt de geopende plek in de band taps toe naar dat punt */
-      var sU = c0.seamU, sD = c0.seamD;
+      var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
+      var seamD = Math.PI + D.sp / rc + pa / 2, seamU = Math.PI + U.sp / rc - pa / 2;
+      var sU = seamU, sD = seamD;
       if (SD.out && SU.out) {
         /* twee vormen buiten de band delen één naad, ook in de band: wie op weg terug is
-           naar zijn plek in de onderste band geeft toe (zijn hals wordt iets breder), zo
-           komt er tussen twee helden nooit een open spie */
-        var wD = c0.D.drift || 0, wU = c0.U.drift || 0;
-        var one = wD + wU > 1e-9 ? (c0.seamU * wD + c0.seamD * wU) / (wD + wU) : c0.seamU;
-        /* pas als een van de twee bijna weg is, gaat de naad weer uiteen (naar ieders
-           eigen plek): zo is de overgang naar 'terug in de band' zonder sprong */
-        var prD = SD.hero ? SD.reach : SD.g, prU = SU.hero ? SU.reach : SU.g;
+           naar zijn plek in de onderste band geeft toe; pas als een van de twee bijna weg is,
+           gaat de naad weer uiteen (naar ieders eigen plek) */
+        var wD = D.drift || 0, wU = U.drift || 0;
+        var one = wD + wU > 1e-9 ? (seamU * wD + seamD * wU) / (wD + wU) : seamU;
+        var prD = SD.hero ? SD.E : SD.g, prU = SU.hero ? SU.E : SU.g;
         var split = Math.pow(1 - clamp(Math.min(prD, prU), 0, 1), 3);
-        sU = one + (c0.seamU - one) * split;
-        sD = one + (c0.seamD - one) * split;
+        sU = one + (seamU - one) * split;
+        sD = one + (seamD - one) * split;
       }
-      /* buiten de band loopt de grens recht naar het midden van de naaf (radiaal, door het
-         buitenpunt Q); dwars door de band loopt hij schuin van de naad naar die lijn */
-      var pU = SU.out ? (SU.hero ? SU.reach : SU.g) : 0, pD = SD.out ? (SD.hero ? SD.reach : SD.g) : 0;
-      /* op de rand: schuift de lijn een cel zijn plek in, dan volgt die cel hem altijd (ook
-         als hij nog in de band ligt: dan wordt hij langs die lijn bijgesneden); de buurman
-         aan de andere kant volgt hem naar rato van hoe ver hij uit is. Zo lopen de twee
-         lijnen nooit door elkaar, hooguit iets uit elkaar */
-      /* naast een held in rust loopt de lijn radiaal naar de rand van de kaart en dan langs die
-         rand naar de hoek (w = 1). Twee kaarten naast elkaar delen één rechte naad: dan geen
-         stuk langs de rand (w → 0, de lijn loopt recht van de band naar het buitenpunt) */
-      var hD = SD.hero ? SD.E : 0, hU = SU.hero ? SU.E : 0;
-      /* alleen een held die (bijna) helemaal kaart is: halverwege zou de rand een hoek in de
-         vorm geven, dan loopt de lijn nog recht */
-      var w = Math.pow(Math.max(hD, hU), 6) * (1 - clamp(3 * Math.min(hD, hU), 0, 1));
-      var psi = c0.psiR + (c0.psi - c0.psiR) * (1 - w);
-      var kU = psi < sU ? sU + (psi - sU) * pU : psi, kD = psi > sD ? sD + (psi - sD) * pD : psi;
-      var KU = polar(kU, rOut), KD = polar(kD, rOut);
-      var bend = function (Kp) { return [c0.Qv[0] * w + (Kp[0] + c0.Q[0]) / 2 * (1 - w), c0.Qv[1] * w + (Kp[1] + c0.Q[1]) / 2 * (1 - w)]; };
-      var BU = [polar(sU, rIn), KU, bend(KU), c0.Q, far];
-      var BD = [polar(sD, rIn), KD, bend(KD), c0.Q, far];
-      return (bounds[k] = { lo: offsetLine(BU, 1), hi: offsetLine(BD, -1) });
+      return (bounds[k] = { lo: line(sU, 1), hi: line(sD, -1) });
     };
-    var boundaryOf = function (k) {
-      return boundary(k);
+    /* een wig: tussen twee grenzen, van de binnenrand van de band (een boog, met flat 1
+       recht) tot de buitenrand (naar rato van g van de band tot Γ') */
+    var wedge = function (Llo, Lhi, flat, g, kIn, box, bx) {
+      var R = outerR(g, box || 0, bx);
+      var a0 = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), kIn || 0)), a1 = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), kIn || 0));
+      var b0 = at(Llo, sG(Llo, R)), b1 = at(Lhi, sG(Lhi, R));
+      return [a0, b0].concat(rim(b0, b1, 36, R), [b1, a1], arcPts(a1, a0, 6, flat));
     };
-    /* vanaf punt A (op zijde L, na index i) verder langs L tot de afstand langs de as d is */
-    var advance = function (L, i, A, ax, d, shared) {
-      /* hooguit anderhalf keer de diepte langs de grens: loopt de grens erg schuin (een
-         cel die bijna terug is), dan gaat de kaartrand daarna recht langs de as. Ligt aan
-         de overkant ook een kaart, dan blijft hij op de grens (één naad tussen de twee) */
-      var prev = A, acc = 0, len = 0, cap = (shared ? 6 : 1.5) * d, via = [];
-      for (var j = i + 1; j < L.length; j++) {
-        var q = L[j], sx = q[0] - prev[0], sy = q[1] - prev[1], sl = Math.hypot(sx, sy) || 1e-9;
-        var dp = (sx * ax[0] + sy * ax[1]) / sl;            /* as-winst per px langs de grens */
-        var need = dp > 1e-6 ? (d - acc) / dp : Infinity;
-        var room = cap - len, go = Math.min(need, room, sl);
-        prev = [prev[0] + sx / sl * go, prev[1] + sy / sl * go];
-        acc += dp * go; len += go;
-        if (go === need || go === room) { break; }
-        if (j < L.length - 1) { via.push(q); }
+    /* halfvlak-snijders */
+    var cut = function (pts, inside) {
+      var out = [], n = pts.length;
+      for (var i = 0; i < n; i++) {
+        var a = pts[i], b = pts[(i + 1) % n], fa = inside(a), fb = inside(b);
+        if (fa >= 0) { out.push(a); }
+        if ((fa >= 0) !== (fb >= 0)) { var t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
       }
-      return { p: [prev[0] + ax[0] * Math.max(0, d - acc), prev[1] + ax[1] * Math.max(0, d - acc)], via: via };
+      return out;
     };
-    /* Buiten de band lopen alle vormen op de klok van de bovenste band: zo delen buren
-       altijd precies dezelfde naad. Pas als een vorm bijna terug is in de onderste band
-       (die vooruit kan lopen), schuift hij naar zijn plek daar. */
+    var cutLine = function (pts, P, d, ref) {
+      var side = function (q) { return (q[0] - P[0]) * d[1] - (q[1] - P[1]) * d[0]; };
+      var sg = side(ref) >= 0 ? 1 : -1;
+      return cut(pts, function (q) { return sg * side(q); });
+    };
+    /* De held die van boven komt (of naar boven vertrekt): zijn onderkant ligt op de grens
+       met de andere held, zijn bovenkant op die met de wig erboven. In vier stukken, met
+       alleen rechte randen en zonder deuken:
+       - tot A blijft hij een wig in de bocht (de andere held maakt ruimte), zijn binnenrand
+         wordt recht;
+       - dan komt hij naar buiten tussen zijn twee grenzen (stralen door de naaf): de
+         bovenhoek rijdt op de grens met de wig erboven, de onderkant ligt op de grens met
+         de andere held; de hals schuift naar de rand van de kaart (boven tot DU, onder tot DL);
+       - is een zijde los van de band, dan draait die om zijn punt op de rand van de kaart:
+         de bovenkant naar de rechte rand van de kaart, de onderkant naar de onderrand.
+       Een vertrekkende held is hetzelfde, gespiegeld en terug in de tijd. */
+    var A = .3, DL = 1 - A;
+    /* het moment waarop de naad boven de held door de hoek van de kaart gaat: dan is hij los */
+    var Ec = clamp(1.5 - (cornerAngles().tt - Math.PI) / pa, A + .1, DL);
+    var heroIn = function (Llo, Lhi, E, back) {
+      var k1 = clamp(E / A, 0, 1), kN = clamp(E / Ec, 0, 1), G1 = outerR(1, 0);
+      /* de rechthoek waar de buitenrand naartoe schuift: de top van de wig (niet lager dan
+         de kaart) en de onderkant (niet hoger dan de kaart) */
+      var bx = { t: Math.min(at(Lhi, sG(Lhi, G1))[1], card.t), b: Math.max(at(Llo, sG(Llo, G1))[1], cb) };
+      if (E <= A) { return wedge(Llo, Lhi, k1, back ? k1 : 1, kN, k1, bx); }
+      var k3L = clamp((E - DL) / (1 - DL), 0, 1);
+      var kx = (E - A) / (1 - A);
+      /* boven: de grens met de wig erboven; is die onder de hoek van de kaart gezakt, dan
+         de lijn evenwijdig eraan door de hoek (de bovenrand ligt dan al op de kaart) */
+      var Up = Lhi;
+      if (at(Lhi, sX(Lhi, X2))[1] > card.t) {
+        Up = [[X2, card.t], [X2 + Lhi.u[0] * FAR, card.t + Lhi.u[1] * FAR]];
+        Up.p = Up[0]; Up.u = Lhi.u;
+      }
+      var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), kN)), NU = at(Up, lerp(Up === Lhi ? sR(Up, rIn) : 0, sX(Up, X2), kN));
+      var dL = Llo.u, dU = Up.u;
+      if (k3L > 0) {
+        var yr = lerp(at(Llo, sX(Llo, X2))[1], cb, k3L), yl = lerp(at(Llo, sX(Llo, card.l))[1], cb, k3L);
+        NL = [X2, yr];
+        var lx = card.l - X2, ly = yl - yr, ll = Math.hypot(lx, ly);
+        dL = [lx / ll, ly / ll];
+      }
+      var farL = [NL[0] + dL[0] * FAR, NL[1] + dL[1] * FAR], farU = [NU[0] + dU[0] * FAR, NU[1] + dU[1] * FAR];
+      var pts = [NL, farL, [cx - 3 * FAR, cy], farU, NU];
+      /* links: de verre rand schuift van Γ' naar de linkerrand van de kaart */
+      var xL = lerp(X2 + gap, card.l, kx);
+      pts = cut(pts, function (q) { return q[0] - xL; });
+      /* boven: van de top van de wig (niet lager dan de kaart) naar de bovenrand van de kaart */
+      var yT = lerp(bx.t, card.t, kx), yB = lerp(bx.b, cb, kx);
+      pts = cut(pts, function (q) { return q[1] - yT; });
+      pts = cut(pts, function (q) { return yB - q[1]; });
+      return pts;
+    };
+    var flip = function (q) { return [q[0], 2 * cy - q[1]]; };
+    var flipL = function (L) { var B = [flip(L[0]), flip(L[1])]; B.p = B[0]; B.u = [L.u[0], -L.u[1]]; return B; };
     cells.forEach(function (c) {
-      c.st = null; c.axis = null;
+      c.st = null;
       var S = stOf(c), sTop = -c.dTop * pitch, w = 0;
       if (S.out) { w = S.hero ? (c.exitX >= 0 ? Math.pow(1 - c.exitX, 3) : 0) : 1 - S.g; }
       c.sp = S.out ? sTop + (c.s - sTop) * w : c.s;
@@ -655,37 +673,17 @@
     outs.forEach(function (c) {
       var S = stOf(c);
       var lo = boundary(c.id - 1).lo, hi = boundary(c.id).hi;   /* van de grens eronder de bovenkant, van die erboven de onderkant */
-      var pts, cardBox = null, E = 0;
+      var pts, E = 0;
       if (!S.hero) {
-        /* tot op de boog door de buitenpunten (naar rato van g): zo is een hele wig precies
-           de held die nog moet beginnen */
-        var sl = sideTo(lo, rIn, S.g), sh = sideTo(hi, rIn, S.g);
-        if (sl.length < 2 || sh.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
-        pts = sl.concat(outerEdge(sl[sl.length - 1], sh[sh.length - 1], 10, 0, S.g, K), sh.slice().reverse(), arcPts(sh[0], sl[0], 6, 0));
+        pts = wedge(lo, hi, 0, S.g);
       } else {
         E = S.E;
-        /* de hals schuift naar rato van E van de binnenrand van de band naar het buitenpunt
-           (de hoek van de kaart): een held is precies de kaart, zonder lip ervoor */
-        var sl2 = sideTo(lo, rIn + (radius(lo[2]) - rIn) * E, S.reach), sh2 = sideTo(hi, rIn + (radius(hi[2]) - rIn) * E, S.reach);
-        var i0 = sl2.idx, i1 = sh2.idx;
-        if (sl2.length < 2 || sh2.length < 2) { c.po = { pts: [], cardBox: null, E: 0 }; return; }
-        var A0 = sl2[sl2.length - 1], A1 = sh2[sh2.length - 1];
-        var chx = A1[0] - A0[0], chy = A1[1] - A0[1], chl = Math.hypot(chx, chy) || 1;
-        var ax2 = [chy / chl, -chx / chl];
-        if (ax2[0] * ((A0[0] + A1[0]) / 2 - cx) + ax2[1] * ((A0[1] + A1[1]) / 2 - cy) < 0) { ax2 = [-ax2[0], -ax2[1]]; }
-        var Dp = card.w * E;
-        /* de kaart: zijn zijkanten lopen verder langs de grenzen */
-        var SB = stOf(cells[mod(c.id - 1, N)]), SA = stOf(cells[mod(c.id + 1, N)]);
-        var G0 = advance(lo, i0, A0, ax2, Dp, SB.hero), G1 = advance(hi, i1, A1, ax2, Dp, SA.hero);
-        var F0 = G0.p, F1 = G1.p, side0 = G0.via, side1 = G1.via;
-        var farEdge = outerEdge(F0, F1, 10, E, S.reach, K);
-        var neck = arcPts(sh2[0], sl2[0], 6, E);   /* de hals: recht naar rato van E */
-        pts = sl2.concat(Dp > .5 ? side0.concat([F0], farEdge, [F1], side1.slice().reverse()) : outerEdge(A0, A1, 10, 0, S.reach, K), sh2.slice().reverse(), neck);
-        cardBox = bbox([A0, A1, F0, F1]);
+        if (c.exitX < 0) { pts = heroIn(lo, hi, E, false); }
+        else { pts = heroIn(flipL(hi), flipL(lo), E, true).map(flip).reverse(); }
       }
-      c.po = { pts: pts, cardBox: cardBox, E: E };
+      c.po = { pts: pts, cardBox: S.hero ? { l: card.l, t: card.t, w: card.w, h: card.h } : null, E: E };
     });
-    return boundaryOf;
+    return boundary;
   };
   /* een cel in de band naast een uitgetrokken cel: bijsnijden langs hun grens (een
      halfvlak door de eerste twee punten), keep +1: de kant van de cel erboven houden */
@@ -770,7 +768,9 @@
     }
     /* De tekst onder de held is weg tijdens een stap; dan blijven alleen de twee knoppen
        vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
-    var showCap = smooth((cells[target].e - .7) / .15);   /* vrij vóórdat de tekst verschijnt (.85) */
+    /* vrij vóórdat de tekst verschijnt (.85), en pas als de vertrekkende held weer in de
+       bocht is (dan staat er niets meer onder de kaart) */
+    var showCap = smooth((cells[target].e - .825) / .025);
     var nl = capBox.l + navBox.l, nt = capBox.t + navBox.t, nr = nl + navBox.w, nb = nt + navBox.h;
     var cl = capBox.l, ct = capBox.t, cr = capBox.l + capBox.w, cbm = Math.max(capBox.t + capBox.h, nb);
     var rl = nl + (cl - nl) * showCap, rt = nt + (ct - nt) * showCap, rr = nr + (cr - nr) * showCap, rb = nb + (cbm - nb) * showCap;
