@@ -88,12 +88,13 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
   frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
 - **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
-  ervoor. De band en de naaf staan op dezelfde plek als met lip; de kaart is een lip-lengte
-  de bocht in geschoven (één naad plus een kleine marge van de band af). De grens met de buren loopt radiaal tot de
-  zijkant van de kaart (gericht op een punt een lip-lengte achter de hoek) en dan langs die zijkant
-  naar de hoek: de opvolger sluit met één rechte naad op de kaart aan, er wijst geen punt de lege
-  bocht in. Tijdens de stap loopt de lijn nog recht (dat stuk langs de kaart groeit pas mee als de
-  held helemaal kaart is), en tussen twee kaarten blijft het één rechte naad. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
+  ervoor. De band en de naaf staan op dezelfde plek; de kaart is de bocht in geschoven (één naad
+  plus een kleine marge van de band af). De grens met de buren loopt radiaal op de eigen naad van de
+  opvolger tot de zijkant van de kaart en dan langs die zijkant naar de hoek: de opvolger houdt al
+  zijn ruimte tot de kaart, er wijst geen punt de lege bocht in. Tijdens de stap loopt de lijn nog
+  recht (dat stuk langs de kaart groeit pas mee als de held helemaal kaart is), en tussen twee
+  kaarten blijft het één rechte naad. De rand van de binnenkomende held komt in één beweging op de
+  lijn van de kaart aan en schiet er nooit voorbij (geen inzakken en terugveren), vooruit en achteruit. De hele omslag erop, jaar, soort, titel en auteurs eronder. Er blijft een gestippelde lege plek achter.
 - **De band loopt met vaste snelheid**, zonder versnellen of uitlopen. Hoe ver een cel uit staat volgt
   alleen uit zijn plek op de band. De vormen buiten de band hebben rechte randen en staan in het
   assenstelsel van de cel zelf (de as is zijn straal), met twee wegen:

@@ -519,7 +519,15 @@
       var th = Math.PI + c.sp / rc + (up ? pa / 2 : -pa / 2);
       /* v: het radiale stuk van de grens. Dat blijft op de naad: de held trekt alleen het
          buitenpunt naar de hoek van de kaart, de ruimte ernaast houdt de buurman */
-      if (S.hero && !v) { th += ((up ? K.tt : K.tb) - th) * S.E; }
+      if (S.hero && !v) {
+        th += ((up ? K.tt : K.tb) - th) * S.E;
+        /* de rand aan de buitenkant (boven als de cel boven de top staat, onder als hij
+           eronder staat) komt nooit voorbij de hoek van de kaart: zo zakt de bovenrand van
+           een binnenkomende held niet eerst onder de kaart om dan terug te komen, en gaat de
+           onderrand van een vertrekkende held niet eerst omhoog */
+        if (up && c.s >= 0) { th = Math.max(th, K.tt); }
+        if (!up && c.s <= 0) { th = Math.min(th, K.tb); }
+      }
       return th;
     };
     var raw = {}, bounds = {};
