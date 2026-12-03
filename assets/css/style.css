@@ -1405,7 +1405,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   .pub-disc.is-armed .pub-disc__ring { filter: drop-shadow(0 5px 12px rgba(38, 37, 31, .16)); }
   .pub-disc.is-armed .pub-disc__hub { box-shadow: 0 0 0 3px var(--paper-deep), 0 0 0 5px var(--yellow); }
   .pub-disc-block:has(.pub-disc.is-armed) .pub-disc__hint { color: var(--green); }
-  .pub-disc__hub.is-preview .pub-disc__hub-year { color: var(--paper); }
+  .pub-disc__hub.is-preview .pub-disc__hub-year { color: var(--paper); opacity: .82; }
 
   .pub-disc:not(.is-spinning) .pub-disc__tile:hover {
     z-index: 1;
