@@ -74,6 +74,7 @@
      stap naar de top wordt hij de held, in één beweging (MORPH = de hele stap); DEP
      stappen erna is hij weer in de band */
   var ANT = 2, MORPH = 1, DEP = 1;
+  var DIM = .55;           /* sterkte van de omslagen die niet de held zijn */
   var K = 8;               /* punten per lange rand van een cel */
   var HUB_FILL = .66;      /* de naaf vult dit deel van de ruimte binnen de bocht */
   var HUB_VIS = .7;        /* zoveel van de straal van de naaf valt nog binnen het scherm */
@@ -967,6 +968,15 @@
     if (isHero !== cell.hero) { cell.hero = isHero; cell.el.classList.toggle('is-hero', isHero); }
     var isOut = e > 0;
     if (isOut !== cell.lifting) { cell.lifting = isOut; cell.el.classList.toggle('is-out', isOut); }
+    /* Alleen de held op volle sterkte: de andere omslagen staan gedimd (ze zakken weg in het
+       papier). Hoe ver een cel held is, volgt uit zijn vorm (een held die komt of gaat, gaat
+       mee met zijn groei), dus het dimmen loopt gelijk op met de beweging. De cel onder de
+       muis komt helemaal terug. */
+    if (!cell.card) { return; }
+    var f = cell.exitX >= 0 ? cell.exitX : e > GROW ? (e - GROW) / (1 - GROW) : 0;
+    var hv = hovAmt[cell.id] > 0 ? smooth(hovAmt[cell.id]) : 0;
+    var op = (DIM + (1 - DIM) * Math.max(f, hv)).toFixed(3);
+    if (op !== cell.dimOp || cell.card !== cell.dimCard) { cell.dimOp = op; cell.dimCard = cell.card; cell.card.style.opacity = op === '1.000' ? '' : op; }
   };
 
   /* alleen de held (het doel van de stap) is een tabstop; de andere cellen zijn decor
