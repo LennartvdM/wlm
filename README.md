@@ -92,27 +92,31 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   plus een kleine marge van de band af). De opvolger is een wig die tot de **buitenrand** Γ' reikt:
   de rechte lijn een naad naast de kaart, en boven en onder de hoek van de kaart een kwart ellips
   die recht uit die lijn komt en vlak op de hoogte van de band uitkomt (Γ' heeft geen knik). De
-  onderkant van de opvolger is zijn eigen naad, een straal door het midden van de naaf. Er blijft
-  een gestippelde lege plek achter.
+  onderkant van de opvolger is de straal door het midden van de naaf die precies door de bovenhoek
+  van de kaart gaat (een halve naad opzij): held en opvolger delen één as. Daarom staan de naden
+  vlak bij de top niet op gelijke afstand: de plek van de held loopt van hoek tot hoek, de twee
+  buren zijn wat smaller, vanaf tweeënhalve cel is alles weer gewoon (`bendU`, per stuk lineair).
+  Er blijft een gestippelde lege plek achter.
 - **Elke grens tussen twee buren is één rechte lijn door het midden van de naaf** (de naad), in de
   band en daarbuiten, en ieder houdt er een halve naad van af. Er zijn geen grenzen met een knik
   meer: geen bochten in een rand, geen hap uit een kaart, geen deuk. De vormen zijn bol en hebben
   alleen rechte randen, plus de ronding van de band en van Γ'.
 - **Een stap** (de band loopt met vaste snelheid, de vormen volgen alleen uit de plek op de band;
   terug is precies dezelfde film achterstevoren). De nieuwe held (van boven) en de oude (naar
-  onder) delen de hele stap één grens: de naad tussen hun twee plekken.
-  - Eerste 30%: de oude held kantelt zijn bovenrand van de bovenkant van de kaart naar die gedeelde
-    naad. De nieuwe blijft een wig in de bocht; zijn buitenrand wordt een rechthoek (de ronding
-    krimpt weg) en zijn binnenrand komt los van de band.
-  - Dan komt de nieuwe held naar buiten tussen zijn twee naden: zijn bovenhoek rijdt op de naad met
-    de wig erboven, zijn onderkant ligt op de gedeelde naad met de oude held, die aan de andere kant
-    terug de band in gaat. Zijn bovenrand komt in één beweging naar de lijn van de kaart en schiet er
-    nooit voorbij (geen inzakken en terugveren). Op het moment dat de naad erboven door de hoek van
-    de kaart gaat, is de nieuwe held helemaal los van de band: zijn rechterrand is dan de rand van de
-    kaart en zijn bovenhoek is de hoek van de kaart.
-  - Laatste 30%: zijn onderrand kantelt van de gedeelde naad naar de onderkant van de kaart, terwijl
-    de oude held al een wig in de bocht is en de band in schuift.
-  - De vertrekkende held is dezelfde vorm gespiegeld en terug in de tijd.
+  onder) delen de hele stap één grens: een straal door het midden van de naaf die als een
+  ruitenwisser met vaste snelheid van de bovenhoek naar de onderhoek van de kaart veegt. Alles van
+  de kaart boven die straal is van de nieuwe, alles eronder van de oude, vanaf het eerste frame;
+  er is geen moment waarop de een op de ander wacht.
+  - De nieuwe held ligt tussen de veeg-straal en de naad met de cel erboven. Zijn hals schuift van
+    de binnenrand van de band naar de rand van de kaart (en wordt recht), zijn buitenrand is een
+    afgeronde rechthoek die lineair van Γ' naar de kaart gaat (linkerrand, bovenrand en ronde hoek
+    tegelijk). Zijn linkerrand ligt nooit rechts van waar de straal de bovenrand van de kaart
+    snijdt, dus tussen de twee helden valt geen gat.
+  - De vertrekkende held is dezelfde vorm gespiegeld, maar zijn buitenrand gaat naar de cirkel van
+    de band: hij verdwijnt in zijn plek in de bocht.
+  - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
+    veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
+    zichtbaar knikt.
 - **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
   straal, niet erop. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs hun naad
   bijgesneden (`partition`).

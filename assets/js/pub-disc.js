@@ -214,7 +214,7 @@
      liggen waar de hover ze heen schuift (warp), en een cel onder de muis wordt ook dikker
      (gr): naar binnen en naar buiten, langs zijn eigen naden, dus nooit over een buur. */
   var cellShape = function (s) {
-    var flag = { hidden: false }, a = warp(s - pitch / 2), b = warp(s + pitch / 2), gr = hoverGrow(s);
+    var flag = { hidden: false }, a = bendS(warp(s - pitch / 2)), b = bendS(warp(s + pitch / 2)), gr = hoverGrow(s);
     var outer = edge(a, b, T / 2 + gr, flag), inner = edge(a, b, -T / 2 - gr, flag);
     return { outer: outer, inner: inner.reverse(), hidden: flag.hidden };
   };
@@ -247,6 +247,26 @@
       g += lens[i].v * HOV_R * T * Math.exp(-2 * (u * u) / (pitch * pitch));
     }
     return g;
+  };
+
+  /* ── de bocht rond de held ──
+     De grens tussen de held en de cel erboven (en eronder) is een straal door het midden
+     van de naaf die precies door de hoek van de kaart gaat (KAP, een halve naad opzij).
+     Daarom staan de naden vlak bij de top niet op gelijke afstand: de plek van de held
+     loopt van -KAP tot KAP, de buren worden smaller, vanaf 2,5 cel is alles weer gewoon.
+     Per stuk lineair: elke naad loopt tijdens een stap met vaste snelheid. Zo is de
+     scheiding tussen de vertrekkende en de nieuwe held één straal die in één beweging van
+     de bovenhoek naar de onderhoek van de kaart veegt. */
+  var KAP = 0;
+  var bendU = function (u) {
+    var pa = pitch / rc, h0 = pa / 2, h1 = Math.min(5 * pa / 2, Math.PI / 2 - .05), a = Math.abs(u);
+    if (!(KAP > h0) || KAP >= h1 || a >= h1) { return u; }
+    if (a <= h0) { return u * KAP / h0; }
+    return (u < 0 ? -1 : 1) * (KAP + (a - h0) * (h1 - KAP) / (h1 - h0));
+  };
+  var bendS = function (s) {
+    var w = s - Ltot * Math.round(s / Ltot);
+    return s + rc * bendU(w / rc) - w;
   };
 
   /* Een groeiende cel volgt zijn voorganger: hij wordt afgesneden langs een lijn die
@@ -594,10 +614,25 @@
       }
       return (lo + hi) / 2;
     };
+    /* de buitenrand tussen twee stralen; waar hij sterk buigt (de hoek van Γ') fijner
+       bemonsterd, zodat een ronding nooit als losse facetten zichtbaar wordt */
     var rim = function (p, q, n, R) {
       var a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
       var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), out = [];
-      for (var i = 1; i < n; i++) { var a = a0 + da * i / n, r = R(mod(a, 2 * Math.PI)); out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+      var pt = function (a) { var r = R(mod(a, 2 * Math.PI)); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+      var fine = function (aA, A, aB, B, d) {
+        var aM = (aA + aB) / 2, M = pt(aM), ex = B[0] - A[0], ey = B[1] - A[1], l = Math.hypot(ex, ey) || 1;
+        if (d < 6 && Math.abs((M[0] - A[0]) * ey - (M[1] - A[1]) * ex) / l > .2) {
+          fine(aA, A, aM, M, d + 1); out.push(M); fine(aM, M, aB, B, d + 1);
+        }
+      };
+      var pa0 = a0, P0 = pt(a0);
+      for (var i = 1; i <= n; i++) {
+        var a = a0 + da * i / n, Q = pt(a);
+        fine(pa0, P0, a, Q, 0);
+        if (i < n) { out.push(Q); }
+        pa0 = a; P0 = Q;
+      }
       return out;
     };
     /* De grens tussen cel k (onder) en k+1 (boven): op hun naad, recht naar het midden van
@@ -606,7 +641,7 @@
       k = mod(k, N);
       if (bounds[k]) { return bounds[k]; }
       var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
-      var seamD = Math.PI + warp(D.sp + pitch / 2) / rc, seamU = Math.PI + warp(U.sp - pitch / 2) / rc;
+      var seamD = Math.PI + bendS(warp(D.sp + pitch / 2)) / rc, seamU = Math.PI + bendS(warp(U.sp - pitch / 2)) / rc;
       var sU = seamU, sD = seamD;
       if (SD.out && SU.out) {
         /* twee vormen buiten de band delen één naad, ook in de band: wie op weg terug is
@@ -644,53 +679,68 @@
       var sg = side(ref) >= 0 ? 1 : -1;
       return cut(pts, function (q) { return sg * side(q); });
     };
-    /* De held die van boven komt (of naar boven vertrekt): zijn onderkant ligt op de grens
-       met de andere held, zijn bovenkant op die met de wig erboven. In vier stukken, met
-       alleen rechte randen en zonder deuken:
-       - tot A blijft hij een wig in de bocht (de andere held maakt ruimte), zijn binnenrand
-         wordt recht;
-       - dan komt hij naar buiten tussen zijn twee grenzen (stralen door de naaf): de
-         bovenhoek rijdt op de grens met de wig erboven, de onderkant ligt op de grens met
-         de andere held; de hals schuift naar de rand van de kaart (boven tot DU, onder tot DL);
-       - is een zijde los van de band, dan draait die om zijn punt op de rand van de kaart:
-         de bovenkant naar de rechte rand van de kaart, de onderkant naar de onderrand.
-       Een vertrekkende held is hetzelfde, gespiegeld en terug in de tijd. */
-    var A = .3, DL = 1 - A;
-    /* het moment waarop de naad boven de held door de hoek van de kaart gaat: dan is hij los */
-    var Ec = clamp(1.5 - (cornerAngles().tt - Math.PI) / pa, A + .1, DL);
+    /* De held die van boven komt (of naar boven vertrekt) ligt tussen zijn twee grenzen
+       (stralen door de naaf): onder de veeg-straal die hij met de andere held deelt, boven
+       die met de cel erboven. Van binnen een hals die van de binnenrand van de band naar de
+       rand van de kaart schuift (en recht wordt), van buiten een afgeronde rechthoek die in
+       één beweging van Γ' (E 0) naar de kaart (E 1) gaat: linkerrand, bovenrand en de ronde
+       hoek lineair. Waar de veeg-straal de bovenrand van de kaart snijdt, ligt de linkerrand
+       nooit verder naar rechts: wat van de kaart boven de straal ligt, is van hem (geen gat
+       tussen de twee helden). Een vertrekkende held is hetzelfde, gespiegeld, maar zijn
+       vorm gaat naar de cirkel van de band (hij verdwijnt erin). */
     var heroIn = function (Llo, Lhi, E, back) {
-      var k1 = clamp(E / A, 0, 1), kN = clamp(E / Ec, 0, 1), G1 = outerR(1, 0);
-      /* de rechthoek waar de buitenrand naartoe schuift: de top van de wig (niet lager dan
-         de kaart) en de onderkant (niet hoger dan de kaart) */
-      var bx = { t: Math.min(at(Lhi, sG(Lhi, G1))[1], card.t), b: Math.max(at(Llo, sG(Llo, G1))[1], cb) };
-      if (E <= A) { return wedge(Llo, Lhi, k1, back ? k1 : 1, kN, k1, bx); }
-      var k3L = clamp((E - DL) / (1 - DL), 0, 1);
-      var kx = (E - A) / (1 - A);
-      /* boven: de grens met de wig erboven; is die onder de hoek van de kaart gezakt, dan
-         de lijn evenwijdig eraan door de hoek (de bovenrand ligt dan al op de kaart) */
-      var Up = Lhi;
-      if (at(Lhi, sX(Lhi, X2))[1] > card.t) {
-        Up = [[X2, card.t], [X2 + Lhi.u[0] * FAR, card.t + Lhi.u[1] * FAR]];
-        Up.p = Up[0]; Up.u = Lhi.u;
+      var k1 = clamp(E / .3, 0, 1);
+      var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), E)), NU = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), E));
+      var pts = [NL, [NL[0] + Llo.u[0] * FAR, NL[1] + Llo.u[1] * FAR], [cx - 3 * FAR, cy],
+        [NU[0] + Lhi.u[0] * FAR, NU[1] + Lhi.u[1] * FAR], NU].concat(arcPts(NU, NL, 8, k1));
+      /* begin (E 0): Γ' of de cirkel van de band */
+      var x0 = back ? cx - rOut : X2 + gap, y0 = back ? cy - rOut : cy - Kw.h - Kw.b;
+      var a0 = back ? rOut : Kw.a, b0 = back ? rOut : Kw.b;
+      /* (de rand aan de kant van de tekst is bij een held uit de band op 90% van de stap
+         op de kaart, voordat de tekst terugkomt) */
+      var base = lerp(x0, card.l, E), yT = lerp(y0, card.t, back ? Math.min(1, E / .9) : E), ra = a0 * (1 - E), rb = b0 * (1 - E);
+      /* de veeg-straal op de bovenrand van de kaart (bij E 0 rechts van x0: daar opgeschoven) */
+      var xj = Llo.u[1] < -1e-9 ? Llo.p[0] + Llo.u[0] * (card.t - Llo.p[1]) / Llo.u[1] : -Infinity;
+      var xj0 = X2 + gap / Math.sin(KAP || .5);
+      var pin = xj + (x0 - xj0) * (1 - E);
+      /* de vertrekkende laat dat aan het eind los (in het laatste stuk komt hij toch niet meer
+         bij de hoek): zo is hij uit de kolom van de tekst voordat die terugkomt */
+      if (back) { pin = lerp(base, Math.min(base, pin), smooth((E - .22) / .2)); }
+      var xL = Math.max(card.l, Math.min(base, pin));
+      var R = [[xL, cb], [xL, yT + rb]], XR = cx + FAR, n = 64, i;
+      for (i = 1; i < n; i++) { var f = Math.PI * (1 + .5 * i / n); R.push([xL + ra + ra * Math.cos(f), yT + rb + rb * Math.sin(f)]); }
+      R.push([xL + ra, yT], [XR, yT], [XR, cb]);
+      /* R loopt met de klok (in schermcoördinaten): binnen = rechts van elke rand */
+      for (i = 0; i < R.length && pts.length; i++) {
+        var A0 = R[i], B0 = R[(i + 1) % R.length], ex = B0[0] - A0[0], ey = B0[1] - A0[1];
+        if (ex * ex + ey * ey < 1e-9) { continue; }
+        pts = cut(pts, function (q) { return ex * (q[1] - A0[1]) - ey * (q[0] - A0[0]); });
       }
-      var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), kN)), NU = at(Up, lerp(Up === Lhi ? sR(Up, rIn) : 0, sX(Up, X2), kN));
-      var dL = Llo.u, dU = Up.u;
-      if (k3L > 0) {
-        var yr = lerp(at(Llo, sX(Llo, X2))[1], cb, k3L), yl = lerp(at(Llo, sX(Llo, card.l))[1], cb, k3L);
-        NL = [X2, yr];
-        var lx = card.l - X2, ly = yl - yr, ll = Math.hypot(lx, ly);
-        dL = [lx / ll, ly / ll];
+      return soften(pts);
+    };
+    /* Waar de veeg-straal een rand van de kaart onder een kleine hoek snijdt, zou een rechte
+       rand zichtbaar knikken. Daar komt een ronding (raakt aan beide randen, groeit mee met
+       hoe lang de randen zijn): zo blijft de rand heel. Grote hoeken (die van de kaart, de
+       punt bij de hals) blijven scherp; rondingen die al uit stukjes bestaan, raakt dit niet. */
+    var soften = function (P) {
+      var n = P.length, out = [], i, j;
+      if (n < 4) { return P; }
+      for (i = 0; i < n; i++) {
+        var v = P[i], p = P[(i + n - 1) % n], q = P[(i + 1) % n];
+        var ax = v[0] - p[0], ay = v[1] - p[1], bx = q[0] - v[0], by = q[1] - v[1];
+        var la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        var lm = Math.min(la, lb);
+        if (lm < 6) { out.push(v); continue; }
+        var phi = Math.acos(clamp((ax * bx + ay * by) / (la * lb), -1, 1)) * 180 / Math.PI;
+        var w = smooth((phi - 9) / 4) * smooth((42 - phi) / 10) * smooth((lm - 6) / 10), L = w * Math.min(lm, 320) * .45;
+        if (L < .5) { out.push(v); continue; }
+        var S = [v[0] - ax / la * L, v[1] - ay / la * L], Z = [v[0] + bx / lb * L, v[1] + by / lb * L];
+        for (j = 0; j <= 10; j++) {
+          var f = j / 10, g = 1 - f;
+          out.push([g * g * S[0] + 2 * g * f * v[0] + f * f * Z[0], g * g * S[1] + 2 * g * f * v[1] + f * f * Z[1]]);
+        }
       }
-      var farL = [NL[0] + dL[0] * FAR, NL[1] + dL[1] * FAR], farU = [NU[0] + dU[0] * FAR, NU[1] + dU[1] * FAR];
-      var pts = [NL, farL, [cx - 3 * FAR, cy], farU, NU];
-      /* links: de verre rand schuift van Γ' naar de linkerrand van de kaart */
-      var xL = lerp(X2 + gap, card.l, kx);
-      pts = cut(pts, function (q) { return q[0] - xL; });
-      /* boven: van de top van de wig (niet lager dan de kaart) naar de bovenrand van de kaart */
-      var yT = lerp(bx.t, card.t, kx), yB = lerp(bx.b, cb, kx);
-      pts = cut(pts, function (q) { return q[1] - yT; });
-      pts = cut(pts, function (q) { return yB - q[1]; });
-      return pts;
+      return out;
     };
     var flip = function (q) { return [q[0], 2 * cy - q[1]]; };
     var flipL = function (L) { var B = [flip(L[0]), flip(L[1])]; B.p = B[0]; B.u = [L.u[0], -L.u[1]]; return B; };
@@ -725,7 +775,15 @@
         var z0 = zoom([cbx.l, cbx.t]);
         cbx = { l: z0[0], t: z0[1], w: cbx.w * kz, h: cbx.h * kz };
       }
-      c.po = { pts: pts, cardBox: cbx, E: E };
+      c.po = { pts: pts, cardBox: cbx, E: E, zoom: S.hero && c.id === heroGrowId && heroGrow > 0 };
+    });
+    /* een held onder de muis die begint te vertrekken: de nieuwe komt meteen de kaart in,
+       dus de vergroting wijkt (langs hun grens, een naad ervan af) */
+    outs.forEach(function (c) {
+      if (!c.po.zoom) { return; }
+      outs.forEach(function (o) {
+        if (o !== c && o.po.pts.length >= 3 && c.po.pts.length >= 3 && !clearOf(c.po.pts, [o.po.pts])) { c.po.pts = soften(clipAway(c.po.pts, o.po.pts)); }
+      });
     });
     return boundary;
   };
@@ -974,6 +1032,9 @@
     pitch = Ltot / N;
     neckH = pitch - gap;
     seamS = L1 + Ls + Lr / 2;
+    /* de straal door de bovenhoek van de kaart, een halve naad opzij (zie bendU) */
+    var kdx = cx - (card.l + card.w), kdy = cy - card.t;
+    KAP = Math.atan2(kdy, kdx) + Math.asin(gap / 2 / Math.hypot(kdx, kdy));
 
     hub.style.left = cx + 'px';
     hub.style.top = cy + 'px';
