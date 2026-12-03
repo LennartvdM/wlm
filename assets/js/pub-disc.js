@@ -887,13 +887,16 @@
       T = outerR * .4;
       rc = outerR - T / 2;
       pitch = T * 1.02;
-      funnel = 0;                     /* geen lip: de kaart staat direct voor de band */
+      funnel = card.w * LIP;
       pullX = Math.max(14, T * .24);
       neckX = card.l + card.w + funnel;
       cx = neckX + pullX + gap + outerR;
       if (card.h + capGap + capH <= H - 8 && W - cx >= (small ? T * .3 : pitch * 1.4)) { break; }
     }
     cy = H / 2;
+    /* de band en de naaf blijven waar ze staan; de kaart schuift een lip-lengte de bocht in
+       (er zit geen lip meer tussen kaart en band) */
+    card.l += funnel;
     card.t = clamp(cy - card.h / 2, 4, H - 4 - card.h - capGap - capH);
     stage.style.left = card.l + 'px';
     stage.style.top = (card.t + card.h + capGap) + 'px';
