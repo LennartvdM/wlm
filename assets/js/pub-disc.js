@@ -194,8 +194,7 @@
      niet op de straal maar evenwijdig eraan, dus de rand begint op een afstand die met
      de straal meeschaalt. Zo is de naad aan de binnenkant even breed als aan de buitenkant,
      en ook als een cel naar buiten groeit. */
-  var edge = function (sMid, o, hiddenOut) {
-    var a = sMid - pitch / 2, b = sMid + pitch / 2;
+  var edge = function (a, b, o, hiddenOut) {
     var pa = at(a), pb = at(b);
     var s0 = a + gap / 2 * (pa.curve ? rc / (rc + o) : 1);
     var s1 = b - gap / 2 * (pb.curve ? rc / (rc + o) : 1);
@@ -211,11 +210,43 @@
     return pts;
   };
 
-  /* de vorm van een cel rond s: buitenrand (van a naar b), dan binnenrand terug */
+  /* de vorm van een cel rond s: buitenrand (van a naar b), dan binnenrand terug. De naden
+     liggen waar de hover ze heen schuift (warp), en een cel onder de muis wordt ook dikker
+     (gr): naar binnen en naar buiten, langs zijn eigen naden, dus nooit over een buur. */
   var cellShape = function (s) {
-    var flag = { hidden: false };
-    var outer = edge(s, T / 2, flag), inner = edge(s, -T / 2, flag);
+    var flag = { hidden: false }, a = warp(s - pitch / 2), b = warp(s + pitch / 2), gr = hoverGrow(s);
+    var outer = edge(a, b, T / 2 + gr, flag), inner = edge(a, b, -T / 2 - gr, flag);
     return { outer: outer, inner: inner.reverse(), hidden: flag.hidden };
+  };
+
+  /* ── hover: de cel onder de muis groeit, de keten maakt plaats ──
+     Een vergrootglas op de band: rond de cel onder de muis rekken de naden uit (die cel
+     wordt breder), de buren worden er smaller door, verder weg verandert niets. Elke naad
+     schuift dus, maar blijft één naad tussen twee buren: er overlapt niets. Daarbij wordt de
+     cel zelf dikker, naar de naaf en naar buiten toe. De held groeit naar links en naar
+     boven (rechts ligt Γ', onder de tekst). Aan en uit in HOVER_MS, met een zachte start
+     en landing; tijdens een stap gaat hij uit. */
+  var HOVER_MS = 180, HOV_W = .24, HOV_R = .11, HOV_HERO = .045;
+  var hovAmt = {}, hovTarget = -1, hovRaf = 0, hovLast = 0;
+  var lens = [];              /* per frame: { s: midden, v: sterkte } */
+  var heroGrow = 0, heroGrowId = -1;
+  var warp = function (s) {
+    var out = s, sg = 1.6 * pitch, A = HOV_W / Math.exp(-Math.pow(pitch / (2 * sg), 2));
+    for (var i = 0; i < lens.length; i++) {
+      var u = s - lens[i].s;
+      u -= Ltot * Math.round(u / Ltot);
+      out += lens[i].v * A * u * Math.exp(-(u * u) / (sg * sg));
+    }
+    return out;
+  };
+  var hoverGrow = function (s) {
+    var g = 0;
+    for (var i = 0; i < lens.length; i++) {
+      var u = s - lens[i].s;
+      u -= Ltot * Math.round(u / Ltot);
+      g += lens[i].v * HOV_R * T * Math.exp(-2 * (u * u) / (pitch * pitch));
+    }
+    return g;
   };
 
   /* Een groeiende cel volgt zijn voorganger: hij wordt afgesneden langs een lijn die
@@ -575,7 +606,7 @@
       k = mod(k, N);
       if (bounds[k]) { return bounds[k]; }
       var D = cells[k], U = cells[mod(k + 1, N)], SD = stOf(D), SU = stOf(U);
-      var seamD = Math.PI + D.sp / rc + pa / 2, seamU = Math.PI + U.sp / rc - pa / 2;
+      var seamD = Math.PI + warp(D.sp + pitch / 2) / rc, seamU = Math.PI + warp(U.sp - pitch / 2) / rc;
       var sU = seamU, sD = seamD;
       if (SD.out && SU.out) {
         /* twee vormen buiten de band delen één naad, ook in de band: wie op weg terug is
@@ -592,9 +623,9 @@
     };
     /* een wig: tussen twee grenzen, van de binnenrand van de band (een boog, met flat 1
        recht) tot de buitenrand (naar rato van g van de band tot Γ') */
-    var wedge = function (Llo, Lhi, flat, g, kIn, box, bx) {
-      var R = outerR(g, box || 0, bx);
-      var a0 = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), kIn || 0)), a1 = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), kIn || 0));
+    var wedge = function (Llo, Lhi, flat, g, kIn, box, bx, gr) {
+      var R = outerR(g, box || 0, bx), ri = rIn - (gr || 0);
+      var a0 = at(Llo, lerp(sR(Llo, ri), sX(Llo, X2), kIn || 0)), a1 = at(Lhi, lerp(sR(Lhi, ri), sX(Lhi, X2), kIn || 0));
       var b0 = at(Llo, sG(Llo, R)), b1 = at(Lhi, sG(Lhi, R));
       return [a0, b0].concat(rim(b0, b1, 36, R), [b1, a1], arcPts(a1, a0, 6, flat));
     };
@@ -675,13 +706,26 @@
       var lo = boundary(c.id - 1).lo, hi = boundary(c.id).hi;   /* van de grens eronder de bovenkant, van die erboven de onderkant */
       var pts, E = 0;
       if (!S.hero) {
-        pts = wedge(lo, hi, 0, S.g);
+        pts = wedge(lo, hi, 0, S.g, 0, 0, null, hoverGrow(c.sp));
       } else {
         E = S.E;
         if (c.exitX < 0) { pts = heroIn(lo, hi, E, false); }
         else { pts = heroIn(flipL(hi), flipL(lo), E, true).map(flip).reverse(); }
       }
-      c.po = { pts: pts, cardBox: S.hero ? { l: card.l, t: card.t, w: card.w, h: card.h } : null, E: E };
+      var cbx = S.hero ? { l: card.l, t: card.t, w: card.w, h: card.h } : null;
+      if (S.hero && c.id === heroGrowId && heroGrow > 0) {
+        /* de held onder de muis: geschaald om zijn hoek rechtsonder (X2, onderkant van de
+           kaart), dus groter naar links en naar boven. Rechts van X2 ligt Γ' (wat daar
+           staat, komt nooit links van X2 + naad), onder de kaart de tekst: daar komt hij
+           niet. Begint er een stap, dan is hij in de eerste 30% (de nieuwe held is dan nog
+           een wig rechts van X2) alweer op zijn maat. */
+        var kz = 1 + heroGrow * HOV_HERO;
+        var zoom = function (q) { return [X2 - (X2 - q[0]) * kz, cb - (cb - q[1]) * kz]; };
+        pts = pts.map(zoom);
+        var z0 = zoom([cbx.l, cbx.t]);
+        cbx = { l: z0[0], t: z0[1], w: cbx.w * kz, h: cbx.h * kz };
+      }
+      c.po = { pts: pts, cardBox: cbx, E: E };
     });
     return boundary;
   };
@@ -705,6 +749,20 @@
      tekst en elkaar niet raken. */
   var render = function () {
     var k, cell, changed = null;
+    /* de vergrootglazen van dit frame (cel onder de muis, of die net losgelaten is) */
+    lens = [];
+    heroGrow = 0;
+    heroGrowId = -1;
+    for (var hid in hovAmt) {
+      var hv = smooth(hovAmt[hid]);
+      hid = +hid;
+      if (!(hv > 0) || hid >= N) { continue; }
+      /* de held onder de muis (in rust), of diezelfde held als hij vertrekt; een cel die
+         onder de muis lag en nu held wordt, houdt zijn vergrootglas tot dat uit is */
+      var hHero = tween ? hid === origin : hid === mod(step, N);
+      if (hHero) { heroGrow = hv; heroGrowId = hid; continue; }
+      lens.push({ s: -place_d(hid, false) * pitch, v: hv });
+    }
     for (k = 0; k < N; k++) {
       cell = cells[k];
       /* plaats van cel k op de baan t.o.v. de top (s neemt toe naar boven). De band
@@ -956,6 +1014,7 @@
     if (!tween) { return; }
     if (!tween.start) { tween.start = now; }
     var x = Math.min(1, (now - tween.start) / tween.ms);
+    hoverStep(now);
     beltPos = x >= 1 ? tween.to : tween.from + (tween.to - tween.from) * x;
     if (btween) {
       var xb = clamp((now - tween.start - btween.delay) / btween.ms, 0, 1);
@@ -998,6 +1057,9 @@
       root.classList.add('is-spinning');
       raf = requestAnimationFrame(tick);
       hubPreview(null);
+      hovTarget = -1;
+      if (hovRaf) { cancelAnimationFrame(hovRaf); hovRaf = 0; }
+      hovLast = 0;
     }
   };
 
@@ -1103,12 +1165,40 @@
       lastX = event.clientX; lastY = event.clientY;
       var t = event.target.closest && event.target.closest('.pub-disc__tile');
       hubPreview(t ? t.__cell : null);
+      setHover(t ? t.__cell : null);
     });
     win.addEventListener('pointermove', function (event) { lastX = event.clientX; lastY = event.clientY; });
-    win.addEventListener('pointerleave', function () { lastX = -1; hubPreview(null); });
+    win.addEventListener('pointerleave', function () { lastX = -1; hubPreview(null); setHover(null); });
   }
+  /* de schaal-hover: per cel een sterkte van 0 tot 1, lineair in HOVER_MS (zacht weergegeven) */
+  var hoverStep = function (now) {
+    var dt = hovLast ? Math.min(64, now - hovLast) : 16, busy = false;
+    hovLast = now;
+    for (var id in hovAmt) {
+      var goal = +id === hovTarget && !tween ? 1 : 0, a = hovAmt[id];
+      a = clamp(a + (goal > a ? 1 : -1) * dt / (tween ? HOVER_MS / 2 : HOVER_MS), 0, 1);
+      if (goal === 0 && a <= 0) { delete hovAmt[id]; continue; }
+      hovAmt[id] = a;
+      if (a !== goal) { busy = true; }
+    }
+    return busy;
+  };
+  var hoverLoop = function (now) {
+    hovRaf = 0;
+    if (raf) { return; }
+    var busy = hoverStep(now);
+    render();
+    if (busy) { hovRaf = requestAnimationFrame(hoverLoop); } else { hovLast = 0; }
+  };
+  var setHover = function (cell) {
+    var id = cell && !raf && !reduceMotion ? cell.id : -1;
+    if (id === hovTarget) { return; }
+    hovTarget = id;
+    if (id >= 0 && !(id in hovAmt)) { hovAmt[id] = 0; }
+    if (!raf && !hovRaf) { hovLast = 0; hovRaf = requestAnimationFrame(hoverLoop); }
+  };
   /* na een stap: wat ligt er nu onder de muis */
-  var rehover = function () { hubPreview(lastX >= 0 ? cellAt(lastX, lastY) : null); };
+  var rehover = function () { var c = lastX >= 0 ? cellAt(lastX, lastY) : null; hubPreview(c); setHover(c); };
 
   /* touch: horizontale veeg stapt, verticaal blijft gewoon scrollen (touch-action: pan-y) */
   var drag = null;
@@ -1179,7 +1269,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack, geo: { cx: cx, cy: cy, rc: rc, T: T, gap: gap, card: card, pitch: pitch } };
+      return { lens: lens, heroGrow: heroGrow, heroGrowId: heroGrowId, polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: bottomPos, fellBack: fellBack, geo: { cx: cx, cy: cy, rc: rc, T: T, gap: gap, card: card, pitch: pitch } };
     }
   };
 })();

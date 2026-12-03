@@ -133,10 +133,14 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
   niet; de onderste band hoeft daar niet op de bovenste te passen.
 - **Hover.** Het hele rad onder de muis: de band komt een tikje los van het papier (schaduw) en de
-  naaf krijgt een gele ring; de hint naast de tekst wordt groen. Een cel onder de muis: gele rand
-  langs zijn vorm, iets lichter en iets omhoog, en de naaf toont zijn jaar. De held: diepere schaduw,
-  en zijn titel eronder licht op. Alleen de vorm zelf vangt de muis (de vakken eromheen niet), en
-  tijdens een stap rust de hover van de cellen.
+  naaf zwelt iets op; de hint naast de tekst wordt groen. De cel onder de muis **groeit**, en de
+  keten maakt plaats: rond die cel schuiven de naden uit elkaar (een vergrootglas op de band),
+  de buren worden smaller, verder weg verandert niets. Elke naad blijft één naad tussen twee
+  buren, dus er overlapt niets en de naden blijven 6 px. De cel wordt ook dikker, naar de naaf
+  en naar buiten, langs zijn eigen naden. De naaf toont dan het jaar van die cel. De held groeit
+  om zijn hoek rechtsonder (naar links en naar boven: rechts ligt Γ', onder de tekst), met een
+  diepere schaduw, en zijn titel eronder licht op. Aan en uit in 180 ms; tijdens een stap gaat
+  het vergrootglas in de eerste 30% uit. Alleen de vorm zelf vangt de muis, niet het vak eromheen.
 - Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
