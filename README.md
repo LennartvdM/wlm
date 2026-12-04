@@ -112,13 +112,16 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     afgeronde rechthoek die lineair van Γ' naar de kaart gaat (linkerrand, bovenrand en ronde hoek
     tegelijk). Zijn linkerrand ligt nooit rechts van waar de straal de bovenrand van de kaart
     snijdt, dus tussen de twee helden valt geen gat.
-  - De vertrekkende held (de band onder in) is geen gespiegelde intrede. Hij blijft een rechthoek,
-    de kaart: de veeg-straal duwt hem omlaag (zijn bovenrand blijft net onder de straal, waar die
-    het laagst over de kaart loopt) en wat onder de kaart komt, valt weg: de onderrand van de kaart
-    is het masker. In het laatste deel van de stap (`EXIT_HOLD`, 45%) staat hij stil en krimpt die
-    rechthoek in één beweging naar zijn plek in de band (naar het vak om die cel; de hals gaat naar
-    de binnenrand en een cirkel om de naaf naar de buitenrand van de band). De omslag schuift heel
-    mee onder het masker en krimpt mee. Omhoog is dezelfde film achterstevoren (`exitShape`).
+  - De vertrekkende held (de band onder in) is geen gespiegelde intrede. Zijn bovenrand is de
+    veeg-straal zelf; de omslag houdt zijn maat en wordt omlaag geduwd waar de straal hem raakt (het
+    hoogste punt van de straal boven de kaart), dus er valt nooit een gat tussen de twee helden. De
+    onderrand van de kaart is het masker: de omslag loopt de kaart uit en wat over blijft, krimpt naar
+    de hoek rechtsonder, waar net naast zijn plek in de band ligt. In het laatste deel van de stap
+    (`EXIT_HOLD`, 30%) schuift de hals naar de binnenrand, sluit een cirkel om de naaf zich tot de
+    buitenrand van de band en krimpt de omslag naar het vak van die cel. De vorm wordt per straal
+    vanuit de naaf opgebouwd (hals tot de dichtstbijzijnde van masker, omslag en cirkel); rechts van
+    de kaart is het masker een parabool die vlak uit de onderrand komt, dus nergens een hap. De vorm
+    ligt altijd binnen de omslag. Omhoog is dezelfde film achterstevoren (`exitShape`).
   - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
@@ -159,6 +162,7 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
   enkel frame iets overlapt, dat de naden overal 6 px zijn en dat geen vorm verspringt.
+- Komt de schijf in beeld, dan staat hij al stil op de held: geen aanloop.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell
