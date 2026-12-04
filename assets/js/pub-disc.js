@@ -425,6 +425,7 @@
   /* de vertrekkende held: zijn plek neemt de voorsprong van de onderste band snel over
      (hij schuift de vrijgekomen ruimte in), zijn vorm krimpt rustig over de hele stap */
   var HERO_RAMP = 4;
+  var EXIT_HOLD = .45;     /* een held die de band onder in gaat, krimpt pas in dit laatste deel van de stap */
   var EXIT_PACE = 1;       /* de vertrekkende held krimpt over de hele stap (1/EXIT_PACE ervan) */
   var place_d = function (k, hero) {
     var d = offset(k);
@@ -690,6 +691,10 @@
        tussen de twee helden). Een vertrekkende held is hetzelfde, gespiegeld, maar zijn
        vorm gaat naar de cirkel van de band (hij verdwijnt erin). */
     var heroIn = function (Llo, Lhi, E, back) {
+      /* een held die de band onder in gaat (of eruit komt): houdt de vorm van de kaart, de
+         veeg-straal snijdt hem af en zijn omslag schuift omlaag (zie partition); pas in het
+         laatste stuk krimpt hij naar zijn plek in de band */
+      if (back) { E = Math.min(1, E / EXIT_HOLD); }
       var k1 = clamp(E / .3, 0, 1);
       var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), E)), NU = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), E));
       var pts = [NL, [NL[0] + Llo.u[0] * FAR, NL[1] + Llo.u[1] * FAR], [cx - 3 * FAR, cy],
@@ -697,17 +702,12 @@
       /* begin (E 0): Γ' of de cirkel van de band */
       var x0 = back ? cx - rOut : X2 + gap, y0 = back ? cy - rOut : cy - Kw.h - Kw.b;
       var a0 = back ? rOut : Kw.a, b0 = back ? rOut : Kw.b;
-      /* (de rand aan de kant van de tekst is bij een held uit de band op 90% van de stap
-         op de kaart, voordat de tekst terugkomt) */
-      var base = lerp(x0, card.l, E), yT = lerp(y0, card.t, back ? Math.min(1, E / .9) : E), ra = a0 * (1 - E), rb = b0 * (1 - E);
-      /* de veeg-straal op de bovenrand van de kaart (bij E 0 rechts van x0: daar opgeschoven) */
+      var base = lerp(x0, card.l, E), yT = lerp(y0, card.t, E), ra = a0 * (1 - E), rb = b0 * (1 - E);
+      /* de veeg-straal op de bovenrand van de kaart (bij E 0 rechts van x0: daar opgeschoven);
+         de nieuwe held komt nooit minder ver naar links dan die: geen gat tussen de helden */
       var xj = Llo.u[1] < -1e-9 ? Llo.p[0] + Llo.u[0] * (card.t - Llo.p[1]) / Llo.u[1] : -Infinity;
       var xj0 = X2 + gap / Math.sin(KAP || .5);
-      var pin = xj + (x0 - xj0) * (1 - E);
-      /* de vertrekkende laat dat aan het eind los (in het laatste stuk komt hij toch niet meer
-         bij de hoek): zo is hij uit de kolom van de tekst voordat die terugkomt */
-      if (back) { pin = lerp(base, Math.min(base, pin), smooth((E - .22) / .2)); }
-      var xL = Math.max(card.l, Math.min(base, pin));
+      var xL = back ? Math.max(card.l, base) : Math.max(card.l, Math.min(base, xj + (x0 - xj0) * (1 - E)));
       var R = [[xL, cb], [xL, yT + rb]], XR = cx + FAR, n = 64, i;
       for (i = 1; i < n; i++) { var f = Math.PI * (1 + .5 * i / n); R.push([xL + ra + ra * Math.cos(f), yT + rb + rb * Math.sin(f)]); }
       R.push([xL + ra, yT], [XR, yT], [XR, cb]);
@@ -764,6 +764,18 @@
         else { pts = heroIn(flipL(hi), flipL(lo), E, true).map(flip).reverse(); }
       }
       var cbx = S.hero ? { l: card.l, t: card.t, w: card.w, h: card.h } : null;
+      if (S.hero && c.exitX >= 0) {
+        /* De held onder de veeg-straal: zijn omslag wordt omlaag geduwd, schuift de kaart uit
+           (wat onder de kaart komt, valt weg) en krimpt pas aan het eind (EXIT_HOLD). Hij
+           begint te schuiven zodra de straal de linkerbovenhoek voorbij is, eerst zacht, en
+           blijft overal tot aan de straal: er komt nooit papier tussen straal en omslag. */
+        var th0 = Math.atan2(cy - card.t, cx - card.l), t0 = clamp((KAP - th0) / (2 * KAP), 0, .9);
+        var q = clamp((1 - E - t0) / (1 - t0), 0, 1);
+        var yAt = function (x) { return hi.p[1] + hi.u[1] * (x - hi.p[0]) / hi.u[0]; };
+        var room = Math.max(0, Math.min(yAt(card.l), yAt(X2)) - card.t);
+        cbx.t += Math.min(room, card.h * q * q * (2 - q));
+        E = Math.min(1, E / EXIT_HOLD);
+      }
       if (S.hero && c.id === heroGrowId && heroGrow > 0) {
         /* de held onder de muis: geschaald om zijn hoek rechtsonder (X2, onderkant van de
            kaart), dus groter naar links en naar boven. Rechts van X2 ligt Γ' (wat daar
@@ -887,7 +899,7 @@
        vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
     /* vrij vóórdat de tekst verschijnt (.85), en pas als de vertrekkende held weer in de
        bocht is (dan staat er niets meer onder de kaart) */
-    var showCap = smooth((cells[target].e - .825) / .025);
+    var showCap = smooth((cells[target].e - .915) / .025);
     var nl = capBox.l + navBox.l, nt = capBox.t + navBox.t, nr = nl + navBox.w, nb = nt + navBox.h;
     var cl = capBox.l, ct = capBox.t, cr = capBox.l + capBox.w, cbm = Math.max(capBox.t + capBox.h, nb);
     var rl = nl + (cl - nl) * showCap, rt = nt + (ct - nt) * showCap, rr = nr + (cr - nr) * showCap, rb = nb + (cbm - nb) * showCap;
@@ -959,7 +971,7 @@
     var near = mod(Math.round(beltPos), N);
     var lead = cells[cells[target].e > .5 ? target : near];
     if (lead.idx !== shownIdx) { caption(lead.idx); }
-    var show = smooth((cells[target].e - .85) / .15).toFixed(3);
+    var show = smooth((cells[target].e - .94) / .06).toFixed(3);
     if (show !== heroText.__show) { heroText.__show = show; heroText.style.opacity = show; heroFacts.style.opacity = show; }
   };
 

@@ -112,8 +112,13 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     afgeronde rechthoek die lineair van Γ' naar de kaart gaat (linkerrand, bovenrand en ronde hoek
     tegelijk). Zijn linkerrand ligt nooit rechts van waar de straal de bovenrand van de kaart
     snijdt, dus tussen de twee helden valt geen gat.
-  - De vertrekkende held is dezelfde vorm gespiegeld, maar zijn buitenrand gaat naar de cirkel van
-    de band: hij verdwijnt in zijn plek in de bocht.
+  - De vertrekkende held (de band onder in) is geen gespiegelde intrede. Hij houdt de vorm van de
+    kaart: de veeg-straal snijdt hem van boven af en zijn omslag wordt omlaag geduwd. Wat onder de
+    kaart komt, valt weg. Het schuiven begint zacht zodra de straal de linkerbovenhoek voorbij is,
+    en de omslag blijft overal tot aan de straal (nooit papier ertussen). Pas in het laatste deel
+    van de stap (`EXIT_HOLD`, 45%) krimpt hij naar zijn plek in de band. Omhoog is dezelfde film
+    achterstevoren: de cel uit de band groeit eerst tot kaart en schuift dan omhoog op zijn plek.
+  - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
     zichtbaar knikt.
