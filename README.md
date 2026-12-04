@@ -121,7 +121,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     buitenrand van de band en krimpt de omslag naar het vak van die cel. De vorm wordt per straal
     vanuit de naaf opgebouwd (hals tot de dichtstbijzijnde van masker, omslag en cirkel); rechts van
     de kaart is het masker een parabool die vlak uit de onderrand komt, dus nergens een hap. De vorm
-    ligt altijd binnen de omslag. Omhoog is dezelfde film achterstevoren (`exitShape`).
+    ligt altijd binnen de omslag. Dat laatste deel volgt de veeg zelf (hoe ver de omslag de kaart
+    uit is), niet alleen de klok van de stap: zo loopt het ook goed bij een run van meer stappen
+    (een veeg op een trackpad), waar de cel boven hem geen held is. Omhoog is dezelfde film
+    achterstevoren (`exitShape`).
   - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
@@ -162,7 +165,10 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
 - `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
   enkel frame iets overlapt, dat de naden overal 6 px zijn en dat geen vorm verspringt.
-- Komt de schijf in beeld, dan staat hij al stil op de held: geen aanloop.
+- Komt de schijf in beeld, dan staat hij al stil op de held: geen aanloop. Wie er al scrollend
+  aankomt, is nog met de pagina bezig: die beweging (ook de uitloop van een trackpad of een
+  doordraaiend wiel) laat de band niet draaien. De band luistert pas als de pagina stil staat en het
+  wiel even (`QUIET_MS`, 220 ms) heeft gezwegen; tot dan slikt hij het wiel in.
 - Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
 
 ## De Monitor-scrollytell

@@ -753,10 +753,14 @@
        krimpt de omslag naar het vak van die cel. De vorm ligt altijd binnen de omslag.
        Geeft de vorm en het vak van de omslag. */
     var exitShape = function (c, Llo, Lhi, E) {
-      var u = 1 - E, sh = clamp((u - (1 - EXIT_HOLD)) / EXIT_HOLD, 0, 1);
       var yAt = function (L, x) { return L.p[1] + L.u[1] * (x - L.p[0]) / L.u[0]; };
       var dy = clamp(Math.min(yAt(Lhi, card.l), yAt(Lhi, X2)) - card.t, 0, card.h);
-      var sp = c.shapeNow.outer.concat(c.shapeNow.inner), cb2 = bbox(sp);
+      /* het laatste deel volgt de veeg zelf (hoe ver de omslag de kaart uit is), niet alleen de
+         klok van de stap: bij een run van meer stappen lopen die twee niet gelijk */
+      var u = Math.max(1 - E, dy / card.h), sh = clamp((u - (1 - EXIT_HOLD)) / EXIT_HOLD, 0, 1);
+      /* zijn plek in de band, tussen zijn twee grenzen van nu */
+      var wl = at(Llo, sR(Llo, rOut)), wu = at(Lhi, sR(Lhi, rOut));
+      var sp = [at(Llo, sR(Llo, rIn)), wl].concat(arcPts(wl, wu, 12, 0), [wu, at(Lhi, sR(Lhi, rIn))]), cb2 = bbox(sp);
       var C0 = { l: card.l, t: card.t + dy, w: card.w, h: card.h };
       var cov = { l: lerp(C0.l, cb2.l, sh), t: lerp(C0.t, cb2.t, sh), w: lerp(C0.w, cb2.w, sh), h: lerp(C0.h, cb2.h, sh) };
       var k = 1 - sh, i;
@@ -778,17 +782,19 @@
         }
         if (rM === Infinity && dy2 > 1e-9) { rt = y0 / dy2; if (rt >= rX) { rM = rt; } }
         /* het vak van de omslag */
-        var tN = 0, tF = Infinity, ok = true;
-        [[dx, cx, cov.l, cov.l + cov.w], [dy2, cy, cov.t, cov.t + cov.h]].forEach(function (S) {
+        /* (welke zijde van het vak telt mee: zo vindt het zoeken hieronder ook de hoeken ervan) */
+        var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
+        [[dx, cx, cov.l, cov.l + cov.w], [dy2, cy, cov.t, cov.t + cov.h]].forEach(function (S, ax) {
           if (Math.abs(S[0]) < 1e-12) { if (S[1] < S[2] || S[1] > S[3]) { ok = false; } return; }
           var t1 = (S[2] - S[1]) / S[0], t2 = (S[3] - S[1]) / S[0];
-          tN = Math.max(tN, Math.min(t1, t2)); tF = Math.min(tF, Math.max(t1, t2));
+          if (Math.min(t1, t2) > tN) { tN = Math.min(t1, t2); sN = ax; }
+          if (Math.max(t1, t2) < tF) { tF = Math.max(t1, t2); sF = ax; }
         });
         if (!ok) { tF = -1; }
         var neck = lerp(rIn, rX, k), lo = neck, li = 0, hi = Rd, hiI = 0;
-        if (tN > lo) { lo = tN; li = 1; }
+        if (tN > lo) { lo = tN; li = 1 + sN; }
         if (rM < hi) { hi = rM; hiI = 1; }
-        if (tF < hi) { hi = tF; hiI = 2; }
+        if (tF < hi) { hi = tF; hiI = 2 + sF; }
         return { lo: lo, hi: hi, li: li, hiI: hiI };
       };
       var ang = function (L) { return mod(Math.atan2(L.u[1], L.u[0]), 2 * Math.PI); };
@@ -817,15 +823,28 @@
       if (!best || best.length < 2) { return { pts: [], cov: cov }; }
       var outer = best.map(function (o) { return polar(o.t, o.R.hi); });
       var inner = best.map(function (o) { return polar(o.t, o.R.lo); }).reverse();
-      var pts = outer.concat(inner), q2 = [];
-      /* rechte stukken: één lijnstuk */
-      for (i = 0; i < pts.length; i++) {
-        var pp = pts[(i + pts.length - 1) % pts.length], v = pts[i], nx = pts[(i + 1) % pts.length];
-        var cr = (v[0] - pp[0]) * (nx[1] - v[1]) - (v[1] - pp[1]) * (nx[0] - v[0]);
-        var ll = Math.hypot(v[0] - pp[0], v[1] - pp[1]) * Math.hypot(nx[0] - v[0], nx[1] - v[1]);
-        if (ll > 1e-9 && Math.abs(cr) / ll > 2e-5) { q2.push(v); } else if (ll <= 1e-9) { continue; }
+      /* uitdunnen (Douglas-Peucker, 0,15 px): rechte stukken worden één lijnstuk, hoeken blijven
+         precies, rondingen houden alleen de punten die ze nodig hebben */
+      var raw = outer.concat(inner), pts = [], far = 0, fd = -1;
+      raw.forEach(function (q, j) { var d2 = Math.hypot(q[0] - raw[0][0], q[1] - raw[0][1]); if (d2 > fd) { fd = d2; far = j; } });
+      var thin = function (A) {
+        var keep = [], st = [[0, A.length - 1]];
+        keep[0] = keep[A.length - 1] = true;
+        while (st.length) {
+          var se = st.pop(), s0 = se[0], e0 = se[1], mx = 0, mi = -1;
+          var ex = A[e0][0] - A[s0][0], ey = A[e0][1] - A[s0][1], el = Math.hypot(ex, ey);
+          for (var j = s0 + 1; j < e0; j++) {
+            var d = el > 1e-9 ? Math.abs((A[j][0] - A[s0][0]) * ey - (A[j][1] - A[s0][1]) * ex) / el : Math.hypot(A[j][0] - A[s0][0], A[j][1] - A[s0][1]);
+            if (d > mx) { mx = d; mi = j; }
+          }
+          if (mx > .15) { keep[mi] = true; st.push([s0, mi], [mi, e0]); }
+        }
+        return A.filter(function (q, j) { return keep[j]; });
+      };
+      if (far > 0) {
+        var h1 = thin(raw.slice(0, far + 1)), h2 = thin(raw.slice(far).concat([raw[0]]));
+        pts = h1.concat(h2.slice(1, -1));
       }
-      pts = q2;
       var pm = (pa + pb) / 2, ref = polar(pm, (rIn + Rd) / 2);
       pts = cutLine(pts, Llo.p, Llo.u, ref);
       pts = cutLine(pts, Lhi.p, Lhi.u, ref);
@@ -1292,10 +1311,30 @@
     return !event.ctrlKey && overDisc(event.clientX, event.clientY);
   };
 
+  /* Wie al scrollend bij de schijf aankomt, is nog met de pagina bezig: die beweging (ook de
+     uitloop van een trackpad of een doordraaiend wiel) mag de band niet laten draaien. De band
+     luistert pas als de pagina stil staat en het wiel even (QUIET_MS) heeft gezwegen; tot dan
+     slikt hij het wiel in (de pagina schiet dus ook niet door). Scrolt de pagina weer, of gaat
+     het wiel ergens anders heen, dan begint dat opnieuw. */
+  var QUIET_MS = 220;
+  var wheelReady = false, wheelAt = 0, wheelGap = Infinity, pageMovedAt = 0;
+  document.addEventListener('wheel', function (event) {
+    var now = Date.now();
+    wheelGap = now - wheelAt;
+    wheelAt = now;
+    if (!ownsWheel(event)) { wheelReady = false; }
+  }, { capture: true, passive: true });
+  window.addEventListener('scroll', function () { pageMovedAt = Date.now(); wheelReady = false; }, { passive: true });
+
   var bucket = 0, bucketAt = 0;
   win.addEventListener('wheel', function (event) {
     if (!ownsWheel(event)) { return; }
     event.preventDefault();
+    if (!wheelReady) {
+      if (wheelGap < QUIET_MS || Date.now() - pageMovedAt < QUIET_MS) { return; }
+      wheelReady = true;
+      bucket = 0;
+    }
     root.classList.add('is-armed');
     var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
     var delta = (Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * unit;
