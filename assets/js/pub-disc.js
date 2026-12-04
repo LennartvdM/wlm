@@ -690,24 +690,19 @@
        nooit verder naar rechts: wat van de kaart boven de straal ligt, is van hem (geen gat
        tussen de twee helden). Een vertrekkende held is hetzelfde, gespiegeld, maar zijn
        vorm gaat naar de cirkel van de band (hij verdwijnt erin). */
-    var heroIn = function (Llo, Lhi, E, back) {
-      /* een held die de band onder in gaat (of eruit komt): houdt de vorm van de kaart, de
-         veeg-straal snijdt hem af en zijn omslag schuift omlaag (zie partition); pas in het
-         laatste stuk krimpt hij naar zijn plek in de band */
-      if (back) { E = Math.min(1, E / EXIT_HOLD); }
+    var heroIn = function (Llo, Lhi, E) {
       var k1 = clamp(E / .3, 0, 1);
       var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), E)), NU = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), E));
       var pts = [NL, [NL[0] + Llo.u[0] * FAR, NL[1] + Llo.u[1] * FAR], [cx - 3 * FAR, cy],
         [NU[0] + Lhi.u[0] * FAR, NU[1] + Lhi.u[1] * FAR], NU].concat(arcPts(NU, NL, 8, k1));
-      /* begin (E 0): Γ' of de cirkel van de band */
-      var x0 = back ? cx - rOut : X2 + gap, y0 = back ? cy - rOut : cy - Kw.h - Kw.b;
-      var a0 = back ? rOut : Kw.a, b0 = back ? rOut : Kw.b;
+      /* begin (E 0): Γ' */
+      var x0 = X2 + gap, y0 = cy - Kw.h - Kw.b, a0 = Kw.a, b0 = Kw.b;
       var base = lerp(x0, card.l, E), yT = lerp(y0, card.t, E), ra = a0 * (1 - E), rb = b0 * (1 - E);
       /* de veeg-straal op de bovenrand van de kaart (bij E 0 rechts van x0: daar opgeschoven);
          de nieuwe held komt nooit minder ver naar links dan die: geen gat tussen de helden */
       var xj = Llo.u[1] < -1e-9 ? Llo.p[0] + Llo.u[0] * (card.t - Llo.p[1]) / Llo.u[1] : -Infinity;
       var xj0 = X2 + gap / Math.sin(KAP || .5);
-      var xL = back ? Math.max(card.l, base) : Math.max(card.l, Math.min(base, xj + (x0 - xj0) * (1 - E)));
+      var xL = Math.max(card.l, Math.min(base, xj + (x0 - xj0) * (1 - E)));
       var R = [[xL, cb], [xL, yT + rb]], XR = cx + FAR, n = 64, i;
       for (i = 1; i < n; i++) { var f = Math.PI * (1 + .5 * i / n); R.push([xL + ra + ra * Math.cos(f), yT + rb + rb * Math.sin(f)]); }
       R.push([xL + ra, yT], [XR, yT], [XR, cb]);
@@ -718,6 +713,66 @@
         pts = cut(pts, function (q) { return ex * (q[1] - A0[1]) - ey * (q[0] - A0[0]); });
       }
       return soften(pts);
+    };
+    /* een vorm afknippen op een cirkel om de naaf (straal Rd): wat erbuiten valt, wordt de
+       boog van die cirkel */
+    var clipDisk = function (P, Rd) {
+      var n = P.length, i, k0 = -1;
+      for (i = 0; i < n; i++) { if (radius(P[i]) <= Rd) { k0 = i; break; } }
+      if (k0 < 0) { return []; }
+      var Q = P.slice(k0).concat(P.slice(0, k0)), out = [], exitP = null;
+      var hits = function (a, b) {
+        var dx = b[0] - a[0], dy = b[1] - a[1], fx = a[0] - cx, fy = a[1] - cy;
+        var A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - Rd * Rd, D = B * B - 4 * A * C;
+        if (D < 0 || A < 1e-12) { return []; }
+        var sq = Math.sqrt(D), r = [(-B - sq) / (2 * A), (-B + sq) / (2 * A)].filter(function (t) { return t > 0 && t < 1; });
+        return r.map(function (t) { return [a[0] + dx * t, a[1] + dy * t]; });
+      };
+      var arc = function (p, q) {
+        var a0 = Math.atan2(p[1] - cy, p[0] - cx), a1 = Math.atan2(q[1] - cy, q[0] - cx);
+        var da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), m = Math.max(2, Math.ceil(Math.abs(da) * Rd / 5));
+        for (var j = 1; j < m; j++) { var a = a0 + da * j / m; out.push([cx + Rd * Math.cos(a), cy + Rd * Math.sin(a)]); }
+      };
+      for (i = 0; i < n; i++) {
+        var a = Q[i], b = Q[(i + 1) % n], ia = radius(a) <= Rd, ib = radius(b) <= Rd;
+        if (ia) { out.push(a); }
+        var X = hits(a, b);
+        if (ia && !ib) { out.push(X[0] || b); exitP = X[0] || b; }
+        else if (!ia && ib) { var Y = X[0] || a; if (exitP) { arc(exitP, Y); } out.push(Y); exitP = null; }
+        else if (!ia && !ib && X.length === 2) { if (exitP) { arc(exitP, X[0]); } out.push(X[0], X[1]); exitP = X[1]; }
+      }
+      return out;
+    };
+    /* De held die de band onder in gaat (of er omhoog uit komt: dezelfde film achterstevoren)
+       houdt de vorm van de kaart. De veeg-straal duwt hem omlaag: zijn bovenrand blijft net onder
+       de straal (waar die het laagst over de kaart loopt), en wat onder de kaart komt, valt weg
+       (de onderrand van de kaart is het masker). In het laatste deel (EXIT_HOLD) staat hij stil
+       en krimpt die rechthoek in één beweging naar zijn plek in de band: naar het vak om die
+       cel, de hals naar de binnenrand, en een cirkel om de naaf naar de buitenrand van de band.
+       Geeft de vorm en het vak van de omslag (de omslag zelf schuift heel mee, onder het masker). */
+    var exitShape = function (c, Llo, Lhi, E) {
+      var u = 1 - E, tA = 1 - EXIT_HOLD, sh = clamp((u - tA) / EXIT_HOLD, 0, 1);
+      var yAt = function (L, x) { return L.p[1] + L.u[1] * (x - L.p[0]) / L.u[0]; };
+      var thA = KAP * (1 - 2 * tA);
+      var dyA = Math.max(0, cy - (thA < 0 ? cx - card.l : cx - X2) * Math.tan(thA) - card.t);
+      var dy = Math.min(dyA, Math.max(0, Math.max(yAt(Lhi, card.l), yAt(Lhi, X2)) - card.t));
+      if (sh > 0) { dy = dyA; }
+      var sp = c.shapeNow.outer.concat(c.shapeNow.inner), cb2 = bbox(sp);
+      var B0 = { l: card.l, t: Math.min(card.t + dy, cb), r: X2, b: cb };
+      var B = { l: lerp(B0.l, cb2.l, sh), t: lerp(B0.t, cb2.t, sh), r: lerp(B0.r, cb2.l + cb2.w, sh), b: lerp(B0.b, cb2.t + cb2.h, sh) };
+      var k = 1 - sh;
+      var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), k)), NU = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), k));
+      var pts = [NL, [NL[0] + Llo.u[0] * FAR, NL[1] + Llo.u[1] * FAR], [cx - 3 * FAR, cy],
+        [NU[0] + Lhi.u[0] * FAR, NU[1] + Lhi.u[1] * FAR], NU].concat(arcPts(NU, NL, 8, clamp(k / .3, 0, 1)));
+      pts = cut(pts, function (q) { return q[0] - B.l; });
+      pts = cut(pts, function (q) { return B.r - q[0]; });
+      pts = cut(pts, function (q) { return q[1] - B.t; });
+      pts = cut(pts, function (q) { return B.b - q[1]; });
+      var Rmax = Math.max(radius([B0.l, B0.t]), radius([B0.l, B0.b]), radius([B0.r, B0.b])) + 2;
+      if (pts.length >= 3) { pts = clipDisk(pts, lerp(Rmax, rOut, sh)); }
+      var C0 = { l: card.l, t: card.t + dy, w: card.w, h: card.h };
+      var cov = { l: lerp(C0.l, cb2.l, sh), t: lerp(C0.t, cb2.t, sh), w: lerp(C0.w, cb2.w, sh), h: lerp(C0.h, cb2.h, sh) };
+      return { pts: soften(pts), cov: cov };
     };
     /* Waar de veeg-straal een rand van de kaart onder een kleine hoek snijdt, zou een rechte
        rand zichtbaar knikken. Daar komt een ronding (raakt aan beide randen, groeit mee met
@@ -743,8 +798,6 @@
       }
       return out;
     };
-    var flip = function (q) { return [q[0], 2 * cy - q[1]]; };
-    var flipL = function (L) { var B = [flip(L[0]), flip(L[1])]; B.p = B[0]; B.u = [L.u[0], -L.u[1]]; return B; };
     cells.forEach(function (c) {
       c.st = null;
       var S = stOf(c), sTop = -c.dTop * pitch, w = 0;
@@ -760,22 +813,12 @@
         pts = wedge(lo, hi, 0, S.g, 0, 0, null, hoverGrow(c.sp));
       } else {
         E = S.E;
-        if (c.exitX < 0) { pts = heroIn(lo, hi, E, false); }
-        else { pts = heroIn(flipL(hi), flipL(lo), E, true).map(flip).reverse(); }
+        if (c.exitX < 0) { pts = heroIn(lo, hi, E); }
+        else { var ex = exitShape(c, lo, hi, E); pts = ex.pts; }
       }
       var cbx = S.hero ? { l: card.l, t: card.t, w: card.w, h: card.h } : null;
-      if (S.hero && c.exitX >= 0) {
-        /* De held onder de veeg-straal: zijn omslag wordt omlaag geduwd, schuift de kaart uit
-           (wat onder de kaart komt, valt weg) en krimpt pas aan het eind (EXIT_HOLD). Hij
-           begint te schuiven zodra de straal de linkerbovenhoek voorbij is, eerst zacht, en
-           blijft overal tot aan de straal: er komt nooit papier tussen straal en omslag. */
-        var th0 = Math.atan2(cy - card.t, cx - card.l), t0 = clamp((KAP - th0) / (2 * KAP), 0, .9);
-        var q = clamp((1 - E - t0) / (1 - t0), 0, 1);
-        var yAt = function (x) { return hi.p[1] + hi.u[1] * (x - hi.p[0]) / hi.u[0]; };
-        var room = Math.max(0, Math.min(yAt(card.l), yAt(X2)) - card.t);
-        cbx.t += Math.min(room, card.h * q * q * (2 - q));
-        E = Math.min(1, E / EXIT_HOLD);
-      }
+      /* de vertrekkende: de omslag schuift heel mee (onder het masker) en krimpt aan het eind */
+      if (ex && S.hero && c.exitX >= 0) { cbx = ex.cov; E = 1; ex = null; }
       if (S.hero && c.id === heroGrowId && heroGrow > 0) {
         /* de held onder de muis: geschaald om zijn hoek rechtsonder (X2, onderkant van de
            kaart), dus groter naar links en naar boven. Rechts van X2 ligt Γ' (wat daar
