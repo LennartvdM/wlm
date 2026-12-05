@@ -116,14 +116,16 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     gemaskeerd: hij zakt als één hele omslag, een rechthoek met de verhouding van de kaart, nergens
     geknipt en nergens bijgesneden. De veeg-straal duwt hem voor zich uit langs een vast pad: eerst
     recht omlaag (`EXIT_SLIDE`, de helft van zijn hoogte, hooguit tot de onderrand van het venster),
-    dan in één beweging kleiner (in verhouding) naar de plek direct onder de held in de band, precies
-    waar zijn omslag daar ligt. Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft.
-    Pas als hij op zijn plek ligt en de straal hem daar bereikt, sluit de vorm van de cel zich om hem
-    heen (binnenrand, buitenrand, ondergrens en de straal zelf, tegelijk). Tot dan ligt hij heel
-    over zijn buur in de band en over de plek van de tekst (die is dan weg; komt de tekst al terug,
-    dan wijkt hij): dat is hier de bedoeling, de enige plek waar twee vormen elkaar even overlappen.
-    Alles volgt de straal zelf, niet de klok van de stap, dus het klopt ook bij een run van meer
-    stappen (een veeg op een trackpad). Omhoog is dezelfde film achterstevoren (`exitShape`).
+    dan in één beweging kleiner (in verhouding) naar waar hij landt: zo groot als op zijn plek in
+    de band, een naad naast de kaart, met zijn hoek rechtsonder op de naad van de cel onder hem.
+    Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft. Pas als hij geland is en
+    de straal hem daar bereikt, sluit de vorm van de cel zich om hem heen (binnenrand, buitenrand en
+    de straal zelf, tegelijk) terwijl hij het laatste stuk zijn plek in schuift; zijn ondergrens is
+    de naad van de cel onder hem. Hij ligt nergens over een buur: hij duwt de onderste band voor
+    zich uit (zie hieronder). Alles volgt de straal zelf, niet de klok van de stap, dus het klopt
+    ook bij een run van meer stappen (een veeg op een trackpad). Omhoog is dezelfde film
+    achterstevoren (`exitShape`). Komt er een stap bij terwijl hij nog zakt, dan maakt hij dat
+    gewoon af (`leaving`).
   - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
@@ -135,14 +137,17 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
-- **Twee banden, één tempo in rust.** Alles wat de top voorbij is (de onderste band) loopt op een
-  eigen klok: tijdens een stap legt hij zijn ene cel 5× zo snel af (omlaag meteen, omhoog pas aan het
-  eind) en wacht dan. Die snelheid opent een ruim gat in de onderste band (hooguit twee cellen). De
-  vertrekkende held schuift dat gat in en krimpt intussen rustig, over de hele stap; hij krijgt alle
-  ruimte en wordt nergens ingesnoerd.
+- **De held duwt de onderste band.** Alles wat de top voorbij is (de onderste band) heeft geen eigen
+  klok: de zakkende omslag bepaalt het tempo. De naad van de cel onder hem ligt steeds op de straal
+  (door de naaf) langs de hoek van de omslag die het verst is, een naad ervan af; de hele rij
+  daaronder schuift mee. Zo begint de onderste band te lopen zodra de kaart zakt, raakt de omslag
+  nooit een buur (overal 6 px), en staat de rij precies op zijn plek als de omslag landt: hij loopt
+  alleen vooruit, nooit terug. Omhoog trekt de omslag de rij achter zich aan (dezelfde film
+  achterstevoren). Bij een run loopt de onderste band daarna gelijk op met de bovenste (`lead`,
+  `shoveNeed`). Alleen als je midden in een run van richting wisselt, staat er ineens een omslag
+  onder de top; dan haalt de rij dat in een paar frames in (`SLIP_BACK`).
 - Buiten de band loopt alles op de klok van de bovenste band, zodat buren precies dezelfde naad
-  delen; de vertrekkende held krimpt over de hele stap het gat in dat de onderste band opent, en is
-  pas terug als de banden weer gelijk staan. Tijdens een stap is de tekst onder de held weg; dan
+  delen. Tijdens een stap is de tekst onder de held weg; dan
   blijven alleen de twee knoppen vrij, en het hele vak pas weer als de vertrekkende held terug in de
   bocht is (vlak voor de tekst verschijnt). In rust staan de banden
   weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
