@@ -743,46 +743,57 @@
       }
       return out;
     };
-    /* De held die de band onder in gaat (of er omhoog uit komt: dezelfde film achterstevoren).
-       Hij blijft de hele kaart: een rechthoek op ware grootte, zonder masker. De veeg-straal
-       duwt hem voor zich uit, langs een vast pad: eerst recht omlaag (EXIT_SLIDE van zijn
-       hoogte, tot de onderrand van het venster), dan in één beweging kleiner naar zijn plek in
-       de band. Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft: de straal
-       snijdt hem dus niet, en de onderrand van de kaart ook niet. Pas op zijn plek aangekomen
-       krijgt hij de vorm van de cel: de hals gaat naar de binnenrand, een cirkel om de naaf
-       sluit zich tot de buitenrand van de band, zijn ondergrens draait bij, en de straal sluit
-       het vak van boven. Geeft de vorm en het vak van de omslag. */
+    /* De held die de band onder in gaat (of er omhoog uit komt: dezelfde film achterstevoren)
+       zakt als één hele omslag: een rechthoek met de verhouding van de kaart, nergens geknipt en
+       nergens bijgesneden. De veeg-straal duwt hem voor zich uit langs een vast pad: eerst recht
+       omlaag (EXIT_SLIDE van zijn hoogte, tot de onderrand van het venster), dan in één beweging
+       kleiner (in verhouding) naar zijn plek in de band, precies waar zijn omslag daar ligt. Hij
+       ligt steeds zo ver op dat pad dat hij net onder de straal blijft. Pas als hij op zijn plek
+       ligt en de straal hem daar bereikt, sluit de vorm van de cel zich om hem heen (binnenrand,
+       buitenrand, ondergrens en de straal zelf, tegelijk). Geeft de vorm en het vak van de omslag. */
     var exitShape = function (c, Llo, Lhi) {
       var yAt = function (L, x) { return L.p[1] + L.u[1] * (x - L.p[0]) / L.u[0]; };
-      var D = Math.max(0, Math.min(card.h * EXIT_SLIDE, H - cb - 2));
-      /* zijn plek in de band, tussen zijn twee grenzen van nu */
-      var wl = at(Llo, sR(Llo, rOut)), wu = at(Lhi, sR(Lhi, rOut));
-      var cb2 = bbox([at(Llo, sR(Llo, rIn)), wl].concat(arcPts(wl, wu, 12, 0), [wu, at(Lhi, sR(Lhi, rIn))]));
+      var D = Math.max(0, Math.min(card.h * EXIT_SLIDE, H - cb - 2)), i;
+      /* het vak van een hele omslag over een cel: zo breed en hoog dat hij de cel vult, bovenaan
+         gelijk (zoals de omslag in een cel ligt: object-fit cover, object-position boven) */
+      var fit = function (bx) {
+        var sc = Math.max(bx.w / card.w, bx.h / card.h), w = card.w * sc;
+        return { l: bx.l - (w - bx.w) / 2, t: bx.t, w: w, h: card.h * sc };
+      };
+      var slot = function (A, B) {
+        var o1 = at(A, sR(A, rOut)), o2 = at(B, sR(B, rOut));
+        return bbox([at(A, sR(A, rIn)), o1].concat(arcPts(o1, o2, 12, 0), [o2, at(B, sR(B, rIn))]));
+      };
       /* het pad mikt op de plek direct onder de held (vast); wat de cel daarna nog verder loopt
          (een run van meer stappen), komt er aan het eind bij */
       var Fa = line(Math.PI + bendS(-pitch / 2) / rc, -1), Fb = line(Math.PI + bendS(-1.5 * pitch) / rc, 1);
-      var fl = at(Fb, sR(Fb, rOut)), fu = at(Fa, sR(Fa, rOut));
-      var cbF = bbox([at(Fb, sR(Fb, rIn)), fl].concat(arcPts(fl, fu, 12, 0), [fu, at(Fa, sR(Fa, rIn))]));
+      var RT = fit(slot(Fb, Fa)), RN = fit(slot(Llo, Lhi));
+      var mix = function (A, B, f) { return { l: lerp(A.l, B.l, f), t: lerp(A.t, B.t, f), w: lerp(A.w, B.w, f), h: lerp(A.h, B.h, f) }; };
       var rectAt = function (g) {
-        var sl = Math.min(g, 1), q = clamp(g - 1, 0, 1), t0 = card.t + D * sl;
-        return { l: lerp(card.l, cbF.l, q), t: lerp(t0, cbF.t, q), w: lerp(card.w, cbF.w, q), h: lerp(card.h, cbF.h, q) };
+        return mix({ l: card.l, t: card.t + D * Math.min(g, 1), w: card.w, h: card.h }, RT, clamp(g - 1, 0, 1));
       };
       /* hoe ver op het pad: het eerste punt waar hij onder de straal ligt */
-      var clear = function (g) { var R = rectAt(g); return R.t - Math.max(yAt(Lhi, R.l), yAt(Lhi, R.l + R.w)); };
-      var g = 0, i;
-      if (clear(0) < 0) {
-        if (clear(2) < 0) { g = 2; }
-        else { var g0 = 0, g1 = 2; for (i = 0; i < 40; i++) { g = (g0 + g1) / 2; if (clear(g) < 0) { g0 = g; } else { g1 = g; } } g = g1; }
+      var over = function (L, R) { return Math.max(yAt(L, R.l), yAt(L, R.l + R.w)) - R.t; };
+      var g = 0;
+      if (over(Lhi, rectAt(0)) > 0) {
+        if (over(Lhi, RT) > 0) { g = 2; }
+        else { var g0 = 0, g1 = 2; for (i = 0; i < 40; i++) { g = (g0 + g1) / 2; if (over(Lhi, rectAt(g)) > 0) { g0 = g; } else { g1 = g; } } g = g1; }
       }
-      var cov = rectAt(g), mIn = smooth(clamp((g - 1.5) / .5, 0, 1));
-      cov = { l: lerp(cov.l, cb2.l, mIn), t: lerp(cov.t, cb2.t, mIn), w: lerp(cov.w, cb2.w, mIn), h: lerp(cov.h, cb2.h, mIn) };
-      if (g <= 1) { return { pts: [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]], cov: cov }; }
-      var sh = g - 1, k = 1 - sh;
-      var Rd = lerp(radius([card.l, cb + D]) + 2, rOut, sh), x0 = cx - X2;
-      /* langs de straal vanuit de naaf: binnen- en buitengrens, en welke grens (met de zijde
-         van het vak: zo vindt het zoeken hieronder ook de hoeken ervan) */
+      /* op zijn plek: hoe ver de straal over hem heen is, zo ver is de vorm van de cel dicht */
+      var m = g < 2 ? 0 : clamp(over(Lhi, RT) / Math.max(1, over(Fa, RT)), 0, 1);
+      var cov = mix(rectAt(g), RN, smooth(m));
+      var corners = [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]];
+      if (m <= 0) { return { pts: corners, cov: cov }; }
+      /* de vorm sluit zich: de binnenrand komt van de naaf, de buitenrand van buiten, de
+         ondergrens draait bij van onder de omslag; elk begint waar hij de omslag net raakt */
+      var ang = function (L) { return mod(Math.atan2(L.u[1], L.u[0]), 2 * Math.PI); };
+      var dN = Infinity, dF = 0, aN = Infinity;
+      corners.forEach(function (q) { dF = Math.max(dF, radius(q)); aN = Math.min(aN, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI)); });
+      dN = Math.hypot(Math.max(0, cov.l - cx, cx - cov.l - cov.w), Math.max(0, cov.t - cy, cy - cov.t - cov.h));
+      var rN = lerp(Math.min(dN, rIn), rIn, m), Rd = lerp(Math.max(dF + 1, rOut), rOut, m);
+      var pb = ang(Lhi), pl = ang(Llo), pf = lerp(Math.min(aN - .01, pl), pl, m);
       var ray = function (ph) {
-        var dx = Math.cos(ph), dy2 = Math.sin(ph), rX = dx < -1e-9 ? x0 / -dx : Infinity;
+        var dx = Math.cos(ph), dy2 = Math.sin(ph);
         var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
         [[dx, cx, cov.l, cov.l + cov.w], [dy2, cy, cov.t, cov.t + cov.h]].forEach(function (S, ax) {
           if (Math.abs(S[0]) < 1e-12) { if (S[1] < S[2] || S[1] > S[3]) { ok = false; } return; }
@@ -791,15 +802,11 @@
           if (Math.max(t1, t2) < tF) { tF = Math.max(t1, t2); sF = ax; }
         });
         if (!ok) { tF = -1; }
-        var lo = Math.min(lerp(rIn, rX, k), 1e6), li = 0, hi = Rd, hiI = 0;
+        var lo = rN, li = 0, hi = Rd, hiI = 0;
         if (tN > lo) { lo = tN; li = 1 + sN; }
         if (tF < hi) { hi = tF; hiI = 2 + sF; }
         return { lo: lo, hi: hi, li: li, hiI: hiI };
       };
-      /* zijn ondergrens draait bij: van recht omlaag naar de grens met de cel eronder (die is
-         er op tijd: eerder komt de omslag daar niet) */
-      var ang = function (L) { return mod(Math.atan2(L.u[1], L.u[0]), 2 * Math.PI); };
-      var pb = ang(Lhi), pl = ang(Llo), pf = lerp(Math.min(pl, Math.PI / 2), pl, smooth(clamp(sh / .6, 0, 1)));
       var uf = [Math.cos(pf), Math.sin(pf)], d0 = -Llo.u[1] * (Llo.p[0] - cx) + Llo.u[0] * (Llo.p[1] - cy);
       var Pf = [cx - uf[1] * d0, cy + uf[0] * d0];
       var p0 = Math.min(pf, pb) - .04, p1 = Math.max(pf, pb) + .04;
@@ -849,7 +856,7 @@
         var h1 = thin(raw.slice(0, far + 1)), h2 = thin(raw.slice(far).concat([raw[0]]));
         pts = h1.concat(h2.slice(1, -1));
       }
-      var ref = polar((pf + pb) / 2, (rIn + Rd) / 2);
+      var ref = polar((pf + pb) / 2, (rN + Rd) / 2);
       pts = cutLine(pts, Pf, uf, ref);
       pts = cutLine(pts, Lhi.p, Lhi.u, ref);
       return { pts: soften(pts, 4), cov: cov };

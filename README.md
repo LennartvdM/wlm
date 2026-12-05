@@ -112,17 +112,18 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     afgeronde rechthoek die lineair van Γ' naar de kaart gaat (linkerrand, bovenrand en ronde hoek
     tegelijk). Zijn linkerrand ligt nooit rechts van waar de straal de bovenrand van de kaart
     snijdt, dus tussen de twee helden valt geen gat.
-  - De vertrekkende held (de band onder in) is geen gespiegelde intrede en wordt niet gemaskeerd:
-    hij blijft de hele kaart, een rechthoek op ware grootte. De veeg-straal duwt hem voor zich uit
-    langs een vast pad: eerst recht omlaag (`EXIT_SLIDE`, de helft van zijn hoogte, hooguit tot de
-    onderrand van het venster), dan in één beweging kleiner naar de plek direct onder de held in de
-    band. Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft: de straal snijdt hem
-    niet, en de onderrand van de kaart ook niet (hij schuift over de plek van de tekst, die dan weg
-    is; komt de tekst al terug, dan wijkt hij). Pas op zijn plek krijgt hij de vorm van de cel: de
-    hals gaat naar de binnenrand, een cirkel om de naaf sluit zich tot de buitenrand van de band,
-    zijn ondergrens draait bij en de straal sluit het vak van boven. Alles volgt de straal zelf,
-    niet de klok van de stap, dus het klopt ook bij een run van meer stappen (een veeg op een
-    trackpad). Omhoog is dezelfde film achterstevoren (`exitShape`).
+  - De vertrekkende held (de band onder in) is geen gespiegelde intrede en wordt onderweg niet
+    gemaskeerd: hij zakt als één hele omslag, een rechthoek met de verhouding van de kaart, nergens
+    geknipt en nergens bijgesneden. De veeg-straal duwt hem voor zich uit langs een vast pad: eerst
+    recht omlaag (`EXIT_SLIDE`, de helft van zijn hoogte, hooguit tot de onderrand van het venster),
+    dan in één beweging kleiner (in verhouding) naar de plek direct onder de held in de band, precies
+    waar zijn omslag daar ligt. Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft.
+    Pas als hij op zijn plek ligt en de straal hem daar bereikt, sluit de vorm van de cel zich om hem
+    heen (binnenrand, buitenrand, ondergrens en de straal zelf, tegelijk). Tot dan ligt hij heel
+    over zijn buur in de band en over de plek van de tekst (die is dan weg; komt de tekst al terug,
+    dan wijkt hij): dat is hier de bedoeling, de enige plek waar twee vormen elkaar even overlappen.
+    Alles volgt de straal zelf, niet de klok van de stap, dus het klopt ook bij een run van meer
+    stappen (een veeg op een trackpad). Omhoog is dezelfde film achterstevoren (`exitShape`).
   - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
