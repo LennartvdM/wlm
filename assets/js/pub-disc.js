@@ -425,7 +425,7 @@
   /* de vertrekkende held: zijn plek neemt de voorsprong van de onderste band snel over
      (hij schuift de vrijgekomen ruimte in), zijn vorm krimpt rustig over de hele stap */
   var HERO_RAMP = 4;
-  var EXIT_HOLD = .3;      /* een held die de band onder in gaat, krimpt pas in dit laatste deel van de stap */
+  var EXIT_SLIDE = .5;     /* een held die de band onder in gaat, schuift eerst zo ver omlaag (deel van zijn hoogte) */
   var EXIT_PACE = 1;       /* de vertrekkende held krimpt over de hele stap (1/EXIT_PACE ervan) */
   var place_d = function (k, hero) {
     var d = offset(k);
@@ -744,45 +744,45 @@
       return out;
     };
     /* De held die de band onder in gaat (of er omhoog uit komt: dezelfde film achterstevoren).
-       Zijn bovenrand is de veeg-straal zelf; de omslag houdt zijn maat en wordt omlaag geduwd
-       waar de straal hem raakt (het hoogste punt van de straal boven de kaart), dus er valt
-       nooit een gat tussen de twee helden. De onderrand van de kaart is het masker: hij loopt
-       de kaart uit en wat over blijft, krimpt naar de hoek rechtsonder. Daar, net naast die
-       hoek, ligt zijn plek in de onderste band: in het laatste deel (EXIT_HOLD) schuift de hals
-       naar de binnenrand, sluit een cirkel om de naaf zich tot de buitenrand van de band en
-       krimpt de omslag naar het vak van die cel. De vorm ligt altijd binnen de omslag.
-       Geeft de vorm en het vak van de omslag. */
-    var exitShape = function (c, Llo, Lhi, E) {
+       Hij blijft de hele kaart: een rechthoek op ware grootte, zonder masker. De veeg-straal
+       duwt hem voor zich uit, langs een vast pad: eerst recht omlaag (EXIT_SLIDE van zijn
+       hoogte, tot de onderrand van het venster), dan in één beweging kleiner naar zijn plek in
+       de band. Hij ligt steeds zo ver op dat pad dat hij net onder de straal blijft: de straal
+       snijdt hem dus niet, en de onderrand van de kaart ook niet. Pas op zijn plek aangekomen
+       krijgt hij de vorm van de cel: de hals gaat naar de binnenrand, een cirkel om de naaf
+       sluit zich tot de buitenrand van de band, zijn ondergrens draait bij, en de straal sluit
+       het vak van boven. Geeft de vorm en het vak van de omslag. */
+    var exitShape = function (c, Llo, Lhi) {
       var yAt = function (L, x) { return L.p[1] + L.u[1] * (x - L.p[0]) / L.u[0]; };
-      var dy = clamp(Math.min(yAt(Lhi, card.l), yAt(Lhi, X2)) - card.t, 0, card.h);
-      /* het laatste deel volgt de veeg zelf (hoe ver de omslag de kaart uit is), niet alleen de
-         klok van de stap: bij een run van meer stappen lopen die twee niet gelijk */
-      var u = Math.max(1 - E, dy / card.h), sh = clamp((u - (1 - EXIT_HOLD)) / EXIT_HOLD, 0, 1);
+      var D = Math.max(0, Math.min(card.h * EXIT_SLIDE, H - cb - 2));
       /* zijn plek in de band, tussen zijn twee grenzen van nu */
       var wl = at(Llo, sR(Llo, rOut)), wu = at(Lhi, sR(Lhi, rOut));
-      var sp = [at(Llo, sR(Llo, rIn)), wl].concat(arcPts(wl, wu, 12, 0), [wu, at(Lhi, sR(Lhi, rIn))]), cb2 = bbox(sp);
-      var C0 = { l: card.l, t: card.t + dy, w: card.w, h: card.h };
-      var cov = { l: lerp(C0.l, cb2.l, sh), t: lerp(C0.t, cb2.t, sh), w: lerp(C0.w, cb2.w, sh), h: lerp(C0.h, cb2.h, sh) };
-      var k = 1 - sh, i;
-      /* het masker: onder de kaart niets, rechts van X2 een parabool die vlak uit de onderrand
-         van de kaart komt en ver genoeg zakt voor de plek in de band (geen hoek, geen hap) */
-      var a1 = 0;
-      sp.forEach(function (q) { if (q[0] > X2 + 1 && q[1] > cb) { a1 = Math.max(a1, (q[1] - cb) / Math.pow(q[0] - X2, 2)); } });
-      var am = a1 * 1.3 * sh + 1e-9, Rd = lerp(radius([card.l, cb]) + 2, rOut, sh);
-      var x0 = cx - X2, y0 = cb - cy;
-      /* langs de straal vanuit de naaf in richting (dx, dy): binnen- en buitengrens, en welke grens */
+      var cb2 = bbox([at(Llo, sR(Llo, rIn)), wl].concat(arcPts(wl, wu, 12, 0), [wu, at(Lhi, sR(Lhi, rIn))]));
+      /* het pad mikt op de plek direct onder de held (vast); wat de cel daarna nog verder loopt
+         (een run van meer stappen), komt er aan het eind bij */
+      var Fa = line(Math.PI + bendS(-pitch / 2) / rc, -1), Fb = line(Math.PI + bendS(-1.5 * pitch) / rc, 1);
+      var fl = at(Fb, sR(Fb, rOut)), fu = at(Fa, sR(Fa, rOut));
+      var cbF = bbox([at(Fb, sR(Fb, rIn)), fl].concat(arcPts(fl, fu, 12, 0), [fu, at(Fa, sR(Fa, rIn))]));
+      var rectAt = function (g) {
+        var sl = Math.min(g, 1), q = clamp(g - 1, 0, 1), t0 = card.t + D * sl;
+        return { l: lerp(card.l, cbF.l, q), t: lerp(t0, cbF.t, q), w: lerp(card.w, cbF.w, q), h: lerp(card.h, cbF.h, q) };
+      };
+      /* hoe ver op het pad: het eerste punt waar hij onder de straal ligt */
+      var clear = function (g) { var R = rectAt(g); return R.t - Math.max(yAt(Lhi, R.l), yAt(Lhi, R.l + R.w)); };
+      var g = 0, i;
+      if (clear(0) < 0) {
+        if (clear(2) < 0) { g = 2; }
+        else { var g0 = 0, g1 = 2; for (i = 0; i < 40; i++) { g = (g0 + g1) / 2; if (clear(g) < 0) { g0 = g; } else { g1 = g; } } g = g1; }
+      }
+      var cov = rectAt(g), mIn = smooth(clamp((g - 1.5) / .5, 0, 1));
+      cov = { l: lerp(cov.l, cb2.l, mIn), t: lerp(cov.t, cb2.t, mIn), w: lerp(cov.w, cb2.w, mIn), h: lerp(cov.h, cb2.h, mIn) };
+      if (g <= 1) { return { pts: [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]], cov: cov }; }
+      var sh = g - 1, k = 1 - sh;
+      var Rd = lerp(radius([card.l, cb + D]) + 2, rOut, sh), x0 = cx - X2;
+      /* langs de straal vanuit de naaf: binnen- en buitengrens, en welke grens (met de zijde
+         van het vak: zo vindt het zoeken hieronder ook de hoeken ervan) */
       var ray = function (ph) {
         var dx = Math.cos(ph), dy2 = Math.sin(ph), rX = dx < -1e-9 ? x0 / -dx : Infinity;
-        /* masker */
-        var rM = Infinity, A = -am * dx * dx, B = dy2 - 2 * am * x0 * dx, C = -y0 - am * x0 * x0, rt;
-        var disc = B * B - 4 * A * C;
-        if (disc >= 0) {
-          var qq = -(B + (B < 0 ? -1 : 1) * Math.sqrt(disc)) / 2;
-          [Math.abs(A) > 1e-15 ? qq / A : Infinity, Math.abs(qq) > 1e-15 ? C / qq : Infinity].forEach(function (t) { if (t > 0 && t <= rX && t < rM) { rM = t; } });
-        }
-        if (rM === Infinity && dy2 > 1e-9) { rt = y0 / dy2; if (rt >= rX) { rM = rt; } }
-        /* het vak van de omslag */
-        /* (welke zijde van het vak telt mee: zo vindt het zoeken hieronder ook de hoeken ervan) */
         var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
         [[dx, cx, cov.l, cov.l + cov.w], [dy2, cy, cov.t, cov.t + cov.h]].forEach(function (S, ax) {
           if (Math.abs(S[0]) < 1e-12) { if (S[1] < S[2] || S[1] > S[3]) { ok = false; } return; }
@@ -791,14 +791,18 @@
           if (Math.max(t1, t2) < tF) { tF = Math.max(t1, t2); sF = ax; }
         });
         if (!ok) { tF = -1; }
-        var neck = lerp(rIn, rX, k), lo = neck, li = 0, hi = Rd, hiI = 0;
+        var lo = Math.min(lerp(rIn, rX, k), 1e6), li = 0, hi = Rd, hiI = 0;
         if (tN > lo) { lo = tN; li = 1 + sN; }
-        if (rM < hi) { hi = rM; hiI = 1; }
         if (tF < hi) { hi = tF; hiI = 2 + sF; }
         return { lo: lo, hi: hi, li: li, hiI: hiI };
       };
+      /* zijn ondergrens draait bij: van recht omlaag naar de grens met de cel eronder (die is
+         er op tijd: eerder komt de omslag daar niet) */
       var ang = function (L) { return mod(Math.atan2(L.u[1], L.u[0]), 2 * Math.PI); };
-      var pa = ang(Llo), pb = ang(Lhi), p0 = Math.min(pa, pb) - .04, p1 = Math.max(pa, pb) + .04;
+      var pb = ang(Lhi), pl = ang(Llo), pf = lerp(Math.min(pl, Math.PI / 2), pl, smooth(clamp(sh / .6, 0, 1)));
+      var uf = [Math.cos(pf), Math.sin(pf)], d0 = -Llo.u[1] * (Llo.p[0] - cx) + Llo.u[0] * (Llo.p[1] - cy);
+      var Pf = [cx - uf[1] * d0, cy + uf[0] * d0];
+      var p0 = Math.min(pf, pb) - .04, p1 = Math.max(pf, pb) + .04;
       var n = Math.ceil((p1 - p0) / .004), ts = [], prev = null;
       for (i = 0; i <= n; i++) {
         var t = p0 + (p1 - p0) * i / n, R = ray(t);
@@ -845,17 +849,18 @@
         var h1 = thin(raw.slice(0, far + 1)), h2 = thin(raw.slice(far).concat([raw[0]]));
         pts = h1.concat(h2.slice(1, -1));
       }
-      var pm = (pa + pb) / 2, ref = polar(pm, (rIn + Rd) / 2);
-      pts = cutLine(pts, Llo.p, Llo.u, ref);
+      var ref = polar((pf + pb) / 2, (rIn + Rd) / 2);
+      pts = cutLine(pts, Pf, uf, ref);
       pts = cutLine(pts, Lhi.p, Lhi.u, ref);
-      return { pts: soften(pts), cov: cov };
+      return { pts: soften(pts, 4), cov: cov };
     };
     /* Waar de veeg-straal een rand van de kaart onder een kleine hoek snijdt, zou een rechte
        rand zichtbaar knikken. Daar komt een ronding (raakt aan beide randen, groeit mee met
        hoe lang de randen zijn): zo blijft de rand heel. Grote hoeken (die van de kaart, de
        punt bij de hals) blijven scherp; rondingen die al uit stukjes bestaan, raakt dit niet. */
-    var soften = function (P) {
+    var soften = function (P, from) {
       var n = P.length, out = [], i, j;
+      from = from || 9;
       if (n < 4) { return P; }
       for (i = 0; i < n; i++) {
         var v = P[i], p = P[(i + n - 1) % n], q = P[(i + 1) % n];
@@ -864,7 +869,7 @@
         var lm = Math.min(la, lb);
         if (lm < 6) { out.push(v); continue; }
         var phi = Math.acos(clamp((ax * bx + ay * by) / (la * lb), -1, 1)) * 180 / Math.PI;
-        var w = smooth((phi - 9) / 4) * smooth((42 - phi) / 10) * smooth((lm - 6) / 10), L = w * Math.min(lm, 320) * .45;
+        var w = smooth((phi - from) / (from * .45)) * smooth((42 - phi) / 10) * smooth((lm - 6) / 10), L = w * Math.min(lm, 320) * .45;
         if (L < .5) { out.push(v); continue; }
         var S = [v[0] - ax / la * L, v[1] - ay / la * L], Z = [v[0] + bx / lb * L, v[1] + by / lb * L];
         for (j = 0; j <= 10; j++) {
@@ -1046,7 +1051,8 @@
     outs.forEach(function (c) { c.isOut = false; });
     outs.forEach(function (c) {
       c.pts = c.po.pts;
-      if (c.pts.length >= 3 && !clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
+      /* (de held die de band onder in schuift, gaat ongeknipt over de plek van de tekst: die is dan weg; komt de tekst al terug, dan wijkt hij wel) */
+      if ((c.exitX < 0 || showCap > 0) && c.pts.length >= 3 && !clearOf(c.pts, [capRes])) { c.pts = clipAway(c.pts, capRes); }
     });
     outs.forEach(function (c) {
       var po = c.po, pts = c.pts;
