@@ -158,9 +158,10 @@
      daarna, op zijn eigen klok (SETTLE_MS), krimpt hij rustig naar zijn plek. Elke cel onder hem
      schuift zo ver door als hij nodig heeft (cell.ld, in cellen; zie exitShape) en komt terug
      als hij krimpt. LEAD_RATE begrenst alleen sprongen (de band keert midden in een run). */
-  var SETTLE_MS = 1500;
+  var SETTLE_MS = 1400;
   var PARK = .8;
-  var QA = .6;             /* dit deel van SETTLE_MS krimpt hij (heel); de rest sluit de vorm van de cel */
+  var QA = .45;            /* vanaf hier sluit de vorm van de cel zich om hem heen */
+  var QF = .8;             /* in dit deel van SETTLE_MS glijdt hij door tot onder zijn plek */
   var HOLD_MS = 150;
   var LEAD_RATE = 16;
   var LEAD_PER_STEP = 8;   /* en per stap van de band: bij een run loopt alles sneller, de rij ook */
@@ -770,8 +771,8 @@
       /* waar hij hangt als de stap klaar is (RP): groot, een naad naast de kaart, zijn hoek
          linksboven op de straal van de nieuwe held. RQ: dezelfde hoek, zo groot als op zijn plek. */
       var pk = Math.max(PARK, RT.w / card.w), pl0 = X2 + gap, pt0 = yAt(Fa, pl0);
-      /* RQ ligt zo ver langs de straal naar zijn plek als kan zonder de cel onder hem te raken */
-      var lq = Math.max(pl0, Math.min(RT.l, at(Fb, sR(Fb, rOut + 4))[0] - gap - RT.w));
+      /* RQ ligt recht onder zijn plek, wie daar ligt gaat opzij: de omslag heeft voorrang */
+      var lq = Math.max(pl0, RT.l);
       var RP = { l: pl0, t: pt0, w: card.w * pk, h: card.h * pk }, RQ = { l: lq, t: yAt(Fa, lq), w: RT.w, h: RT.h };
       var mix = function (A, B, f) { return { l: lerp(A.l, B.l, f), t: lerp(A.t, B.t, f), w: lerp(A.w, B.w, f), h: lerp(A.h, B.h, f) }; };
       var rectAt = function (g) {
@@ -788,8 +789,16 @@
       /* daarna zijn eigen klok (c.q): eerst krimpen (heel), dan sluit de vorm van de cel */
       if (c.h === true) { c.h = Math.max(0, 3 - g - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
     var u = Math.min(3, g + clamp(c.q, 0, 1) + (c.h || 0)), qs = clamp(u - 2, 0, 1), m = clamp((qs - QA) / (1 - QA), 0, 1);
-      var R0 = u <= 2 ? rectAt(u) : mix(RP, RQ, smooth(Math.min(1, qs / QA)));
-      var cov = m > 0 ? mix(RQ, RN, smooth(clamp((m - .3) / .7, 0, 1))) : R0;
+      /* Na de stap houdt hij zijn vaart (qs): hij glijdt langs de straal door tot onder zijn
+         plek (snel, dan uitlopend), nog groot; krimpen doet hij onderweg en daarna, geleidelijk;
+         vanaf QA sluit de vorm van de cel zich en schuift hij het laatste stuk zijn plek in. */
+      var covAt = function (qv) {
+        var f = 1 - Math.pow(1 - Math.min(1, qv / QF), 3), k = smooth(clamp((qv - .1) / .9, 0, 1)), x = lerp(RP.l, RQ.l, f);
+        var B = { l: x, t: yAt(Fa, x), w: lerp(RP.w, RQ.w, k), h: lerp(RP.h, RQ.h, k) };
+        var mm = clamp((qv - QA) / (1 - QA), 0, 1);
+        return mm > 0 ? mix(B, RN, smooth(mm)) : B;
+      };
+      var cov = u <= 2 ? rectAt(u) : covAt(qs), R0 = cov;
       /* De omslag duwt de onderste band voor zich uit: de naad van de cel onder hem ligt op de
          straal langs het verste punt van de omslag binnen de band (een naad ervan af), of verder:
          tijdens de stap loopt de band gelijkmatig mee met de veeg-straal. Krimpt de omslag, dan
@@ -811,11 +820,12 @@
         for (var j = 0; j < 40; j++) { var sm = (sa + sb) / 2; if (Math.PI + bendS(warp(sm)) / rc > th) { sb = sm; } else { sa = sm; } }
         return -.5 - sa / pitch;
       };
-      var sig = 1;
-      if (m <= 0) {
-        if (u <= 2) { sig = Math.max(shoveOf(R0), Math.max(1, shoveOf(RP)) * clamp((Math.PI + KAP - ang(Lhi)) / Math.max(1e-6, Math.PI + KAP - ang(Fa)), 0, 1)); }
-        else { sig = Math.max(1, shoveOf(R0)); }
-      }
+      /* wat hij vanaf qv nog hooguit nodig heeft (zo loopt de rij alleen terug, nooit heen en weer) */
+      var ahead = function (qv) { var mx = 1, n2; for (n2 = 0; n2 <= 6; n2++) { mx = Math.max(mx, shoveOf(covAt(lerp(qv, QA, n2 / 6)))); } return mx; };
+      var sig;
+      if (u <= 2) { sig = Math.max(shoveOf(R0), ahead(0) * clamp((Math.PI + KAP - ang(Lhi)) / Math.max(1e-6, Math.PI + KAP - ang(Fa)), 0, 1)); }
+      else if (m <= 0) { sig = ahead(qs); }
+      else { sig = lerp(ahead(QA), 1, smooth(m)); }
       c.need = Math.max(0, sig) - clamp(c.dTop, 0, 1);
       c.colOut = clamp((cov.l - card.l) / Math.max(1, pl0 - card.l), 0, 1);
       c.parked = m <= 0 && c.q < 1;
@@ -832,7 +842,7 @@
       corners.forEach(function (q) { dF = Math.max(dF, radius(q)); aN = Math.min(aN, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI)); });
       dN = Math.hypot(Math.max(0, cov.l - cx, cx - cov.l - cov.w), Math.max(0, cov.t - cy, cy - cov.t - cov.h));
       var rN = lerp(Math.min(dN, rIn), rIn, m), Rd = lerp(Math.max(dF + 1, rOut), rOut, m);
-      var pb = ang(Lhi), pl = ang(Llo), pf = lerp(Math.min(aN - .01, pl), pl, clamp(m / .3, 0, 1));
+      var pb = ang(Lhi), pl = ang(Llo), pf = pl;
       var ray = function (ph) {
         var dx = Math.cos(ph), dy2 = Math.sin(ph);
         var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
