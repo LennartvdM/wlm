@@ -118,7 +118,7 @@
         var desired = Math.round((window.innerHeight - rect.height) / 2);
         return Math.max(0, Math.min(siteMaxScroll(), window.scrollY + rect.top - desired));
       }
-      /* doelen die hoger zijn dan het snap-venster (zoals de bento) lijnen we
+      /* doelen die hoger zijn dan het snap-venster lijnen we
          aan de bovenkant uit in plaats van te centreren */
       var delta = rect.height > snapH
         ? rect.top - padTop
@@ -266,7 +266,7 @@
         if (siteScrollDirection > 0 && delta < -12 && index < siteTargets.length - 1) { index += 1; }
         else if (siteScrollDirection < 0 && delta > 12 && index > 0) { index -= 1; }
         var best = siteTargets[index];
-        /* vrije doelen (zoals de bento) hebben geen zwaartekracht:
+        /* vrije doelen hebben geen zwaartekracht:
            daar scrolt de lezer gewoon open door */
         if (best.target.hasAttribute('data-site-snap-free')) { return; }
         rect = best.target.getBoundingClientRect();
@@ -317,8 +317,8 @@
        2. Geparkeerd op een item: het eerste verse gebaar start de glijvlucht
           naar het volgende item en de rest van het gebaar wordt geabsorbeerd —
           zo scrollt één veeg nooit drie hoofdstukken voorbij.
-       Vrije zones (bento), de Monitor-stage en ctrl+wheel (zoomen) blijven
-       van de browser respectievelijk de binnenste pager. */
+       Vrije zones, de Monitor-stage, de publicatieschijf en ctrl+wheel (zoomen)
+       blijven van de browser respectievelijk de binnenste pager of de schijf. */
     /* Geabsorbeerde input telt mee: aanhoudend scrollen (een lange sleep of
        een zware zwaai) moet nooit stilvallen omdat er geen 'vers gebaar' is.
        Hoge drempel tijdens een tween (momentum-staarten zijn fors), lagere
@@ -337,6 +337,8 @@
     document.addEventListener('wheel', function (event) {
       if (event.ctrlKey) { return; }
       if (event.target && event.target.closest && event.target.closest('.monitor-stage')) { return; }
+      /* boven de omslagen draait de publicatieschijf (assets/js/pub-disc.js) */
+      if (window.PubDisc && window.PubDisc.ownsWheel(event)) { return; }
       var delta = normalizedWheelDelta(event);
       var direction = delta > 0 ? 1 : -1;
       if (siteTween.raf) {
@@ -515,11 +517,26 @@
       var sampleMax = mobile ? stageH : 34 * rootSize;
       var sampleTarget = mobile ? stageH - 1.35 * rootSize : stageH * .78;
       var sampleH = paritySnap(clampValue(sampleMin, sampleTarget, sampleMax), vh, sampleMin, sampleMax);
+      /* op een breed scherm: links op de lijn van de koptekst, rechts een vrije strook (padding van het stage) */
+      var stageStyle = monitorStage ? getComputedStyle(monitorStage) : null;
+      var lane = stageStyle ? (parseFloat(stageStyle.paddingRight) || 0) + (parseFloat(stageStyle.paddingLeft) || 0) : 0;
+      var room = vw - lane;
+      /* breed scherm: het fragment blijft links en nooit breder dan ruim de helft van
+         het scherm, zodat rechts altijd een brede vrije strook overblijft */
       var sampleW = mobile
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
-        : Math.min(Math.max(320, vw - 8 * rootSize), 68 * rootSize, sampleH * 2.1);
+        : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1,
+          lane ? Math.max(vw * .56, 40 * rootSize) : Infinity);
       sampleW = Math.round(sampleW);
-      if (Math.abs((vw - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      if (Math.abs((room - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      /* de vrije strook: alles rechts van het fragment (foto's, 'verder lezen' en de
+         koptekst blijven links ervan) */
+      if (lane && stageStyle) {
+        var gutter = parseFloat(stageStyle.paddingLeft) || 0;
+        monitor.style.setProperty('--monitor-free', Math.max(0, Math.round(vw - gutter - sampleW - 1.5 * rootSize)) + 'px');
+      } else {
+        monitor.style.removeProperty('--monitor-free');
+      }
       monitor.style.setProperty('--monitor-stage-h', stageH + 'px');
       monitor.style.setProperty('--monitor-sample-h', sampleH + 'px');
       monitor.style.setProperty('--monitor-sample-w', sampleW + 'px');
@@ -750,11 +767,16 @@
         var targetLeft = Math.round(mountRect.left + rawLeft) - mountRect.left;
         var targetTop = Math.round(mountRect.top + rawTop) - mountRect.top;
         if (Math.abs((parseFloat(content.style.left) || 0) - targetLeft) < .001 &&
-            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001) {
+            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001 &&
+            content.style.transform === 'none') {
           return;
         }
         content.style.left = targetLeft.toFixed(6) + 'px';
         content.style.top = targetTop.toFixed(6) + 'px';
+        /* de c272-engine centreert met left/top 50% plus translate(-50%,-50%); wij
+           zetten de exacte pixelpositie, dus die translate moet eraf, anders schuift
+           het canvas een halve maat naar linksboven en valt de cirkel half weg */
+        content.style.transform = 'none';
       });
     };
 

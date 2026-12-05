@@ -9,7 +9,7 @@ een levend fragment van de *Monitor Talent naar de Top 2025*.
 ## Structuur
 
 ```
-index.html                   Homepage: hero, Monitor-fragment, mijn werk + omslagbento,
+index.html                   Homepage: hero, Monitor-fragment, mijn werk + publicatieschijf,
                              citaat, over Wilma, contact
 publicaties/index.html       GEGENEREERD uit publicaties/publicaties.json (zie hieronder)
 publicaties/publicaties.json De publicatielijst: titel (letterlijk, zoals op de oude site),
@@ -20,6 +20,7 @@ publicaties/pdf-meta.json    GEGENEREERD: paginatelling en bestandsgrootte per p
 monitor-sample/              GESYNCHRONISEERD: snapshot van de Monitor-deck (zie VERSION)
 assets/css/style.css         Eén stylesheet; tokens bovenaan, het Monitor-blok apart
 assets/js/site.js            Scrolly, e-mail-onthulling, publicatiefilter
+assets/js/pub-disc.js        Publicatieschijf: rad van omslagen dat draait als je erboven scrolt
 assets/fonts/                Montserrat (woff2, gesubset, zelf gehost)
 assets/img/                  Portret, lepelaars, favicon
 scripts/                     De drie generatoren (hieronder)
@@ -52,8 +53,8 @@ python3 -m http.server 8000
 3. `python3 scripts/make-covers.py` — rendert de voorkant en legt paginatelling en grootte
    vast (vereist poppler en Pillow). Heeft de pdf geen echte kaft, dan tekent de pagina zelf een
    typografische cover.
-4. `node scripts/build-publicaties.mjs` — schrijft `publicaties/index.html` en de bento-carrousel
-   op de homepage (tussen de `marquee`-markers in `index.html`).
+4. `node scripts/build-publicaties.mjs` — schrijft `publicaties/index.html` en de lijst voor de
+   publicatieschijf op de homepage (tussen de `pubdisc`-markers in `index.html`).
 5. Commit pdf, json, cover, meta en de gegenereerde pagina.
 
 ## De Monitor bijwerken
@@ -71,3 +72,118 @@ de stijlen van de Inleiding (`monitor-sample/p02.js`, `p02.css`): de trap, de dr
 de vrouwtjes die van overal het scherm op springen. `site.js` knipt `#p02` en `#p05` uit de
 snapshot en draait er zijn eigen pager over; het figuurscript draait op de homepage zelf, zodat
 de vrouwtjes niet door het stage worden afgeknipt. Bewerk `monitor-sample/` niet met de hand.
+
+## De publicatieschijf
+
+Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
+(`assets/js/pub-disc.js`). Eén regel: **er overlapt nooit iets**.
+
+- **De baan**: een halve cirkel naar de tekst gekeerd, met twee rechte stukken die rechts het scherm
+  uit lopen. In het ronde eind staat de naaf met het jaar. Alleen het stuk rond de naaf is in beeld:
+  de rechterrand van het scherm snijdt net door de naaf (70% van zijn straal blijft zichtbaar, het
+  jaar past er nog in), de rechte stukken liggen grotendeels buiten beeld. Op een breed scherm staat
+  het rad dus rechts tegen de rand, met ruimte tussen de tekst en de kaart. Het rad is zo groot als
+  de hoogte van het vak toelaat: de band vult het vak van boven tot onder en draait om het midden
+  van de kaart (de kaart met zijn tekst eronder moet passen). De cellen vullen de baan: rechthoeken op de
+  rechte stukken, wiggen in de bocht, met een smalle naad. Elke cel is een vorm (`clip-path`) die per
+  frame uit de baan wordt berekend; de omslag erin staat altijd rechtop.
+- **De held** is de cel op de top van de bocht: in rust precies de kaart, zonder lip of trechter
+  ervoor. De band en de naaf staan op dezelfde plek; de kaart is de bocht in geschoven (één naad
+  plus een kleine marge van de band af). De opvolger is een wig die tot de **buitenrand** Γ' reikt:
+  de rechte lijn een naad naast de kaart, en boven en onder de hoek van de kaart een kwart ellips
+  die recht uit die lijn komt en vlak op de hoogte van de band uitkomt (Γ' heeft geen knik). De
+  onderkant van de opvolger is de straal door het midden van de naaf die precies door de bovenhoek
+  van de kaart gaat (een halve naad opzij): held en opvolger delen één as. Daarom staan de naden
+  vlak bij de top niet op gelijke afstand: de plek van de held loopt van hoek tot hoek, de twee
+  buren zijn wat smaller, vanaf tweeënhalve cel is alles weer gewoon (`bendU`, per stuk lineair).
+  Er blijft een gestippelde lege plek achter.
+- **Elke grens tussen twee buren is één rechte lijn door het midden van de naaf** (de naad), in de
+  band en daarbuiten, en ieder houdt er een halve naad van af. Er zijn geen grenzen met een knik
+  meer: geen bochten in een rand, geen hap uit een kaart, geen deuk. De vormen zijn bol en hebben
+  alleen rechte randen, plus de ronding van de band en van Γ'.
+- **Een stap** (de band loopt met vaste snelheid, de vormen volgen alleen uit de plek op de band;
+  terug is precies dezelfde film achterstevoren). De nieuwe held (van boven) en de oude (naar
+  onder) delen de hele stap één grens: een straal door het midden van de naaf die als een
+  ruitenwisser met vaste snelheid van de bovenhoek naar de onderhoek van de kaart veegt. Alles van
+  de kaart boven die straal is van de nieuwe, alles eronder van de oude, vanaf het eerste frame;
+  er is geen moment waarop de een op de ander wacht.
+  - De nieuwe held ligt tussen de veeg-straal en de naad met de cel erboven. Zijn hals schuift van
+    de binnenrand van de band naar de rand van de kaart (en wordt recht), zijn buitenrand is een
+    afgeronde rechthoek die lineair van Γ' naar de kaart gaat (linkerrand, bovenrand en ronde hoek
+    tegelijk). Zijn linkerrand ligt nooit rechts van waar de straal de bovenrand van de kaart
+    snijdt, dus tussen de twee helden valt geen gat.
+  - De vertrekkende held (de band onder in) is geen gespiegelde intrede en wordt onderweg niet
+    gemaskeerd: hij zakt als één hele omslag, een rechthoek met de verhouding van de kaart, nergens
+    geknipt en nergens bijgesneden, en hij blijft groot. De veeg-straal duwt hem voor zich uit
+    langs een vast pad: eerst op volle grootte recht omlaag (`EXIT_SLIDE`, de helft van zijn
+    hoogte), dan op 80% (`PARK`) tot direct onder de nieuwe held, een naad naast de kaart. Hij
+    ligt steeds zo ver op dat pad dat hij net onder de straal blijft; dat volgt de straal, niet de
+    klok van de stap, dus het klopt ook bij een run van meer stappen (een veeg op een trackpad).
+  - Hij heeft voorrang op de band en houdt zijn vaart: hij blijft daar niet hangen om eerst te
+    krimpen tot hij past. Na de stap glijdt hij op zijn eigen klok (`SETTLE_MS`, los van de stap)
+    langs de straal door tot onder zijn plek, nog groot (`QF`: eerst snel, dan uitlopend); wie daar
+    ligt gaat opzij. Krimpen doet hij onderweg en daarna, geleidelijk; vanaf `QA` sluit de vorm
+    van de cel zich om hem heen (binnenrand, buitenrand en zijn onderste naad, die met de buur mee
+    terugkomt) terwijl hij het laatste stuk zijn plek in schuift. Hij mag al die tijd buiten de
+    band en onder de rand van het element uitsteken. Omhoog is dezelfde film achterstevoren
+    (`exitShape`). Komt er een stap bij terwijl hij nog onderweg is, dan maakt hij dat gewoon af
+    (`leaving`, `q`).
+  - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
+  - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
+    veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
+    zichtbaar knikt.
+- **Naden zijn overal even breed** (6 px): in de bocht staan de zijkanten van de cellen evenwijdig aan de
+  straal, niet erop. Een cel die nog in de band ligt naast een uitgetrokken buur, wordt langs hun naad
+  bijgesneden (`partition`).
+- De volgende opvolger schuift de hele stap lang lineair uit de band, gelijk op met de held die
+  opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
+- Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
+  Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
+- **De held duwt de onderste band.** Alles wat de top voorbij is (de onderste band) staat los van
+  de bovenste, en de zakkende omslag heeft er voorrang: de rij onder hem loopt tijdens de stap al
+  sneller door, zo ver als hij op zijn weg naar zijn plek nog nodig heeft (meer dan één plek; de
+  naad van zijn buur ligt een naad voorbij zijn verste hoek). Terwijl hij krimpt komt de rij terug,
+  in één beweging, en als hij op zijn plek ligt staat alles weer op de gewone afstand. De omslag
+  raakt zo nooit een buur. Omhoog is het dezelfde film achterstevoren. Per cel: `need` (wat een
+  omslag vraagt), `ld` (wat de cellen onder hem opschuiven), `shoveOf`, `ahead`. Opzij gaat de rij
+  meteen, terug rustig (`LEAD_RATE`). Wordt een wig midden in een run alsnog het doel, dan loopt
+  zijn film in een paar frames terug in plaats van te verspringen (`HOLD_MS`).
+- Buiten de band loopt alles op de klok van de bovenste band, zodat buren precies dezelfde naad
+  delen. Tijdens een stap is de tekst onder de held weg; dan
+  blijven alleen de twee knoppen vrij, en het hele vak pas weer als de vertrekkende held terug in de
+  bocht is (vlak voor de tekst verschijnt). In rust staan de banden
+  weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
+  niet; de onderste band hoeft daar niet op de bovenste te passen.
+- **Dimmen.** Alleen de held staat op volle sterkte; de andere omslagen staan op 75% (ze zakken
+  weg in het papier), zodat er minder om de aandacht vecht. Hoe ver een cel held is, volgt uit zijn
+  vorm: een held die komt of gaat, licht op of dimt gelijk met zijn groei. De cel onder de muis komt
+  helemaal terug.
+- **Hover.** Het hele rad onder de muis: de band komt een tikje los van het papier (schaduw) en de
+  naaf zwelt iets op; de hint naast de tekst wordt groen. De cel onder de muis **groeit**, en de
+  keten maakt plaats: rond die cel schuiven de naden uit elkaar (een vergrootglas op de band),
+  de buren worden smaller, verder weg verandert niets. Elke naad blijft één naad tussen twee
+  buren, dus er overlapt niets en de naden blijven 6 px. De cel wordt ook dikker, naar de naaf
+  en naar buiten, langs zijn eigen naden. De naaf toont dan het jaar van die cel. De held groeit
+  om zijn hoek rechtsonder (naar links en naar boven: rechts ligt Γ', onder de tekst), met een
+  diepere schaduw, en zijn titel eronder licht op. Aan en uit in 180 ms; tijdens een stap gaat
+  het vergrootglas in de eerste 30% uit. Alleen de vorm zelf vangt de muis, niet het vak eromheen.
+- Stappen kan met scrollen boven de band of de held, de knoppen, de pijltjestoetsen, een horizontale
+  veeg, of een klik op een cel. Boven de tekst scrolt de pagina gewoon door.
+- `window.PubDisc.debug()` geeft de vormen van het huidige frame; daarmee is getoetst dat er op geen
+  enkel frame iets overlapt, dat de naden overal 6 px zijn en dat geen vorm verspringt.
+- Komt de schijf in beeld, dan staat hij al stil op de held: geen aanloop. Wie er al scrollend
+  aankomt, is nog met de pagina bezig: die beweging (ook de uitloop van een trackpad of een
+  doordraaiend wiel) laat de band niet draaien. De band luistert pas als de pagina stil staat en het
+  wiel even (`QUIET_MS`, 220 ms) heeft gezwegen; tot dan slikt hij het wiel in.
+- Zonder JavaScript is het een rij omslagen die je zijwaarts scrolt.
+
+## De Monitor-scrollytell
+
+De achtergrond van het stage is schermbreed. Op een breed scherm (vanaf 900px) staan koptekst,
+fragment, foto's en "verder lezen" **links, vanaf een vaste marge op de schermrand**
+(`--monitor-gutter`), en is het fragment nooit breder dan ruim de helft van het scherm. Alles rechts
+ervan is een vrije strook (`--monitor-free`, gezet door `site.js`) waar de lezer veilig verder scrolt;
+alleen boven het fragment zelf bladert de wheel door de dia's.
+
+Let op: lijn het fragment niet uit op de gecentreerde `.wrap`. Die schuift op een breed scherm naar
+het midden, en dan staat het fragment weer midden in beeld, precies waar de lezer scrolt.
