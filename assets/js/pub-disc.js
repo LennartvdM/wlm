@@ -152,14 +152,19 @@
   var cells = [];
   var step = 0, beltPos = 0;
   var tween = null;
-  /* De onderste band (alles wat de top voorbij is) heeft geen eigen klok: de held die erin
-     zakt, bepaalt zijn tempo. lead is hoe ver de onderste band voor ligt op de bovenste (in
-     cellen): precies zo ver dat de cel onder de zakkende omslag er een naad vóór blijft (zie
-     exitShape). De held duwt de hele rij dus voor zich uit; omhoog is het dezelfde film
-     achterstevoren. Wisselt de vertrekkende held midden in een beweging (een nieuwe stap), dan
-     loopt het verschil (slip) geleidelijk weg, met de band mee. */
-  var SLIP_RATE = .5, SLIP_BACK = 3;
-  var lead = 0, slip = 0, slipFrom = 0, leadWas = 0, rebase = false, shoveNeed = -1;
+  /* De onderste band (alles wat de top voorbij is) heeft geen eigen klok: de oude held bepaalt
+     zijn tempo. Die blijft groot: de veeg-straal duwt hem omlaag en opzij tot hij onder de
+     straal van de nieuwe held hangt (PARK van zijn maat, hij mag buiten het vak steken), en pas
+     daarna, op zijn eigen klok (SETTLE_MS), krimpt hij rustig naar zijn plek. Elke cel onder hem
+     schuift zo ver door als hij nodig heeft (cell.ld, in cellen; zie exitShape) en komt terug
+     als hij krimpt. LEAD_RATE begrenst alleen sprongen (de band keert midden in een run). */
+  var SETTLE_MS = 1500;
+  var PARK = .8;
+  var QA = .6;             /* dit deel van SETTLE_MS krimpt hij (heel); de rest sluit de vorm van de cel */
+  var HOLD_MS = 150;
+  var LEAD_RATE = 16;
+  var LEAD_PER_STEP = 8;   /* en per stap van de band: bij een run loopt alles sneller, de rij ook */
+  var lastRender = 0, lastPos = 0, snap = true;
   var origin = -1;         /* de vertrekkende held: mag terug vervormen terwijl hij wegloopt */
   var leaving = -1;        /* een held die nog de onderste band in zakt als er al een nieuwe stap bij komt: hij maakt dat af */
   var raf = 0, lastTime = 0;
@@ -430,11 +435,6 @@
   var HERO_RAMP = 4;
   var EXIT_SLIDE = .5;     /* een held die de band onder in gaat, schuift eerst zo ver omlaag (deel van zijn hoogte) */
   var EXIT_PACE = 1;       /* de vertrekkende held krimpt over de hele stap (1/EXIT_PACE ervan) */
-  var place_d = function (k, hero) {
-    var d = offset(k);
-    if (d <= 0) { return d; }
-    return d + lead * Math.min(1, d * (hero ? HERO_RAMP : 4));
-  };
   var heroCell = function () { return cells[mod(step, N)]; };
 
   /* e als functie van de plek op de band (d in stappen; negatief = nadert de top) */
@@ -754,7 +754,7 @@
        buitenrand, ondergrens en de straal zelf, tegelijk). Geeft de vorm en het vak van de omslag. */
     var exitShape = function (c, Llo, Lhi) {
       var yAt = function (L, x) { return L.p[1] + L.u[1] * (x - L.p[0]) / L.u[0]; };
-      var D = Math.max(0, Math.min(card.h * EXIT_SLIDE, H - cb - 2)), i;
+      var D = card.h * EXIT_SLIDE, i;
       /* het vak van een hele omslag over een cel: zo breed en hoog dat hij de cel vult, bovenaan
          gelijk (zoals de omslag in een cel ligt: object-fit cover, object-position boven) */
       var fit = function (bx) {
@@ -765,55 +765,74 @@
         var o1 = at(A, sR(A, rOut)), o2 = at(B, sR(B, rOut));
         return bbox([at(A, sR(A, rIn)), o1].concat(arcPts(o1, o2, 12, 0), [o2, at(B, sR(B, rIn))]));
       };
-      /* het pad mikt op de plek direct onder de held (vast); wat de cel daarna nog verder loopt
-         (een run van meer stappen), komt er aan het eind bij */
       var Fa = line(Math.PI + bendS(-pitch / 2) / rc, -1), Fb = line(Math.PI + bendS(-1.5 * pitch) / rc, 1);
       var RT = fit(slot(Fb, Fa)), RN = fit(slot(Llo, Lhi));
-      /* waar hij als hele omslag landt: zo groot als op zijn plek, een naad naast de kaart en met
-         zijn hoek rechtsonder op de naad van de cel onder hem. Verder kan een hele omslag niet
-         zonder over die cel heen te vallen; het laatste stuk schuift hij terwijl de vorm sluit. */
-      var RL = { l: X2 + gap, t: 0, w: RT.w, h: RT.h };
-      RL.t = yAt(Fb, RL.l + RL.w) - RL.h;
+      /* waar hij hangt als de stap klaar is (RP): groot, een naad naast de kaart, zijn hoek
+         linksboven op de straal van de nieuwe held. RQ: dezelfde hoek, zo groot als op zijn plek. */
+      var pk = Math.max(PARK, RT.w / card.w), pl0 = X2 + gap, pt0 = yAt(Fa, pl0);
+      /* RQ ligt zo ver langs de straal naar zijn plek als kan zonder de cel onder hem te raken */
+      var lq = Math.max(pl0, Math.min(RT.l, at(Fb, sR(Fb, rOut + 4))[0] - gap - RT.w));
+      var RP = { l: pl0, t: pt0, w: card.w * pk, h: card.h * pk }, RQ = { l: lq, t: yAt(Fa, lq), w: RT.w, h: RT.h };
       var mix = function (A, B, f) { return { l: lerp(A.l, B.l, f), t: lerp(A.t, B.t, f), w: lerp(A.w, B.w, f), h: lerp(A.h, B.h, f) }; };
       var rectAt = function (g) {
-        return mix({ l: card.l, t: card.t + D * Math.min(g, 1), w: card.w, h: card.h }, RL, clamp(g - 1, 0, 1));
+        return mix({ l: card.l, t: card.t + D * Math.min(g, 1), w: card.w, h: card.h }, RP, clamp(g - 1, 0, 1));
       };
       var ang = function (L) { return mod(Math.atan2(L.u[1], L.u[0]), 2 * Math.PI); };
       /* hoe ver op het pad: het eerste punt waar hij onder de straal ligt */
       var over = function (L, R) { return Math.max(yAt(L, R.l), yAt(L, R.l + R.w)) - R.t; };
       var g = 0;
       if (over(Lhi, rectAt(0)) > 0) {
-        if (over(Lhi, RL) > 0) { g = 2; }
+        if (over(Lhi, RP) > 0) { g = 2; }
         else { var g0 = 0, g1 = 2; for (i = 0; i < 40; i++) { g = (g0 + g1) / 2; if (over(Lhi, rectAt(g)) > 0) { g0 = g; } else { g1 = g; } } g = g1; }
       }
-      /* op zijn plek: hoe ver de straal over hem heen is, zo ver is de vorm van de cel dicht */
-      var m = g < 2 ? 0 : clamp(over(Lhi, RL) / Math.max(1, over(Fa, RL)), 0, 1);
-      var cov = mix(rectAt(g), RN, smooth(m));
+      /* daarna zijn eigen klok (c.q): eerst krimpen (heel), dan sluit de vorm van de cel */
+      if (c.h === true) { c.h = Math.max(0, 3 - g - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
+    var u = Math.min(3, g + clamp(c.q, 0, 1) + (c.h || 0)), qs = clamp(u - 2, 0, 1), m = clamp((qs - QA) / (1 - QA), 0, 1);
+      var R0 = u <= 2 ? rectAt(u) : mix(RP, RQ, smooth(Math.min(1, qs / QA)));
+      var cov = m > 0 ? mix(RQ, RN, smooth(clamp((m - .3) / .7, 0, 1))) : R0;
       /* De omslag duwt de onderste band voor zich uit: de naad van de cel onder hem ligt op de
-         straal langs de hoek van de omslag die het verst is (een naad ervan af), of verder: de
-         band loopt gelijkmatig mee met de veeg-straal, zodat hij op de naad van zijn plek staat
-         als de omslag landt. Daarna (de vorm sluit) blijft hij daar. */
+         straal langs het verste punt van de omslag binnen de band (een naad ervan af), of verder:
+         tijdens de stap loopt de band gelijkmatig mee met de veeg-straal. Krimpt de omslag, dan
+         komt de rij terug tot zijn plek; sluit de vorm, dan staat hij daar. */
+      var shoveOf = function (R) {
+        var h = gap / 2, x0 = R.l - h, x1 = R.l + R.w + h, y0 = R.t - h, y1 = R.t + R.h + h, th = Infinity;
+        var ra = rIn - 4, rb = rOut + 4;
+        var add = function (x, y) {
+          var r = Math.hypot(x - cx, y - cy);
+          if (r >= ra - 1e-6 && r <= rb + 1e-6) { th = Math.min(th, mod(Math.atan2(y - cy, x - cx), 2 * Math.PI)); }
+        };
+        add(x0, y0); add(x1, y0); add(x1, y1); add(x0, y1);
+        [ra, rb].forEach(function (r) {
+          [x0, x1].forEach(function (x) { var q2 = r * r - (x - cx) * (x - cx); if (q2 >= 0) { var sq = Math.sqrt(q2); if (cy - sq >= y0 && cy - sq <= y1) { add(x, cy - sq); } if (cy + sq >= y0 && cy + sq <= y1) { add(x, cy + sq); } } });
+          [y0, y1].forEach(function (y) { var q2 = r * r - (y - cy) * (y - cy); if (q2 >= 0) { var sq = Math.sqrt(q2); if (cx - sq >= x0 && cx - sq <= x1) { add(cx - sq, y); } if (cx + sq >= x0 && cx + sq <= x1) { add(cx + sq, y); } } });
+        });
+        if (th === Infinity) { return 0; }
+        var sa = -4 * pitch, sb = 0;
+        for (var j = 0; j < 40; j++) { var sm = (sa + sb) / 2; if (Math.PI + bendS(warp(sm)) / rc > th) { sb = sm; } else { sa = sm; } }
+        return -.5 - sa / pitch;
+      };
       var sig = 1;
       if (m <= 0) {
-        var Rg = rectAt(g), thq = Infinity;
-        [[Rg.l, Rg.t], [Rg.l + Rg.w, Rg.t], [Rg.l + Rg.w, Rg.t + Rg.h], [Rg.l, Rg.t + Rg.h]].forEach(function (q) {
-          thq = Math.min(thq, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI) - Math.asin(Math.min(1, gap / 2 / Math.max(1, radius(q)))));
-        });
-        var sa = -3 * pitch, sb = 0;
-        for (i = 0; i < 40; i++) { var sm = (sa + sb) / 2; if (Math.PI + bendS(warp(sm)) / rc > thq) { sb = sm; } else { sa = sm; } }
-        var th0 = Math.PI + KAP, thL = mod(Math.atan2(RL.t - cy, RL.l - cx), 2 * Math.PI) + Math.asin(Math.min(1, gap / 2 / Math.max(1, Math.hypot(RL.l - cx, RL.t - cy))));
-        sig = clamp(Math.max(-.5 - sa / pitch, (th0 - ang(Lhi)) / Math.max(1e-6, th0 - thL)), 0, 1);
+        if (u <= 2) { sig = Math.max(shoveOf(R0), Math.max(1, shoveOf(RP)) * clamp((Math.PI + KAP - ang(Lhi)) / Math.max(1e-6, Math.PI + KAP - ang(Fa)), 0, 1)); }
+        else { sig = Math.max(1, shoveOf(R0)); }
       }
-      shoveNeed = Math.max(shoveNeed, sig - clamp(c.dTop, 0, 1));
+      c.need = Math.max(0, sig) - clamp(c.dTop, 0, 1);
+      c.colOut = clamp((cov.l - card.l) / Math.max(1, pl0 - card.l), 0, 1);
+      c.parked = m <= 0 && c.q < 1;
       var corners = [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]];
-      if (m <= 0) { return { pts: corners, cov: cov }; }
+      if (m <= 0) {
+        /* (een run: de straal loopt door over waar hij hangt; dan wijkt hij voor de cel boven hem) */
+        if (over(Lhi, cov) > .5) { corners = cutLine(corners, Lhi.p, Lhi.u, polar(ang(Lhi) - .25, rc)); }
+        return { pts: corners, cov: cov };
+      }
       /* de vorm sluit zich: de binnenrand komt van de naaf, de buitenrand van buiten, de
-         ondergrens draait bij van onder de omslag; elk begint waar hij de omslag net raakt */
+         ondergrens draait bij van onder de omslag (eerst, zolang de omslag nog stil ligt: daarna
+         ligt hij vast op de naad van de cel onder hem); elk begint waar hij de omslag net raakt */
       var dN = Infinity, dF = 0, aN = Infinity;
       corners.forEach(function (q) { dF = Math.max(dF, radius(q)); aN = Math.min(aN, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI)); });
       dN = Math.hypot(Math.max(0, cov.l - cx, cx - cov.l - cov.w), Math.max(0, cov.t - cy, cy - cov.t - cov.h));
       var rN = lerp(Math.min(dN, rIn), rIn, m), Rd = lerp(Math.max(dF + 1, rOut), rOut, m);
-      var pb = ang(Lhi), pl = ang(Llo), pf = pl;   /* de ondergrens ligt vast: de naad van de cel onder hem */
+      var pb = ang(Lhi), pl = ang(Llo), pf = lerp(Math.min(aN - .01, pl), pl, clamp(m / .3, 0, 1));
       var ray = function (ph) {
         var dx = Math.cos(ph), dy2 = Math.sin(ph);
         var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
@@ -990,7 +1009,7 @@
          onder de muis lag en nu held wordt, houdt zijn vergrootglas tot dat uit is */
       var hHero = tween ? hid === origin : hid === mod(step, N);
       if (hHero) { heroGrow = hv; heroGrowId = hid; continue; }
-      lens.push({ s: -place_d(hid, false) * pitch, v: hv });
+      lens.push({ s: -(cells[hid].dd || 0) * pitch, v: hv });
     }
     for (k = 0; k < N; k++) {
       cell = cells[k];
@@ -1015,19 +1034,51 @@
     var placed = [];            /* vormen die al vast liggen en niet geraakt mogen worden */
     /* de tekst en de knoppen onder de held: daar blijft alles van af */
     if (leaving >= 0 && !(cells[leaving].dTop > 0 && cells[leaving].dTop < DEP)) { leaving = -1; }
+    /* de eigen klok van elke oude held (q: 0 hangt groot onder de held, 1 op zijn plek) */
+    var nowR = performance.now(), dt = lastRender ? Math.min(64, Math.max(0, nowR - lastRender)) : 0;
+    lastRender = nowR;
+    var back = !!tween && tween.to < tween.from;
+    /* een lange run: het doel is dan een hele ronde verder, dezelfde cel komt eerst nog als
+       gewone cel langs; en de held van het begin is allang weg */
+    var tgt = Math.abs(beltPos - step) < N / 2 ? target : -1;
+    if (origin >= 0 && cells[origin].dTop > 2.5) { origin = -1; }
+    /* hangt er nog een oude held onder de kaart, dan is daar geen plek voor een tweede */
+    var hanging = cells.some(function (c) { return c.q < 1 && c.dTop > 0; });
+    for (k = 0; k < N; k++) {
+      cell = cells[k];
+      var dT0 = cell.dTop, q0 = cell.q === undefined || snap ? 1 : cell.q;
+      if (dT0 <= 0) { q0 = 1; }
+      else if (k === tgt && back) {
+        /* een wig die midden in een run het doel wordt: niet in één frame een grote omslag,
+           maar in HOLD_MS per fase de film terug */
+        if (!snap && dT0 < 1 && cell.exitX < 0 && !cell.h && !hanging) { cell.h = true; }
+        q0 = Math.min(q0, dT0);
+      }
+      else if ((k === origin || k === leaving) && dT0 < 1) { q0 = 0; }
+      else if (q0 < 1) { q0 = Math.min(1, Math.max(q0 + dt / SETTLE_MS, (dT0 - 1) / .5)); }
+      cell.q = q0;
+      if (dT0 <= 0 || snap) { cell.h = 0; }
+      else if (cell.h && cell.h !== true) { cell.h = Math.max(0, Math.min(cell.h - dt / HOLD_MS, cell.hk * dT0)); }
+    }
     var outs, ins;
     var settle = function () {
     outs = [];
     ins = [];
     for (k = 0; k < N; k++) {
       cell = cells[k];
-      cell.dd = place_d(k, k === target || k === origin || k === leaving);
+      var dT = cell.dTop, la = cell.ld || 0, qz = cell.q < 1 && dT > 0;
+      var heroic = k === tgt || k === origin || k === leaving || qz;
+      /* voorbij de top: zo ver door als de oude held boven hem nodig heeft; de oude held zelf
+         houdt zijn plek direct onder de top vrij */
+      cell.dd = dT <= 0 ? dT : heroic ? dT + Math.max(la, Math.min((cell.own || 0) * Math.min(1, dT * HERO_RAMP), Math.max(0, 1 - dT))) : dT + la * Math.min(1, dT * 4);
       cell.s = -cell.dd * pitch;
+      cell.need = null;
+      cell.colOut = null;
+      cell.parked = false;
       var d = cell.dd;
       /* Wie held mag zijn (het doel en de vertrekkende held): vóór de top de weg naar de
          held, voorbij de top de rechtstreekse weg terug. Cellen die alleen passeren
          blijven een wig: uitgeschoven tot de top, daarna in één beweging terug. */
-      var heroic = k === target || k === origin || k === leaving;
       var e, exitX = -1;
       if (d <= 0) {
         e = profile(d);
@@ -1035,7 +1086,8 @@
       } else if (heroic) {
         /* rustig krimpen, over de hele stap, maar nooit groter dan zijn plek toelaat (bij
            een lange run staat hij al verder weg) */
-        exitX = clamp(1 - Math.max(cell.dTop * EXIT_PACE, d - 1) / DEP, 0, 1);
+        exitX = clamp(1 - cell.dTop * EXIT_PACE / DEP, 0, 1);
+        if (qz && exitX < 1e-3) { exitX = 1e-3; }
         e = exitX;
       } else {
         e = GROW * clamp(1 - cell.dTop / DEP, 0, 1);   /* op de klok van de bovenste band */
@@ -1047,7 +1099,7 @@
          (de cel onder hem) held is of was: op één stap voor de top helemaal, en weer
          terug op de eigen naad tegen de tijd dat hij zelf held gaat worden. */
       var predK = mod(k - 1, N);
-      cell.swing = (d < 0 && (predK === target || predK === origin || predK === leaving))
+      cell.swing = (d < 0 && (predK === tgt || predK === origin || predK === leaving))
         ? (d <= -1 ? smooth(e / GROW) : MORPH < 1 ? smooth((-d - MORPH) / (1 - MORPH)) : 1) : 0;
       cell.shapeNow = cellShape(cell.s);
       var minX = Infinity;
@@ -1060,25 +1112,33 @@
     };
     /* De plekken op de onderste band volgen uit de zakkende omslag, en die (een beetje) uit de
        plekken: een paar rondes, tot het klopt. */
-    var bnd, pass;
+    var bnd, pass, lim = snap ? Infinity : LEAD_RATE * dt / STEP_MS + LEAD_PER_STEP * Math.abs(beltPos - lastPos);
+    lastPos = beltPos;
     for (pass = 0; pass < 4; pass++) {
       settle();
-      shoveNeed = -1;
       bnd = partition(outs);
-      var pure = Math.max(0, shoveNeed);
-      if (rebase) { slip = leadWas - pure; slipFrom = beltPos; rebase = false; }
-      /* te ver voor loopt rustig weg; te ver achter (er staat ineens een held onder de top: de
-         band keert) haalt hij snel in */
-      var sl = Math.max(0, Math.abs(slip) - (slip < 0 ? SLIP_BACK : SLIP_RATE) * Math.abs(beltPos - slipFrom)) * (slip < 0 ? -1 : 1);
-      var want = clamp(pure + sl, 0, 1);
-      if (Math.abs(want - lead) < 1e-4) { break; }
-      lead = want;
+      var worst = 0;
+      for (k = 0; k < N; k++) {
+        cell = cells[k];
+        var want = 0, own = cell.need === null ? 0 : Math.max(0, cell.need);
+        if (cell.dTop > 0) { outs.forEach(function (o) { if (o !== cell && o.need !== null && o.dTop < cell.dTop) { want = Math.max(want, o.need); } }); }
+        var prev = cell.ldPrev || 0, v = cell.dTop > 0 ? Math.max(want, prev - lim) : 0;   /* opzij moet meteen, terug mag rustig */
+        worst = Math.max(worst, Math.abs(v - (cell.ld || 0)), Math.abs(own - (cell.own || 0)));
+        cell.ld = v;
+        cell.own = own;
+      }
+      if (worst < 1e-4) { break; }
     }
+    cells.forEach(function (c) { c.ldPrev = c.ld || 0; });
+    snap = false;
+    /* de tekst komt pas terug als de oude held uit de kolom van de kaart is */
+    var capGate = 1;
+    outs.forEach(function (c) { if (c.colOut !== null) { capGate = Math.min(capGate, smooth((c.colOut - .9) / .1)); } });
     /* De tekst onder de held is weg tijdens een stap; dan blijven alleen de twee knoppen
        vrij. Voordat de tekst weer verschijnt, groeit het vrije vak terug tot het hele vak. */
     /* vrij vóórdat de tekst verschijnt (.85), en pas als de vertrekkende held weer in de
        bocht is (dan staat er niets meer onder de kaart) */
-    var showCap = smooth((cells[target].e - .915) / .025);
+    var showCap = smooth((cells[target].e - .915) / .025) * capGate;
     var nl = capBox.l + navBox.l, nt = capBox.t + navBox.t, nr = nl + navBox.w, nb = nt + navBox.h;
     var cl = capBox.l, ct = capBox.t, cr = capBox.l + capBox.w, cbm = Math.max(capBox.t + capBox.h, nb);
     var rl = nl + (cl - nl) * showCap, rt = nt + (ct - nt) * showCap, rr = nr + (cr - nr) * showCap, rb = nb + (cbm - nb) * showCap;
@@ -1128,9 +1188,9 @@
       place(c, pts, rect);
       polys.push(pts);
       /* hoeveel er van de vorm af ging bij de scheidslijn (voor de controle) */
-      meta.push({ id: c.id, s: mod(c.s, Ltot), sp: c.sp, sraw: c.s, dTop: c.dTop, x: c.exitX, e: c.e, exit: c.exitX >= 0, hero: c.exitX >= 0 || c.e > GROW, give: c.st ? c.st.give : 0, cut: 1 - polyArea(pts) / Math.max(1, polyArea(po.pts)) });
+      meta.push({ id: c.id, s: mod(c.s, Ltot), sp: c.sp, sraw: c.s, dTop: c.dTop, x: c.exitX, e: c.e, q: c.q, ld: c.ld, h: c.h, exit: c.exitX >= 0,  hero: c.exitX >= 0 || c.e > GROW, give: c.st ? c.st.give : 0, cut: 1 - polyArea(pts) / Math.max(1, polyArea(po.pts)) });
       setFlags(c, c.e);
-      if (c.exitX >= 0 ? c.exitX > .2 : c.e > GROW + .05) { ghosts.push(c); }
+      if (c.exitX >= 0 ? (c.exitX > .2 || c.parked) : c.e > GROW + .05) { ghosts.push(c); }
     });
 
     /* de lege plekken die uitgetrokken cellen achterlaten (lopen mee met de band) */
@@ -1150,7 +1210,7 @@
     var near = mod(Math.round(beltPos), N);
     var capCell = cells[cells[target].e > .5 ? target : near];
     if (capCell.idx !== shownIdx) { caption(capCell.idx); }
-    var show = smooth((cells[target].e - .94) / .06).toFixed(3);
+    var show = (smooth((cells[target].e - .94) / .06) * capGate).toFixed(3);
     if (show !== heroText.__show) { heroText.__show = show; heroText.style.opacity = show; heroFacts.style.opacity = show; }
   };
 
@@ -1260,8 +1320,7 @@
     ring.appendChild(frag);
 
     beltPos = step;
-    lead = slip = 0;
-    rebase = false;
+    snap = true;
     tween = null;
     origin = leaving = -1;
     render();
@@ -1271,9 +1330,14 @@
   /* ── de beweging: een lopende band met vaste snelheid ── */
   /* Lineair: geen aanzetten, geen uitlopen, geen veer. Komt er een stap bij terwijl de
      band loopt, dan loopt hij met dezelfde snelheid door naar het nieuwe doel. */
+  var settling = function () { return cells.some(function (c) { return c.q < 1 && c.dTop > 0; }); };
   var tick = function (now) {
     raf = 0;
-    if (!tween) { return; }
+    if (!tween) {
+      /* geen stap, maar er krimpt nog een oude held naar zijn plek */
+      if (settling()) { hoverStep(now); render(); if (settling()) { raf = requestAnimationFrame(tick); } }
+      return;
+    }
     if (!tween.start) { tween.start = now; }
     var x = Math.min(1, (now - tween.start) / tween.ms);
     hoverStep(now);
@@ -1283,20 +1347,18 @@
       raf = requestAnimationFrame(tick);
     } else {
       tween = null;
-      slip = 0;
-      rebase = false;
       origin = leaving = -1;
       root.classList.remove('is-spinning');
       render();
       rehover();
+      if (settling()) { raf = requestAnimationFrame(tick); }
     }
   };
 
   var run = function () {
     if (reduceMotion) {
       beltPos = step;
-      lead = slip = 0;
-      rebase = false;
+      snap = true;
       origin = leaving = -1;
       render();
       rehover();
@@ -1307,9 +1369,9 @@
        een tandje hoger gaat), en duurt nooit langer dan MAX_MS */
     var dist = Math.abs(step - beltPos);
     tween = { from: beltPos, to: step, start: 0, ms: Math.min(MAX_MS, STEP_MS * Math.min(dist, 1 + (dist - 1) * .35)) };
-    if (!raf) {
+    if (!raf) { raf = requestAnimationFrame(tick); }
+    if (!root.classList.contains('is-spinning')) {
       root.classList.add('is-spinning');
-      raf = requestAnimationFrame(tick);
       hubPreview(null);
       hovTarget = -1;
       if (hovRaf) { cancelAnimationFrame(hovRaf); hovRaf = 0; }
@@ -1327,8 +1389,6 @@
       if (origin >= 0 && origin !== cur && cells[origin].exitX > 0) { leaving = origin; }
       origin = cur;
     }
-    leadWas = lead;
-    rebase = true;
     step = next;
     run();
     roles();
@@ -1535,7 +1595,7 @@
     /* voor de controle op overlap: de vormen van dit frame (vakcoördinaten) */
     debug: function () {
       var s = stage.getBoundingClientRect(), w = win.getBoundingClientRect();
-      return { lens: lens, heroGrow: heroGrow, heroGrowId: heroGrowId, polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, pos: beltPos, bottom: beltPos + lead, fellBack: fellBack, geo: { cx: cx, cy: cy, rc: rc, T: T, gap: gap, card: card, pitch: pitch } };
+      return { lens: lens, heroGrow: heroGrow, heroGrowId: heroGrowId, polys: polys, meta: meta, L1: L1, Ls: Ls, Ltot: Ltot, caption: [s.left - w.left, s.top - w.top, s.width, s.height], hub: [cx, cy, (rc - T / 2) * HUB_FILL], out: cells.length ? cells[mod(step, N)].e : 0, step: step, tw: tween ? [tween.from, tween.to] : null, pos: beltPos, bottom: beltPos + cells.reduce(function (a, c) { return Math.max(a, c.ld || 0); }, 0), fellBack: fellBack, geo: { cx: cx, cy: cy, rc: rc, T: T, gap: gap, card: card, pitch: pitch } };
     }
   };
 })();
