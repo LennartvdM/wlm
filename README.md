@@ -115,19 +115,22 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   - De vertrekkende held (de band onder in) is geen gespiegelde intrede en wordt onderweg niet
     gemaskeerd: hij zakt als één hele omslag, een rechthoek met de verhouding van de kaart, nergens
     geknipt en nergens bijgesneden, en hij blijft groot. De veeg-straal duwt hem voor zich uit
-    langs een vast pad: eerst op volle grootte recht omlaag (`EXIT_SLIDE`, de helft van zijn
-    hoogte), dan op 80% (`PARK`) tot direct onder de nieuwe held, een naad naast de kaart. Hij
+    langs een vast pad: eerst op volle grootte omlaag (`EXIT_SLIDE`, de helft van zijn hoogte) en
+    opzij (`DX`), tot zijn rechterkant tegen de onderste band aan ligt; dan krimpt hij naar 80%
+    (`PARK`) tot direct onder de nieuwe held, een naad naast de kaart, met zijn rechterkant steeds
+    tegen de band: het krimpen is rechts verankerd, de band schuift precies mee. Hij
     ligt steeds zo ver op dat pad dat hij net onder de straal blijft; dat volgt de straal, niet de
     klok van de stap, dus het klopt ook bij een run van meer stappen (een veeg op een trackpad).
   - Hij heeft voorrang op de band en houdt zijn vaart: na de stap glijdt hij op zijn eigen klok
     (`SETTLE_MS`, los van de stap) zonder te stoppen door, vooruit en schuin naar de naaf, zijn
     cel in (eerst snel, dan uitlopend). Die cel is breed (1 + `beltE` plekken, zie hieronder), dus
-    hij blijft groot; hij gaat nergens terug. Waar hij de rij voor hem raakt of te dicht bij de
+    hij blijft groot. Ook daar blijft zijn rechterkant tegen de band; hij krimpt naar rechts toe,
+    zijn voorkant gaat nooit terug. Waar hij de rij voor hem raakt of te dicht bij de
     naaf komt, sluit de vorm van zijn cel zich daar al om hem heen; vanaf `QA` helemaal
     (binnenrand en buitenrand). Hij mag al die tijd buiten de band en onder de rand van het element
     uitsteken. Omhoog is dezelfde film achterstevoren (`exitShape`). Komt er een stap bij terwijl
     hij nog onderweg is, dan maakt hij dat gewoon af (`leaving`, `q`).
-  - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
+  - De tekst onder de held komt pas terug als de vertrekkende held helemaal uit die kolom is (`colOut`).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
     zichtbaar knikt.
@@ -142,9 +145,9 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   los van de bovenste band en heeft geen eigen motor: de cellen staan 1 + `beltE` plekken uit elkaar
   (ruimer dan boven, dus de oude helden blijven groot). Bij een stap staat de ketting stil tot de
   omslag van de oude held hem raakt; dan duwt die omslag de hele ketting in één keer 1 + `beltE`
-  plekken vooruit (bij 1440 breed: 341 px, tegen 155 px voor de bovenste band), steeds net voor
-  zich uit (`lowSeam`, `rigid`). `beltNeed` is hoe ver de omslag onderweg reikt, `beltE` volgt per
-  maat uit het pad van de omslag (`beltLead`, hooguit `E_MAX`). Geen naad van de onderste band gaat
+  plekken vooruit (bij 1440 breed: 297 px, tegen 155 px voor de bovenste band), en de ketting
+  ligt al die tijd tegen hem aan (`lowSeam`, `rigid`). `beltNeed` is hoe ver de omslag onderweg
+  reikt; `beltE` is precies wat hij aan het eind van de stap vraagt (`beltLead`, hooguit `E_MAX`). Geen naad van de onderste band gaat
   ooit terug, en een wig die in een run de top passeert reikt nooit voorbij de naad van de ketting.
   Pas achter de rechterrand, aan het eind van het rechte stuk (`beltSe`), loopt de ketting weer in
   op de bovenste band, waar je het niet ziet. Wordt een wig midden in een run alsnog het doel, dan
