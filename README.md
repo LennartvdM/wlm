@@ -119,15 +119,14 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
     hoogte), dan op 80% (`PARK`) tot direct onder de nieuwe held, een naad naast de kaart. Hij
     ligt steeds zo ver op dat pad dat hij net onder de straal blijft; dat volgt de straal, niet de
     klok van de stap, dus het klopt ook bij een run van meer stappen (een veeg op een trackpad).
-  - Hij heeft voorrang op de band en houdt zijn vaart: hij blijft daar niet hangen om eerst te
-    krimpen tot hij past. Na de stap glijdt hij op zijn eigen klok (`SETTLE_MS`, los van de stap)
-    langs de straal door tot onder zijn plek, nog groot (`QF`: eerst snel, dan uitlopend); wie daar
-    ligt gaat opzij. Krimpen doet hij onderweg en daarna, geleidelijk; vanaf `QA` sluit de vorm
-    van de cel zich om hem heen (binnenrand, buitenrand en zijn onderste naad, die met de buur mee
-    terugkomt) terwijl hij het laatste stuk zijn plek in schuift. Hij mag al die tijd buiten de
-    band en onder de rand van het element uitsteken. Omhoog is dezelfde film achterstevoren
-    (`exitShape`). Komt er een stap bij terwijl hij nog onderweg is, dan maakt hij dat gewoon af
-    (`leaving`, `q`).
+  - Hij heeft voorrang op de band en houdt zijn vaart: na de stap glijdt hij op zijn eigen klok
+    (`SETTLE_MS`, los van de stap) zonder te stoppen door, vooruit en schuin naar de naaf, zijn
+    cel in (eerst snel, dan uitlopend). Die cel is breed (1 + `beltE` plekken, zie hieronder), dus
+    hij blijft groot; hij gaat nergens terug. Waar hij de rij voor hem raakt of te dicht bij de
+    naaf komt, sluit de vorm van zijn cel zich daar al om hem heen; vanaf `QA` helemaal
+    (binnenrand en buitenrand). Hij mag al die tijd buiten de band en onder de rand van het element
+    uitsteken. Omhoog is dezelfde film achterstevoren (`exitShape`). Komt er een stap bij terwijl
+    hij nog onderweg is, dan maakt hij dat gewoon af (`leaving`, `q`).
   - De tekst onder de held komt pas terug als de vertrekkende held uit die kolom is (laatste 6%).
   - Waar de straal een rand van de kaart onder een kleine hoek snijdt (het begin en eind van de
     veeg), krijgt de hoek een ronding die aan beide randen raakt, zodat een rechte rand nooit
@@ -139,21 +138,22 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
-- **De held duwt de onderste band.** Alles wat de top voorbij is (de onderste band) staat los van
-  de bovenste, en de zakkende omslag heeft er voorrang: de rij onder hem loopt tijdens de stap al
-  sneller door, zo ver als hij op zijn weg naar zijn plek nog nodig heeft (meer dan één plek; de
-  naad van zijn buur ligt een naad voorbij zijn verste hoek). Terwijl hij krimpt komt de rij terug,
-  in één beweging, en als hij op zijn plek ligt staat alles weer op de gewone afstand. De omslag
-  raakt zo nooit een buur. Omhoog is het dezelfde film achterstevoren. Per cel: `need` (wat een
-  omslag vraagt), `ld` (wat de cellen onder hem opschuiven), `shoveOf`, `ahead`. Opzij gaat de rij
-  meteen, terug rustig (`LEAD_RATE`). Wordt een wig midden in een run alsnog het doel, dan loopt
+- **De onderste band loopt alleen vooruit.** Alles wat de top voorbij is (de onderste band) staat
+  los van de bovenste, en de oude held heeft er voorrang. Tijdens de stap loopt de rij voor hem
+  sneller (1 + `beltE` plekken in één stap) en daarna blijft hij `beltE` plekken voor; de cel direct
+  onder de held is daardoor breder, en daar glijdt de oude held groot in. In de volgende stap
+  wordt die cel gewoon breed. Geen naad van de onderste band gaat ooit terug (`lowSeam`). `beltE`
+  volgt per maat uit het pad van de omslag (`beltLead`): zo ver dat hij onderweg nergens tegen de
+  rij aan komt, en zo ver dat het midden van de omslag na de stap vooruit gaat, niet terug
+  (hooguit `E_MAX`, 1,2 plek). Dat verschil met de bovenste band loopt achter de rechterrand in,
+  op de terugweg, waar je het niet ziet. Wordt een wig midden in een run alsnog het doel, dan loopt
   zijn film in een paar frames terug in plaats van te verspringen (`HOLD_MS`).
 - Buiten de band loopt alles op de klok van de bovenste band, zodat buren precies dezelfde naad
   delen. Tijdens een stap is de tekst onder de held weg; dan
   blijven alleen de twee knoppen vrij, en het hele vak pas weer als de vertrekkende held terug in de
-  bocht is (vlak voor de tekst verschijnt). In rust staan de banden
-  weer gelijk en zijn de naden overal even breed. Dat er achter de rechterrand een terugweg is, zie je
-  niet; de onderste band hoeft daar niet op de bovenste te passen.
+  bocht is (vlak voor de tekst verschijnt). In rust zijn de naden overal even breed. Dat er achter
+  de rechterrand een terugweg is, zie je niet; de onderste band hoeft daar niet op de bovenste te
+  passen.
 - **Dimmen.** Alleen de held staat op volle sterkte; de andere omslagen staan op 75% (ze zakken
   weg in het papier), zodat er minder om de aandacht vecht. Hoe ver een cel held is, volgt uit zijn
   vorm: een held die komt of gaat, licht op of dimt gelijk met zijn groei. De cel onder de muis komt
