@@ -138,16 +138,17 @@ Naast de tekst van "Mijn werk" staat een lopende band in de vorm van een stadion
   opkomt en de held die vertrekt: één beweging, geen fases na elkaar.
 - Tijdsvolgorde: omlaag is ouder, omhoog nieuwer; dezelfde stap terug brengt dezelfde publicatie terug.
   Een cel wisselt van publicatie op de terugweg van de band, rechts buiten beeld.
-- **De onderste band loopt alleen vooruit.** Alles wat de top voorbij is (de onderste band) staat
-  los van de bovenste, en de oude held heeft er voorrang. Tijdens de stap loopt de rij voor hem
-  sneller (1 + `beltE` plekken in één stap) en daarna blijft hij `beltE` plekken voor; de cel direct
-  onder de held is daardoor breder, en daar glijdt de oude held groot in. In de volgende stap
-  wordt die cel gewoon breed. Geen naad van de onderste band gaat ooit terug (`lowSeam`). `beltE`
-  volgt per maat uit het pad van de omslag (`beltLead`): zo ver dat hij onderweg nergens tegen de
-  rij aan komt, en zo ver dat het midden van de omslag na de stap vooruit gaat, niet terug
-  (hooguit `E_MAX`, 1,2 plek). Dat verschil met de bovenste band loopt achter de rechterrand in,
-  op de terugweg, waar je het niet ziet. Wordt een wig midden in een run alsnog het doel, dan loopt
-  zijn film in een paar frames terug in plaats van te verspringen (`HOLD_MS`).
+- **De onderste band is een starre ketting die geduwd wordt.** Alles wat de top voorbij is staat
+  los van de bovenste band en heeft geen eigen motor: de cellen staan 1 + `beltE` plekken uit elkaar
+  (ruimer dan boven, dus de oude helden blijven groot). Bij een stap staat de ketting stil tot de
+  omslag van de oude held hem raakt; dan duwt die omslag de hele ketting in één keer 1 + `beltE`
+  plekken vooruit (bij 1440 breed: 341 px, tegen 155 px voor de bovenste band), steeds net voor
+  zich uit (`lowSeam`, `rigid`). `beltNeed` is hoe ver de omslag onderweg reikt, `beltE` volgt per
+  maat uit het pad van de omslag (`beltLead`, hooguit `E_MAX`). Geen naad van de onderste band gaat
+  ooit terug, en een wig die in een run de top passeert reikt nooit voorbij de naad van de ketting.
+  Pas achter de rechterrand, aan het eind van het rechte stuk (`beltSe`), loopt de ketting weer in
+  op de bovenste band, waar je het niet ziet. Wordt een wig midden in een run alsnog het doel, dan
+  loopt zijn film in een paar frames terug in plaats van te verspringen (`HOLD_MS`).
 - Buiten de band loopt alles op de klok van de bovenste band, zodat buren precies dezelfde naad
   delen. Tijdens een stap is de tekst onder de held weg; dan
   blijven alleen de twee knoppen vrij, en het hele vak pas weer als de vertrekkende held terug in de
