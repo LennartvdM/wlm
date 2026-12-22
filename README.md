@@ -246,6 +246,7 @@ draai het script ook na een nieuw `?v=`-nummer in `nieuw.html`.
 
 Foto's blijven rechthoekig en lopen tot de schermrand: geen cirkelmaskers.
 De kop boven de Monitor is met opzet geen eigen rustpunt (`data-site-snap`): hij komt met het fragment mee.
+Boven 1920 x 1080 schaalt het geheel via de lettergrootte van `html`; gebruik dus `rem` voor maximummaten.
 Het contactvlak is het spiegelbeeld van de opening: recht geel vlak, zelfde kantlijn.
 
 De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
