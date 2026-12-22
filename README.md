@@ -66,6 +66,8 @@ versie over in `publicaties/index.html` en `404.html`, en stopt als er een accol
 De filters op de publicatiepagina staan in het adres en zijn dus door te sturen, bijvoorbeeld
 `/publicaties/?thema=top&soort=rapport` of `/publicaties/?q=bedrijvenmonitor`.
 
+Printen kan ook: de lijst komt compact op papier, en een gefilterde lijst print gefilterd.
+
 ## De Monitor bijwerken
 
 De deck wordt gebouwd in de repo van monitortalent.nl (`Vragenlijst-Executive-Search`,
