@@ -674,7 +674,6 @@ body.home-scrolly [data-site-snap] {
      zachte randen lopen de strook in (het stage zelf knipt nog wel af) */
   .monitor-photo-layer { right: var(--monitor-free, var(--monitor-lane)); overflow: visible; }
 }
-}
 .monitor-sample {
   --brand: #1c1c6e;
   --accent: #4665d8;

@@ -19,6 +19,19 @@ const meta = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'pdf-meta.json'),
 /* zelfde stylesheet-versie als de homepagina, zodat deze pagina nooit een oude laadt */
 const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v=([\w-]+)/)[1];
 
+/* een losse accolade laat de browser stil het volgende blok overslaan: dan liever hier stoppen */
+{
+  const css = readFileSync(join(ROOT, 'assets', 'css', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  let depth = 0;
+  css.split('\n').forEach((line, i) => {
+    for (const c of line) {
+      if (c === '{') depth++;
+      if (c === '}' && --depth < 0) throw new Error(`style.css:${i + 1}: accolade te veel`);
+    }
+  });
+  if (depth) throw new Error(`style.css: ${depth} accolade(s) niet gesloten`);
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const size = (bytes) => {
   const mb = bytes / 1024 / 1024;
