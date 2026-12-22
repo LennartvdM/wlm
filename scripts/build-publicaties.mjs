@@ -194,6 +194,29 @@ if (!re.test(home)) { console.error('pubdisc markers not found in index.html'); 
 writeFileSync(homePath, home.replace(re, disc));
 console.log(`index.html: publicatieschijf met ${items.length} publicaties`);
 
+/* de publicatiepagina in het nieuwe ontwerp: zelfde lijst en filters, andere aankleding */
+if (existsSync(join(ROOT, 'nieuw.html'))) {
+  const nieuw = readFileSync(join(ROOT, 'nieuw.html'), 'utf8');
+  const version = (file) => nieuw.match(new RegExp(`${file.replace('.', '\\.')}\\?v=([\\w-]+)`))[1];
+  const swap = (text, from, to) => {
+    if (!text.includes(from)) { console.error(`publicaties/nieuw.html: niet gevonden: ${from}`); process.exit(1); }
+    return text.replaceAll(from, () => to);
+  };
+  let page = html;
+  page = swap(page, '  <link rel="canonical"', '  <meta name="robots" content="noindex">\n  <link rel="canonical"');
+  page = swap(page, `style.css?v=${cssV}">`, `style.css?v=${cssV}">\n  <link rel="stylesheet" href="../assets/css/nieuw.css?v=${version('nieuw.css')}">`);
+  page = swap(page, '<body>', '<body class="nieuw nieuw-pubs is-top">');
+  page = swap(page, 'href="../"', 'href="../nieuw.html"');
+  page = swap(page, 'href="../#', 'href="../nieuw.html#');
+  page = swap(page, 'href="./"', 'href="nieuw.html"');
+  page = page.replace(/\n      <p class="intro">[^\n]*/, '');
+  page = swap(page, '  <section class="pub-section">', `  <section class="pub-section" data-years>
+    <div class="year-lane" aria-hidden="true"><i class="year-lane__thread"></i><span class="year-lane__hub"><b>${last}</b></span></div>`);
+  page = swap(page, '<script>document', `<script src="../assets/js/nieuw.js?v=${version('nieuw.js')}" defer></script>\n<script>document`);
+  writeFileSync(join(ROOT, 'publicaties', 'nieuw.html'), page);
+  console.log('publicaties/nieuw.html: bijgewerkt');
+}
+
 /* het nieuwe ontwerp (nieuw.html) krijgt dezelfde schijf en dezelfde versies */
 const newPath = join(ROOT, 'nieuw.html');
 if (existsSync(newPath)) {

@@ -3,6 +3,47 @@
    tekent hem. Zonder JavaScript is er geen draad en mist er niets. */
 (function () {
   'use strict';
+  /* publicatiepagina: de naaf langs de rand toont het jaar waar je bent, de draad loopt tot daar */
+  var years = document.querySelector('[data-years]');
+  if (!years) { return; }
+  var items = Array.prototype.slice.call(years.querySelectorAll('.pub'));
+  var hub = years.querySelector('.year-lane__hub'), label = hub.querySelector('b'), thread = years.querySelector('.year-lane__thread');
+  var head = document.querySelector('.page-head'), busy = 0, idle = 0;
+  var update = function () {
+    busy = 0;
+    document.body.classList.toggle('is-top', window.scrollY < 24);
+    var h = hub.getBoundingClientRect(), y = h.top + h.height / 2, year = '';
+    var left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY, rowTop = null, lastYear = '';
+    items.forEach(function (li) {
+      if (li.hidden) { return; }
+      var t = li.getBoundingClientRect().top;
+      lastYear = li.getAttribute('data-year');
+      /* het eerste jaar van de rij waar de naaf naast staat */
+      if (rowTop === null || (t <= y && t - rowTop > 4)) { rowTop = t; year = lastYear; }
+    });
+    if (left < 40) { year = lastYear; }
+    if (year && label.textContent !== year) { label.textContent = year; }
+    /* van het geel bovenaan tot de naaf; op het eind door tot in het geel onderaan */
+    var box = years.getBoundingClientRect(), from = head.getBoundingClientRect().bottom - box.top;
+    var to = y - box.top;
+    if (left < 240) { to += (box.height - to) * (1 - Math.max(0, left) / 240); }
+    thread.style.top = from + 'px';
+    thread.style.height = Math.max(0, to - from) + 'px';
+  };
+  var ask = function () { if (!busy) { busy = requestAnimationFrame(update); } };
+  window.addEventListener('scroll', function () {
+    ask();
+    years.classList.add('is-moving');
+    clearTimeout(idle);
+    idle = setTimeout(function () { years.classList.remove('is-moving'); }, 900);
+  }, { passive: true });
+  window.addEventListener('resize', ask);
+  if (window.ResizeObserver) { new ResizeObserver(ask).observe(years); }
+  update();
+})();
+
+(function () {
+  'use strict';
   var svg = document.querySelector('[data-thread-svg]');
   if (!svg) { return; }
   var main = svg.parentElement, path = svg.querySelector('path');
