@@ -115,6 +115,11 @@ body.nieuw .site-footer a { color: var(--ink); }
 @media (max-width: 599px) and (orientation: portrait) and (min-height: 700px) {
   body.nieuw .pub-disc { margin-top: -2.2rem; }
 }
+/* tablet rechtop: hogere band, zodat de grote omslag op de kantlijn van de tekst staat */
+@media (min-width: 600px) and (max-width: 56rem) and (orientation: portrait) {
+  body.nieuw .pub-disc-section.tinted { padding-block: 2.5rem 1.5rem; }
+  body.nieuw .pub-disc { height: max(32rem, min(81.3vw, 100svh - 24rem)); }
+}
 @media (prefers-reduced-motion: no-preference) {
   body.nieuw .portrait img { animation: nieuw-portret 1.1s cubic-bezier(.16, 1, .3, 1) both; }
   body.nieuw .hero-text > * { animation: nieuw-op .9s cubic-bezier(.16, 1, .3, 1) both; }
