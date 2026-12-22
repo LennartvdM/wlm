@@ -444,9 +444,13 @@
       requestSiteStepUpdate();
       scheduleSiteSettle();
     }, { passive: true });
+    var siteLastWidth = window.innerWidth;
     window.addEventListener('resize', function () {
       requestSiteStepUpdate();
-      scheduleSiteSettle();
+      /* telefoon: alleen de hoogte verandert als de adresbalk in- of uitschuift; daar niet op bijsturen */
+      var barOnly = window.innerWidth === siteLastWidth && window.matchMedia('(pointer: coarse)').matches;
+      siteLastWidth = window.innerWidth;
+      if (!barOnly) { scheduleSiteSettle(); }
     });
     /* Tab-toets: de browser schuift een link net in beeld en daarna trok de pagina door naar
        het volgende hoofdstuk, zodat de link weer weg was. Ga in plaats daarvan naar het
@@ -564,9 +568,19 @@
       return snapped;
     };
 
+    /* hoogte van het scherm met de adresbalk uitgeklapt (100svh): die blijft gelijk terwijl de
+       balk schuift, window.innerHeight niet */
+    var heightProbe = document.createElement('div');
+    heightProbe.setAttribute('aria-hidden', 'true');
+    heightProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(heightProbe);
+    var stableHeight = function () {
+      return heightProbe.offsetHeight || window.innerHeight || document.documentElement.clientHeight || 720;
+    };
+
     var syncMonitorSizing = function () {
       var rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+      var vh = stableHeight();
       var vw = document.documentElement.clientWidth || window.innerWidth || 1024;
       var mobile = window.matchMedia('(max-width: 820px)').matches;
       var stageMin = (mobile ? 27 : 30) * rootSize;

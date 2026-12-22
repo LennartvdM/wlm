@@ -130,7 +130,9 @@ main:focus, .pub-list:focus { outline: none; }
 
 .site-header {
   border-bottom: 1px solid var(--line);
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 92%, transparent);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   position: sticky;
   top: 0;
@@ -181,6 +183,7 @@ main:focus, .pub-list:focus { outline: none; }
 body.home-scrolly .site-header {
   position: fixed;
   inset: 0 0 auto;
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 82%, transparent);
 }
 
@@ -1431,7 +1434,7 @@ body.home-scrolly .section.tinted {
 .pub-disc-section,
 body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 4.5rem) clamp(2rem, 5svh, 3.5rem); }
 /* het rad loopt rechts het scherm uit; alleen de schermrand snijdt het af */
-.pub-disc-section { overflow-x: clip; }
+.pub-disc-section { overflow-x: hidden; overflow-x: clip; }
 .pub-disc-section .section-head { margin-bottom: clamp(1.25rem, 3svh, 2rem); }
 .pub-disc-text { padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
 .pub-disc {
@@ -1814,7 +1817,9 @@ body.home-scrolly .site-footer {
   position: sticky;
   top: 4rem;
   z-index: 5;
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 94%, transparent);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   padding-block: .9rem;
   border-block: 1px solid var(--line);
@@ -1919,6 +1924,8 @@ body.home-scrolly .site-footer {
 }
 @media (pointer: coarse) {
   .chip { padding-block: .7rem; }
+  /* onder 16 px zoomt een iPhone in zodra je in het zoekveld tikt */
+  .pub-toolbar input[type="search"] { font-size: 1rem; }
 }
 
 .pub { margin: 0; padding: 0; border: 0; }
