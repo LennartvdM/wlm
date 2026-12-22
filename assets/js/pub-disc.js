@@ -144,7 +144,7 @@
   win.appendChild(stage);
   root.insertBefore(win, root.firstChild);
   root.classList.add('is-ready');
-  if (finePointer && !reduceMotion) { document.documentElement.classList.add('pub-disc-can-spin'); }
+  if (!reduceMotion) { document.documentElement.classList.add(finePointer ? 'pub-disc-can-spin' : 'pub-disc-can-swipe'); }
 
   /* ── toestand ── */
   var W = 0, H = 0;

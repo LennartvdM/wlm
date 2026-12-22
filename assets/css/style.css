@@ -1571,6 +1571,9 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__hint { display: none; font-size: .8rem; letter-spacing: .02em; color: var(--ink-soft); }
 .pub-disc-can-spin .pub-disc__hint { display: inline; }
+.pub-disc-can-spin .pub-disc__hint--touch { display: none; }
+/* (aanraakscherm: vegen in plaats van scrollen) */
+.pub-disc-can-swipe .pub-disc__hint--touch { display: inline; }
 
 /* --- about band ------------------------------------------------------------ */
 
