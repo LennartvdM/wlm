@@ -18,6 +18,9 @@ const meta = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'pdf-meta.json'),
 
 /* zelfde stylesheet-versie als de homepagina, zodat deze pagina nooit een oude laadt */
 const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v=([\w-]+)/)[1];
+// a chapter in a larger book ("page" in publicaties.json): open the PDF there and say so
+const atPage = (p) => (p.page ? `#page=${p.page}` : '');
+const pageFact = (p, m) => m?.pages && (p.page ? `p.\u00a0${p.page} van\u00a0${m.pages}` : `${m.pages} p.`);
 const jsV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/site\.js\?v=([\w-]+)/)[1];
 
 /* een losse accolade laat de browser stil het volgende blok overslaan: dan liever hier stoppen */
@@ -48,12 +51,12 @@ const card = (p) => {
   const m = p.file ? meta[p.file] : null;
   if (p.file && !m) { console.error(`geen metadata voor ${p.file} — draai scripts/make-covers.py`); process.exit(1); }
   if (p.file && !existsSync(join(ROOT, 'publicaties', 'pdf', p.file))) { console.error(`pdf ontbreekt: ${p.file}`); process.exit(1); }
-  const href = p.file ? `pdf/${encodeURIComponent(p.file)}` : p.url;
+  const href = p.file ? `pdf/${encodeURIComponent(p.file)}${atPage(p)}` : p.url;
   const external = !p.file;
   const cover = m && !m.cover.plain
     ? `<span class="cover"><img src="covers/${encodeURIComponent(p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="" loading="lazy" decoding="async"></span>`
     : `<span class="cover cover--set cover--${p.themes[0]}" aria-hidden="true"><span class="cover__type">${esc(p.type)}</span><span class="cover__title">${esc(p.title)}</span><span class="cover__year">${p.year}</span></span>`;
-  const facts = [external ? 'Externe link' : 'PDF', m?.pages && `${m.pages} p.`, m && size(m.bytes)].filter(Boolean).join(' · ');
+  const facts = [external ? 'Externe link' : 'PDF', pageFact(p, m), m && size(m.bytes)].filter(Boolean).join(' · ');
   return `      <li class="pub" data-year="${p.year}" data-type="${esc(p.type)}" data-themes="${p.themes.join(' ')}">
         <a class="pub__link" href="${esc(href)}"${external ? ' rel="noopener"' : ''}>
           ${cover}
@@ -170,12 +173,12 @@ console.log(`publicaties/index.html: ${items.length} publicaties, ${first}–${l
 //    Without JavaScript the list is a plain row of covers you scroll sideways. ──
 const discCard = (p) => {
   const m = p.file ? meta[p.file] : null;
-  const href = p.file ? `publicaties/pdf/${encodeURIComponent(p.file)}` : p.url;
+  const href = p.file ? `publicaties/pdf/${encodeURIComponent(p.file)}${atPage(p)}` : p.url;
   const visual = m && !m.cover.plain
     ? `<img src="publicaties/covers/${encodeURIComponent(p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="" loading="lazy" decoding="async">`
     : `<span class="cover cover--set cover--${p.themes[0]}" aria-hidden="true"><span class="cover__type">${esc(p.type)}</span><span class="cover__title">${esc(p.title)}</span><span class="cover__year">${p.year}</span></span>`;
   // year, type, authors and file facts ride along for the hero card of the disc
-  const facts = [p.file ? 'PDF' : 'Externe link', m?.pages && `${m.pages} p.`, m && size(m.bytes)].filter(Boolean).join(' · ');
+  const facts = [p.file ? 'PDF' : 'Externe link', pageFact(p, m), m && size(m.bytes)].filter(Boolean).join(' · ');
   const data = ` data-year="${p.year}" data-type="${esc(p.type)}" data-facts="${esc(facts)}"${p.authors ? ` data-authors="${esc(p.authors)}"` : ''}`;
   return `        <li><a href="${esc(href)}"${p.file ? '' : ' rel="noopener"'}${data}>${visual}<span class="card-title">${esc(p.title)}</span></a></li>`;
 };
