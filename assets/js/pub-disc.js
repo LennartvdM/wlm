@@ -406,6 +406,36 @@
     cell.card = null;
   };
 
+  /* Lange titels passen niet altijd in het vak onder de omslag. Zet ze dan stapsgewijs kleiner
+     (niet onder 11px) in plaats van ze af te kappen; het vak zelf blijft even hoog. */
+  var titleFits = {};
+  var fitTitle = function () {
+    var width = heroTitle.clientWidth, height = heroTitle.clientHeight;
+    if (!width || !height) { return; }
+    var key = shownIdx + '|' + width + 'x' + height;
+    var style = heroTitle.style;
+    if (!titleFits[key]) {
+      heroTitle.classList.remove('is-tight');
+      style.fontSize = '';
+      style.webkitLineClamp = 'none';
+      var fits = function () { return heroTitle.scrollHeight <= height + 1; };
+      var size = parseFloat(getComputedStyle(heroTitle).fontSize);
+      var tight = !fits();
+      if (tight) {
+        heroTitle.classList.add('is-tight');
+        while (!fits() && size > 11) {
+          size = Math.max(11, size - .5);
+          style.fontSize = size + 'px';
+        }
+      }
+      titleFits[key] = { tight: tight, size: tight ? size + 'px' : '', lines: tight ? String(Math.floor((height + 1) / (size * 1.22))) : '' };
+    }
+    var fit = titleFits[key];
+    heroTitle.classList.toggle('is-tight', fit.tight);
+    style.fontSize = fit.size;
+    style.webkitLineClamp = fit.lines;
+  };
+
   var caption = function (idx) {
     shownIdx = idx;
     var c = cards[idx];
@@ -420,6 +450,7 @@
     if (c.rel) { heroTitle.rel = c.rel; } else { heroTitle.removeAttribute('rel'); }
     heroAuthors.textContent = authors || ' ';
     heroFacts.textContent = c.getAttribute('data-facts') || '';
+    fitTitle();
     /* waar de rij met de knoppen nu staat (alleen bij een andere publicatie gemeten) */
     navBox = { l: heroFoot.offsetLeft + heroNav.offsetLeft, t: heroFoot.offsetTop + heroNav.offsetTop, w: heroNav.offsetWidth, h: heroNav.offsetHeight };
   };
@@ -1680,9 +1711,14 @@
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(layout, 150);
+    resizeTimer = setTimeout(function () { layout(); fitTitle(); }, 150);
   });
   layout();
+  fitTitle();
+  if (document.fonts && document.fonts.ready) {
+    /* gemeten met het reservelettertype klopt niet meer */
+    document.fonts.ready.then(function () { titleFits = {}; fitTitle(); });
+  }
 
   window.PubDisc = {
     ownsWheel: ownsWheel,

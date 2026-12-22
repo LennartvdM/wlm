@@ -1603,16 +1603,19 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 .pub-disc__hero-title {
   display: -webkit-box;
-  height: 3.9em;
+  /* vaste hoogte (de band loopt eromheen); pub-disc.js zet lange titels iets kleiner zodat ze passen */
+  height: 3.705rem;
   overflow: hidden;
   font-size: .95rem;
   font-weight: 700;
   line-height: 1.3;
+  hyphens: manual;
   color: var(--ink);
   text-decoration: none;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+.pub-disc__hero-title.is-tight { line-height: 1.22; -webkit-hyphens: auto; hyphens: auto; }
 .pub-disc__hero-title:hover { color: var(--green); text-decoration: underline; }
 .pub-disc__hero-authors {
   min-height: 1.5em;
@@ -1651,7 +1654,7 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 @media (max-width: 599px) {
   .pub-disc__hero-text { padding-top: .55rem; }
   /* smal vak, dus een regel meer (de auteurs vallen hier weg) */
-  .pub-disc__hero-title { height: 5.2em; font-size: .82rem; -webkit-line-clamp: 4; }
+  .pub-disc__hero-title { height: 4.264rem; font-size: .82rem; -webkit-line-clamp: 4; }
   .pub-disc__hero-authors { display: none; }
   .pub-disc__hero-facts { font-size: .66rem; }
 }
