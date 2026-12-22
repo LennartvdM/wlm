@@ -255,7 +255,7 @@ Op een tablet (rechtop) bepaalt de hoogte van `.pub-disc` waar de grote omslag s
 Past "Over Wilma" niet op het scherm, dan zet `nieuw.js` de rustpunten uit zolang men leest.
 Scrollytell: vanaf 600 px breed vult elk hoofdstuk het scherm onder de kop, op een randje van het volgende na (`--rand`).
 De draad loopt van de naaf naar de knop "Publicaties" en in de kantlijn omlaag; op een telefoon blijft hij rechts.
-Het contactvlak is het spiegelbeeld van de opening: recht geel vlak, zelfde kantlijn, gele kop (vlak en kop overlappen 5 px, tegen een kiertje).
+Het contactvlak vult ook op een telefoon het hele scherm (`100lvh`) en is het spiegelbeeld van de opening: recht geel vlak, zelfde kantlijn, gele kop (vlak en kop overlappen 5 px, tegen een kiertje).
 
 De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
 kennen, openen de pagina gewoon.
