@@ -1,5 +1,5 @@
 {
-  "_doc": "Publicaties van Wilma Henderikse. title = letterlijk zoals op de oorspronkelijke site; year/type/themes/authors komen uit de PDF zelf. type: Monitor | Factsheet | Rapport | Artikel | Handreiking. themes: top | diversiteit | leeftijd | werkzorg | beleid. Een nieuwe toevoegen: PDF in publicaties/pdf/, regel hier, dan `python3 scripts/make-covers.py` en `node scripts/build-publicaties.mjs`.",
+  "_doc": "Publicaties van Wilma Henderikse. title = letterlijk zoals op de oorspronkelijke site; year/type/themes/authors komen uit de PDF zelf. type: Monitor | Factsheet | Rapport | Artikel | Handreiking. themes: top | diversiteit | leeftijd | werkzorg | beleid. page (optioneel) = pagina in de PDF waar het stuk begint, voor een hoofdstuk uit een groter boek. Een nieuwe toevoegen: PDF in publicaties/pdf/, regel hier, dan `python3 scripts/make-covers.py` en `node scripts/build-publicaties.mjs`.",
   "themes": {
     "top": "Vrouwen naar de top",
     "diversiteit": "Diversiteit & inclusie",
@@ -209,6 +209,7 @@
       "themes": [
         "top"
       ],
+      "authors": "Wilma Henderikse, Babette Pouwels",
       "file": "bedrijvenmonitor-2012-2015-factsheet.pdf"
     },
     {
@@ -266,7 +267,9 @@
       "themes": [
         "beleid"
       ],
-      "file": "emancipatiegezindheid-van-leidinggevenden.pdf"
+      "authors": "Wilma Henderikse",
+      "file": "emancipatiegezindheid-van-leidinggevenden.pdf",
+      "page": 135
     },
     {
       "title": "Het zingt rond, Succes door aanbod en kwaliteit van vrouwen, Monitor Talent naar de top 2012",
@@ -303,7 +306,9 @@
       "themes": [
         "leeftijd"
       ],
-      "file": "working-and-ageing-cedefop.pdf"
+      "authors": "Annemieke van Beek, Wilma Henderikse, Joop Schippers",
+      "file": "working-and-ageing-cedefop.pdf",
+      "page": 32
     },
     {
       "title": "Werkende vaders, strategieën voor vaders die werk en zorg willen combineren",

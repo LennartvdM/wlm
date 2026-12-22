@@ -16,10 +16,30 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'publicaties.json'), 'utf8'));
 const meta = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'pdf-meta.json'), 'utf8'));
 
+/* zelfde stylesheet-versie als de homepagina, zodat deze pagina nooit een oude laadt */
+const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v=([\w-]+)/)[1];
+// a chapter in a larger book ("page" in publicaties.json): open the PDF there and say so
+const atPage = (p) => (p.page ? `#page=${p.page}` : '');
+const pageFact = (p, m) => m?.pages && (p.page ? `p.\u00a0${p.page} van\u00a0${m.pages}` : `${m.pages} p.`);
+const jsV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/site\.js\?v=([\w-]+)/)[1];
+
+/* een losse accolade laat de browser stil het volgende blok overslaan: dan liever hier stoppen */
+{
+  const css = readFileSync(join(ROOT, 'assets', 'css', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  let depth = 0;
+  css.split('\n').forEach((line, i) => {
+    for (const c of line) {
+      if (c === '{') depth++;
+      if (c === '}' && --depth < 0) throw new Error(`style.css:${i + 1}: accolade te veel`);
+    }
+  });
+  if (depth) throw new Error(`style.css: ${depth} accolade(s) niet gesloten`);
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const size = (bytes) => {
   const mb = bytes / 1024 / 1024;
-  return mb >= 1 ? `${mb.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} kB`;
+  return mb >= 1 ? `${mb.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}\u00a0MB` : `${Math.max(1, Math.round(bytes / 1024))}\u00a0kB`;
 };
 
 const items = [...data.items].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title, 'nl'));
@@ -31,12 +51,12 @@ const card = (p) => {
   const m = p.file ? meta[p.file] : null;
   if (p.file && !m) { console.error(`geen metadata voor ${p.file} — draai scripts/make-covers.py`); process.exit(1); }
   if (p.file && !existsSync(join(ROOT, 'publicaties', 'pdf', p.file))) { console.error(`pdf ontbreekt: ${p.file}`); process.exit(1); }
-  const href = p.file ? `pdf/${encodeURIComponent(p.file)}` : p.url;
+  const href = p.file ? `pdf/${encodeURIComponent(p.file)}${atPage(p)}` : p.url;
   const external = !p.file;
   const cover = m && !m.cover.plain
     ? `<span class="cover"><img src="covers/${encodeURIComponent(p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="" loading="lazy" decoding="async"></span>`
     : `<span class="cover cover--set cover--${p.themes[0]}" aria-hidden="true"><span class="cover__type">${esc(p.type)}</span><span class="cover__title">${esc(p.title)}</span><span class="cover__year">${p.year}</span></span>`;
-  const facts = [external ? 'Externe link' : 'PDF', m?.pages && `${m.pages} p.`, m && size(m.bytes)].filter(Boolean).join(' · ');
+  const facts = [external ? 'Externe link' : 'PDF', pageFact(p, m), m && size(m.bytes)].filter(Boolean).join(' · ');
   return `      <li class="pub" data-year="${p.year}" data-type="${esc(p.type)}" data-themes="${p.themes.join(' ')}">
         <a class="pub__link" href="${esc(href)}"${external ? ' rel="noopener"' : ''}>
           ${cover}
@@ -65,15 +85,23 @@ const html = `<!DOCTYPE html>
   <title>Publicaties | Wilma Henderikse</title>
   <meta name="description" content="Publicaties van Wilma Henderikse, ${first}–${last}: monitors, rapporten, artikelen en handreikingen over gender, diversiteit, leeftijd en de combinatie van werk en zorg.">
   <link rel="canonical" href="https://wilmahenderikse.nl/publicaties/">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-  <link rel="stylesheet" href="../assets/css/style.css?v=c272-3">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=2">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/css/style.css?v=${cssV}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="nl_NL">
   <meta property="og:title" content="Publicaties | Wilma Henderikse">
+  <meta property="og:description" content="Monitors, rapporten, artikelen en handreikingen over gender, diversiteit, leeftijd en de combinatie van werk en zorg, ${first}–${last}.">
   <meta property="og:url" content="https://wilmahenderikse.nl/publicaties/">
+  <meta property="og:image" content="https://wilmahenderikse.nl/assets/img/deelbeeld.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Portret van Wilma Henderikse">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
+<a class="skip-link" href="#lijst">Naar de lijst</a>
 <header class="site-header">
   <div class="wrap">
     <a class="wordmark" href="../">Wilma Henderikse<span class="dot">.</span></a>
@@ -110,7 +138,7 @@ ${chips('type', 'Soort publicatie', data.types.map((t) => [t, t]))}
 
   <section class="pub-section">
     <div class="wrap">
-      <ul class="pub-list grid">
+      <ul class="pub-list grid" id="lijst" tabindex="-1">
 ${items.map(card).join('\n')}
       </ul>
     </div>
@@ -118,6 +146,7 @@ ${items.map(card).join('\n')}
 
   <div class="wrap no-results">
     <p>Geen publicaties gevonden. Probeer een andere zoekterm of thema.</p>
+    <button type="button" class="btn" data-filter-reset>Toon alle publicaties</button>
   </div>
 
 </main>
@@ -129,7 +158,7 @@ ${items.map(card).join('\n')}
   </div>
 </footer>
 
-<script src="../assets/js/site.js" defer></script>
+<script src="../assets/js/site.js?v=${jsV}" defer></script>
 <script>document.getElementById('jaar').textContent = new Date().getFullYear();</script>
 </body>
 </html>
@@ -137,68 +166,70 @@ ${items.map(card).join('\n')}
 writeFileSync(join(ROOT, 'publicaties', 'index.html'), html);
 console.log(`publicaties/index.html: ${items.length} publicaties, ${first}–${last}`);
 
-// ── the cover bento on the homepage: every portrait cover (one per title) as tiles of
-//    varying size in a two-row strip that slides past. Sizes are drawn by a seeded PRNG,
-//    so the pattern is random-looking but identical on every build and needs no JS.
-//    The strip is packed twice over, the second copy offset, so the CSS loop is seamless. ──
-const sameCover = (a, b) => {
-  const norm = (t) => t.toLowerCase().replace(/\bfactsheet\b,?/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  return norm(a) === norm(b);
+// ── the publication disc on the homepage: every publication (newest first) as a card in a
+//    plain list. assets/js/pub-disc.js packs a round bento wheel of tiles next to the
+//    "Mijn werk" text and fills it from this list in order; the publication at nine
+//    o'clock is the hero, shown large with its year, type and title.
+//    Without JavaScript the list is a plain row of covers you scroll sideways. ──
+const discCard = (p) => {
+  const m = p.file ? meta[p.file] : null;
+  const href = p.file ? `publicaties/pdf/${encodeURIComponent(p.file)}${atPage(p)}` : p.url;
+  const visual = m && !m.cover.plain
+    ? `<img src="publicaties/covers/${encodeURIComponent(p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="" loading="lazy" decoding="async">`
+    : `<span class="cover cover--set cover--${p.themes[0]}" aria-hidden="true"><span class="cover__type">${esc(p.type)}</span><span class="cover__title">${esc(p.title)}</span><span class="cover__year">${p.year}</span></span>`;
+  // year, type, authors and file facts ride along for the hero card of the disc
+  const facts = [p.file ? 'PDF' : 'Externe link', pageFact(p, m), m && size(m.bytes)].filter(Boolean).join(' · ');
+  const data = ` data-year="${p.year}" data-type="${esc(p.type)}" data-facts="${esc(facts)}"${p.authors ? ` data-authors="${esc(p.authors)}"` : ''}`;
+  return `        <li><a href="${esc(href)}"${p.file ? '' : ' rel="noopener"'}${data}>${visual}<span class="card-title">${esc(p.title)}</span></a></li>`;
 };
-const withCover = items
-  .filter((p) => p.file && meta[p.file] && !meta[p.file].cover.plain && meta[p.file].cover.h > meta[p.file].cover.w * 1.05)
-  .filter((p, i, all) => all.findIndex((q) => sameCover(q.title, p.title)) === i);
-const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const rand = rng(withCover.length * 7919 + 11);
-const SIZES = [['tall', 1, 2, .38], ['big', 2, 2, .17], ['small', 1, 1, .25], ['wide', 2, 1, .2]];
-const draw = () => { let r = rand(); for (const s of SIZES) { r -= s[3]; if (r <= 0) return s; } return SIZES[0]; };
-// pack into two rows; cols[r] = next free column of row r
-const cols = [0, 0];
-const tiles = [];
-let prevShape = null;
-withCover.forEach((p, n) => {
-  let [name, w, h] = draw();
-  if (prevShape === name && name !== 'small') [name, w, h] = SIZES[2];   // never two of the same big shape in a row
-  if (n === 0) [name, w, h] = SIZES[1];                              // the newest opens the strip, big
-  let col, row;
-  // a two-row tile needs both rows level; if they are not, this cover fills the shorter row
-  // instead (as a small or wide tile), so the strip never has a hole
-  if (h === 2 && cols[0] !== cols[1]) {
-    w = Math.min(2, Math.abs(cols[0] - cols[1])); h = 1; name = w === 2 ? 'wide' : 'small';
-  }
-  if (h === 2) { col = cols[0]; row = 0; cols[0] = cols[1] = col + w; }
-  else { row = cols[0] <= cols[1] ? 0 : 1; col = cols[row]; cols[row] += w; }
-  tiles.push({ p, name, col, row, w, h });
-  prevShape = name;
-});
-// even out the two rows at the end, so the loop closes without a hole
-while (cols[0] !== cols[1]) {
-  const row = cols[0] < cols[1] ? 0 : 1, w = Math.min(2, Math.abs(cols[0] - cols[1]));
-  const p = withCover[tiles.length % withCover.length];
-  tiles.push({ p, name: w === 2 ? 'wide' : 'small', col: cols[row], row, w, h: 1 });
-  cols[row] += w;
-}
-const totalCols = cols[0];
-const tile = (t, copy) => {
-  const m = meta[t.p.file];
-  return `      <a class="bento-tile is-${t.name}" style="grid-area:${t.row + 1} / ${t.col + 1 + (copy ? totalCols : 0)} / span ${t.h} / span ${t.w}" href="publicaties/pdf/${encodeURIComponent(t.p.file)}"${copy ? ' tabindex="-1" aria-hidden="true"' : ''}>
-        <img src="publicaties/covers/${encodeURIComponent(t.p.file.replace(/\.pdf$/i, ''))}.webp" width="${m.cover.w}" height="${m.cover.h}" alt="${copy ? '' : esc(t.p.title)}" loading="lazy" decoding="async">
-        <span class="card-title">${esc(t.p.title)}</span>
-      </a>`;
-};
-const marquee = `    <!-- marquee:start — GEGENEREERD door scripts/build-publicaties.mjs -->
-    <div class="bento-marquee" data-site-snap data-site-snap-free aria-label="Omslagen van publicaties">
-      <div class="bento-track" style="--cols:${totalCols};--marquee-s:${Math.round(totalCols * 4.5)}s">
-${tiles.map((t) => tile(t, false)).join('\n')}
-      <span class="bento-copy" style="display:contents">
-${tiles.map((t) => tile(t, true)).join('\n')}
-      </span>
-      </div>
-    </div>
-    <!-- marquee:end -->`;
+const disc = `    <!-- pubdisc:start — GEGENEREERD door scripts/build-publicaties.mjs -->
+      <ul class="pub-disc__pool" aria-label="Publicaties">
+${items.map(discCard).join('\n')}
+      </ul>
+    <!-- pubdisc:end -->`;
 const homePath = join(ROOT, 'index.html');
 const home = readFileSync(homePath, 'utf8');
-const re = /    <!-- marquee:start[\s\S]*?<!-- marquee:end -->/;
-if (!re.test(home)) { console.error('marquee markers not found in index.html'); process.exit(1); }
-writeFileSync(homePath, home.replace(re, marquee));
-console.log(`index.html: bento-carrousel met ${withCover.length} omslagen in ${totalCols} kolommen`);
+const re = /    <!-- pubdisc:start[\s\S]*?<!-- pubdisc:end -->/;
+if (!re.test(home)) { console.error('pubdisc markers not found in index.html'); process.exit(1); }
+writeFileSync(homePath, home.replace(re, disc));
+console.log(`index.html: publicatieschijf met ${items.length} publicaties`);
+
+/* de publicatiepagina in het nieuwe ontwerp: zelfde lijst en filters, andere aankleding */
+if (existsSync(join(ROOT, 'nieuw.html'))) {
+  const nieuw = readFileSync(join(ROOT, 'nieuw.html'), 'utf8');
+  const version = (file) => nieuw.match(new RegExp(`${file.replace('.', '\\.')}\\?v=([\\w-]+)`))[1];
+  const swap = (text, from, to) => {
+    if (!text.includes(from)) { console.error(`publicaties/nieuw.html: niet gevonden: ${from}`); process.exit(1); }
+    return text.replaceAll(from, () => to);
+  };
+  let page = html;
+  page = swap(page, '  <link rel="canonical"', '  <meta name="robots" content="noindex">\n  <link rel="canonical"');
+  page = swap(page, `style.css?v=${cssV}">`, `style.css?v=${cssV}">\n  <link rel="stylesheet" href="../assets/css/nieuw.css?v=${version('nieuw.css')}">`);
+  page = swap(page, '<body>', '<body class="nieuw nieuw-pubs is-top">');
+  page = swap(page, 'href="../"', 'href="../nieuw.html"');
+  page = swap(page, 'href="../#', 'href="../nieuw.html#');
+  page = swap(page, 'href="./"', 'href="nieuw.html"');
+  page = page.replace(/\n      <p class="intro">[^\n]*/, '');
+  page = swap(page, '  <section class="pub-section">', `  <section class="pub-section" data-years>
+    <div class="year-lane" aria-hidden="true"><i class="year-lane__thread"></i><span class="year-lane__hub"><b>${last}</b></span></div>`);
+  page = swap(page, '<script>document', `<script src="../assets/js/nieuw.js?v=${version('nieuw.js')}" defer></script>\n<script>document`);
+  writeFileSync(join(ROOT, 'publicaties', 'nieuw.html'), page);
+  console.log('publicaties/nieuw.html: bijgewerkt');
+}
+
+/* het nieuwe ontwerp (nieuw.html) krijgt dezelfde schijf en dezelfde versies (behalve pub-disc.js: die
+   beweegt daar anders en houdt zijn eigen ?v=) */
+const newPath = join(ROOT, 'nieuw.html');
+if (existsSync(newPath)) {
+  writeFileSync(newPath, readFileSync(newPath, 'utf8').replace(re, () => disc)
+    .replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
+    .replace(/site\.js\?v=[\w-]+/, `site.js?v=${jsV}`));
+  const lostPath = join(ROOT, '404-nieuw.html');
+  writeFileSync(lostPath, readFileSync(lostPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
+    .replace(/nieuw\.css\?v=[\w-]+/, readFileSync(newPath, 'utf8').match(/nieuw\.css\?v=[\w-]+/)[0]));
+  console.log('nieuw.html en 404-nieuw.html: bijgewerkt');
+}
+
+/* de 404-pagina staat los, maar gebruikt dezelfde stylesheet-versie */
+const nfPath = join(ROOT, '404.html');
+writeFileSync(nfPath, readFileSync(nfPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`));

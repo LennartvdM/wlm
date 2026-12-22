@@ -9,15 +9,19 @@
     var btn = slot.querySelector('button');
     var codes = [105, 110, 102, 111, 64, 119, 105, 108, 109, 97, 104, 101,
                  110, 100, 101, 114, 105, 107, 115, 101, 46, 110, 108];
-    btn.addEventListener('click', function () {
+    var reveal = function () {
+      if (!btn.parentNode) { return null; }
       var addr = String.fromCharCode.apply(null, codes);
       var a = document.createElement('a');
       a.href = 'mailto:' + addr;
       a.rel = 'nofollow';
       a.textContent = addr;
       slot.replaceChild(a, btn);
-      a.focus();
-    });
+      return a;
+    };
+    btn.addEventListener('click', function () { reveal().focus(); });
+    /* op papier valt er niets aan te klikken: daar staat het adres er gewoon */
+    window.addEventListener('beforeprint', reveal);
   }
 
   /* Gebaren-tracker: wheel-events vlak na elkaar horen bij hetzelfde
@@ -116,9 +120,17 @@
          zelf mag daarvoor fractioneel zijn */
       if (target.hasAttribute('data-site-snap-center')) {
         var desired = Math.round((window.innerHeight - rect.height) / 2);
+        /* telefoon/tablet: de titel erboven hoort erbij. Past het samen onder de kop, zak dan zover dat
+           hij vrij ligt, maar nooit verder dan de onderrand van het scherm */
+        var intro = window.matchMedia('(max-width: 820px)').matches && target.previousElementSibling;
+        var firstLine = intro && intro.querySelector('.kicker, h2');
+        if (firstLine) {
+          var free = Math.ceil(padTop + rect.top - firstLine.getBoundingClientRect().top + 8);
+          desired = Math.max(desired, Math.min(free, Math.floor(window.innerHeight - rect.height)));
+        }
         return Math.max(0, Math.min(siteMaxScroll(), window.scrollY + rect.top - desired));
       }
-      /* doelen die hoger zijn dan het snap-venster (zoals de bento) lijnen we
+      /* doelen die hoger zijn dan het snap-venster lijnen we
          aan de bovenkant uit in plaats van te centreren */
       var delta = rect.height > snapH
         ? rect.top - padTop
@@ -258,6 +270,11 @@
         if (!siteTargets.length) { return; }
         var center = siteSnapCenter();
         var index = nearestSiteTargetIndex();
+        /* staat het doel al op zijn eigen rustplek, dan valt er niets recht te trekken */
+        var rest = siteTargetTop(siteTargets[index].target);
+        if (Math.abs(rest - window.scrollY) < 12) { return; }
+        /* voorbij het laatste hoofdstuk staat alleen nog de voettekst: niet terugtrekken */
+        if (index === siteTargets.length - 1 && window.scrollY > rest) { return; }
         var rect = siteTargets[index].target.getBoundingClientRect();
         var delta = rect.top + rect.height * .5 - center;
         /* Richtingsgevoelige zwaartekracht: wie omlaag veegde wil het VOLGENDE
@@ -266,7 +283,7 @@
         if (siteScrollDirection > 0 && delta < -12 && index < siteTargets.length - 1) { index += 1; }
         else if (siteScrollDirection < 0 && delta > 12 && index > 0) { index -= 1; }
         var best = siteTargets[index];
-        /* vrije doelen (zoals de bento) hebben geen zwaartekracht:
+        /* vrije doelen hebben geen zwaartekracht:
            daar scrolt de lezer gewoon open door */
         if (best.target.hasAttribute('data-site-snap-free')) { return; }
         rect = best.target.getBoundingClientRect();
@@ -317,8 +334,8 @@
        2. Geparkeerd op een item: het eerste verse gebaar start de glijvlucht
           naar het volgende item en de rest van het gebaar wordt geabsorbeerd —
           zo scrollt één veeg nooit drie hoofdstukken voorbij.
-       Vrije zones (bento), de Monitor-stage en ctrl+wheel (zoomen) blijven
-       van de browser respectievelijk de binnenste pager. */
+       Vrije zones, de Monitor-stage, de publicatieschijf en ctrl+wheel (zoomen)
+       blijven van de browser respectievelijk de binnenste pager of de schijf. */
     /* Geabsorbeerde input telt mee: aanhoudend scrollen (een lange sleep of
        een zware zwaai) moet nooit stilvallen omdat er geen 'vers gebaar' is.
        Hoge drempel tijdens een tween (momentum-staarten zijn fors), lagere
@@ -337,6 +354,8 @@
     document.addEventListener('wheel', function (event) {
       if (event.ctrlKey) { return; }
       if (event.target && event.target.closest && event.target.closest('.monitor-stage')) { return; }
+      /* boven de omslagen draait de publicatieschijf (assets/js/pub-disc.js) */
+      if (window.PubDisc && window.PubDisc.ownsWheel(event)) { return; }
       var delta = normalizedWheelDelta(event);
       var direction = delta > 0 ? 1 : -1;
       if (siteTween.raf) {
@@ -425,9 +444,53 @@
       requestSiteStepUpdate();
       scheduleSiteSettle();
     }, { passive: true });
+    var siteLastWidth = window.innerWidth;
     window.addEventListener('resize', function () {
       requestSiteStepUpdate();
-      scheduleSiteSettle();
+      /* telefoon: alleen de hoogte verandert als de adresbalk in- of uitschuift; daar niet op bijsturen */
+      var barOnly = window.innerWidth === siteLastWidth && window.matchMedia('(pointer: coarse)').matches;
+      siteLastWidth = window.innerWidth;
+      if (!barOnly) { scheduleSiteSettle(); }
+    });
+    /* Tab-toets: de browser schuift een link net in beeld en daarna trok de pagina door naar
+       het volgende hoofdstuk, zodat de link weer weg was. Ga in plaats daarvan naar het
+       hoofdstuk waar de link in staat. */
+    var siteTabbing = false;
+    var siteTabY = 0;
+    document.addEventListener('keydown', function (event) {
+      siteTabbing = event.key === 'Tab';
+      if (!siteTabbing) { return; }
+      /* de sprong van de browser in een keer laten gebeuren, dan is hij hieronder
+         ongedaan te maken voor er iets van te zien is */
+      siteTabY = window.scrollY;
+      document.documentElement.style.scrollBehavior = 'auto';
+      setTimeout(function () { document.documentElement.style.scrollBehavior = ''; }, 60);
+    }, true);
+    document.addEventListener('pointerdown', function () { siteTabbing = false; }, true);
+    var followFocus = function (el) {
+      if (document.activeElement !== el) { return; }
+      var step = el.closest('[data-site-step]');
+      var target = el.closest('[data-site-snap]') || (step && primarySiteTarget(step));
+      var index = siteTargetIndexOf(target);
+      if (index === -1) { return; }
+      window.scrollTo({ top: siteTabY, behavior: 'instant' });
+      var padTop = cssPx(window.getComputedStyle(document.documentElement).scrollPaddingTop);
+      var rect = el.getBoundingClientRect();
+      var shift = siteTargetTop(target) - window.scrollY;
+      var visible = rect.height > window.innerHeight - padTop ||
+                    (rect.top - shift >= padTop && rect.bottom - shift <= window.innerHeight);
+      if (visible) {
+        centerSiteTarget(target, 'smooth');
+        return;
+      }
+      /* hoofdstuk hoger dan het scherm: zet de link zelf in het midden en blijf daar */
+      stopSiteTween();
+      siteSnapBlockedUntil = Date.now() + 1200;
+      window.scrollTo({ top: window.scrollY + rect.top + rect.height / 2 - (window.innerHeight + padTop) / 2, behavior: 'instant' });
+    };
+    siteScrolly.addEventListener('focusin', function (event) {
+      var el = event.target;
+      if (siteTabbing && el !== siteScrolly) { requestAnimationFrame(function () { followFocus(el); }); }
     });
     window.addEventListener('hashchange', alignHashStep);
     window.addEventListener('load', function () { setTimeout(alignHashStep, 0); });
@@ -446,6 +509,9 @@
     var monitorFrostEl = monitor.querySelector('.monitor-frost');
     var monitorReleaseEl = monitor.querySelector('.monitor-release');
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    /* telefoon op zijn kant: figuur en tekst naast elkaar (zelfde grens als in style.css) */
+    var lowLandscape = window.matchMedia('(max-width: 820px) and (max-height: 480px) and (orientation: landscape)');
     var monitorTicking = false;
     var monitorPhotoMaskQueued = false;
     var monitorPhotoSlots = [];
@@ -502,24 +568,55 @@
       return snapped;
     };
 
+    /* hoogte van het scherm met de adresbalk uitgeklapt (100svh): die blijft gelijk terwijl de
+       balk schuift, window.innerHeight niet */
+    var heightProbe = document.createElement('div');
+    heightProbe.setAttribute('aria-hidden', 'true');
+    heightProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(heightProbe);
+    var stableHeight = function () {
+      return heightProbe.offsetHeight || window.innerHeight || document.documentElement.clientHeight || 720;
+    };
+
     var syncMonitorSizing = function () {
       var rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+      var vh = stableHeight();
       var vw = document.documentElement.clientWidth || window.innerWidth || 1024;
-      var mobile = window.matchMedia('(max-width: 760px)').matches;
+      var mobile = window.matchMedia('(max-width: 820px)').matches;
       var stageMin = (mobile ? 27 : 30) * rootSize;
-      var stageMax = (mobile ? 38 : 46) * rootSize;
-      var stageTarget = (mobile ? .62 : .66) * vh;
+      var stageMax = (mobile ? 42 : 46) * rootSize;
+      var stageTarget = (mobile ? .72 : .66) * vh;
+      if (lowLandscape.matches) {
+        var header = document.querySelector('.site-header');
+        stageMin = 14 * rootSize;
+        stageTarget = vh - (header ? header.offsetHeight : 0) - .5 * rootSize;
+      }
       var stageH = paritySnap(clampValue(stageMin, stageTarget, stageMax), vh, stageMin, stageMax);
-      var sampleMin = mobile ? Math.max(260, stageH - 1.35 * rootSize) : 24 * rootSize;
+      var sampleMin = mobile ? Math.max(lowLandscape.matches ? 200 : 260, stageH - 1.35 * rootSize) : 24 * rootSize;
       var sampleMax = mobile ? stageH : 34 * rootSize;
       var sampleTarget = mobile ? stageH - 1.35 * rootSize : stageH * .78;
       var sampleH = paritySnap(clampValue(sampleMin, sampleTarget, sampleMax), vh, sampleMin, sampleMax);
+      /* op een breed scherm: links op de lijn van de koptekst, rechts een vrije strook (padding van het stage) */
+      var stageStyle = monitorStage ? getComputedStyle(monitorStage) : null;
+      var lane = stageStyle ? (parseFloat(stageStyle.paddingRight) || 0) + (parseFloat(stageStyle.paddingLeft) || 0) : 0;
+      var room = vw - lane;
+      /* breed scherm: het fragment blijft links en nooit breder dan ruim de helft van
+         het scherm, zodat rechts altijd een brede vrije strook overblijft */
       var sampleW = mobile
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
-        : Math.min(Math.max(320, vw - 8 * rootSize), 68 * rootSize, sampleH * 2.1);
+        : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1,
+          lane ? Math.max(vw * .56, 40 * rootSize) : Infinity);
+      if (lowLandscape.matches) { sampleW = vw - 2.5 * rootSize; }
       sampleW = Math.round(sampleW);
-      if (Math.abs((vw - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      if (Math.abs((room - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
+      /* de vrije strook: alles rechts van het fragment (foto's, 'verder lezen' en de
+         koptekst blijven links ervan) */
+      if (lane && stageStyle) {
+        var gutter = parseFloat(stageStyle.paddingLeft) || 0;
+        monitor.style.setProperty('--monitor-free', Math.max(0, Math.round(vw - gutter - sampleW - 1.5 * rootSize)) + 'px');
+      } else {
+        monitor.style.removeProperty('--monitor-free');
+      }
       monitor.style.setProperty('--monitor-stage-h', stageH + 'px');
       monitor.style.setProperty('--monitor-sample-h', sampleH + 'px');
       monitor.style.setProperty('--monitor-sample-w', sampleW + 'px');
@@ -609,6 +706,20 @@
       return held;
     };
 
+    /* telefoon/tablet: de figuur staat vast bovenaan en de tekst schuift eronder;
+       0 op een breed scherm, waar tekst en figuur naast elkaar staan */
+    var sampleFigureBottom = function () {
+      var rail = p02 && p02.querySelector('.intro-rail');
+      if (!rail || !window.matchMedia('(max-width: 820px)').matches) { return 0; }
+      var top = parseFloat(getComputedStyle(rail).top) || 0;
+      return lowLandscape.matches ? top : top + rail.offsetHeight;
+    };
+    /* de leeslijn: de tekst die hier staat is de actieve */
+    var sampleLine = function () {
+      var figure = sampleFigureBottom();
+      return figure ? (figure + sampleScroll.clientHeight) / 2 : sampleScroll.clientHeight * .44;
+    };
+
     var updateMonitor = function () {
       monitorTicking = false;
       if (!sampleScroll) { return; }
@@ -625,7 +736,7 @@
       var release = smoothstep(.28, .98, releaseP);
 
       /* eerst alle metingen (één layout per frame), dan pas schrijven */
-      var center = sampleScroll.getBoundingClientRect().top + sampleScroll.clientHeight * .44;
+      var center = sampleScroll.getBoundingClientRect().top + sampleLine();
       var best = null;
       var bestDistance = Infinity;
       if (!isReleaseTail) {
@@ -671,6 +782,9 @@
 
     var lastSampleAnchor = function () {
       var max = Math.max(0, sampleScroll.scrollHeight - sampleScroll.clientHeight);
+      /* aanraken: niet vlak voor het echte einde tegenhouden, anders krijgt de pagina
+         de volgende veeg nooit en zit de lezer vast in het fragment */
+      if (coarsePointer) { return max; }
       return samplePager.anchors.length
         ? samplePager.anchors[samplePager.anchors.length - 1]
         : max;
@@ -750,11 +864,16 @@
         var targetLeft = Math.round(mountRect.left + rawLeft) - mountRect.left;
         var targetTop = Math.round(mountRect.top + rawTop) - mountRect.top;
         if (Math.abs((parseFloat(content.style.left) || 0) - targetLeft) < .001 &&
-            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001) {
+            Math.abs((parseFloat(content.style.top) || 0) - targetTop) < .001 &&
+            content.style.transform === 'none') {
           return;
         }
         content.style.left = targetLeft.toFixed(6) + 'px';
         content.style.top = targetTop.toFixed(6) + 'px';
+        /* de c272-engine centreert met left/top 50% plus translate(-50%,-50%); wij
+           zetten de exacte pixelpositie, dus die translate moet eraf, anders schuift
+           het canvas een halve maat naar linksboven en valt de cirkel half weg */
+        content.style.transform = 'none';
       });
     };
 
@@ -1487,9 +1606,12 @@
         samplePager.frostScrollTop = frostScrollTop;
         sampleScroll.scrollTop = frostScrollTop;
       }
-      var line = sampleScroll.clientHeight * .44;
+      var line = sampleLine();
+      var figure = sampleFigureBottom();
       samplePager.anchors = acts.map(function (act) {
         var anchor = localSampleTop(act) + act.offsetHeight * .5 - line;
+        /* past de tekst niet onder de figuur, begin dan bij de eerste regel */
+        if (figure) { anchor = Math.min(anchor, localSampleTop(act) - figure); }
         return Math.max(0, Math.min(max, anchor));
       });
       samplePager.index = nearestSampleAnchor();
@@ -1695,6 +1817,16 @@
       });
       absolutize(p02);
       absolutize(p05);
+      /* 'Verder lezen' verschijnt met de wheel over het fragment heen; bij aanraken
+         bestaat die stap niet en staat dezelfde link onder de laatste tekst */
+      var lastStep = p05.querySelector('.steps > .act.step:last-of-type');
+      if (coarsePointer && releaseLink && lastStep) {
+        var readOn = document.createElement('p');
+        readOn.className = 'monitor-read-on';
+        readOn.textContent = releaseLink.previousElementSibling.textContent + ' ';
+        readOn.appendChild(releaseLink.cloneNode(true));
+        lastStep.appendChild(readOn);
+      }
 
       sampleScroll.textContent = '';
       sampleScroll.appendChild(p02);
@@ -1726,6 +1858,24 @@
       sampleScroll.addEventListener('scroll', requestMonitorUpdate, { passive: true });
       if (releaseLink) {
         releaseLink.addEventListener('wheel', redirectReleaseWheel, { passive: false });
+        /* met Tab kom je op deze link terwijl hij nog onzichtbaar is: toon dan het slotbeeld,
+           en zet het fragment terug als je weer verder gaat */
+        var beforeFocus = null;
+        releaseLink.addEventListener('focus', function () {
+          if (samplePager.release > .001 || !releaseLink.matches(':focus-visible')) { return; }
+          beforeFocus = { y: sampleScroll.scrollTop, index: samplePager.index };
+          setSampleY(releaseAnchor());
+          samplePager.index = Math.max(0, samplePager.anchors.length - 1);
+          easeReleaseTo(1);
+        });
+        releaseLink.addEventListener('blur', function () {
+          if (!beforeFocus) { return; }
+          clearRelease();
+          setSampleY(beforeFocus.y);
+          samplePager.index = beforeFocus.index;
+          beforeFocus = null;
+          requestMonitorUpdate();
+        });
       }
       window.addEventListener('resize', function () {
         syncMonitorSizing();
@@ -1756,17 +1906,39 @@
       monitor.classList.add('is-released');
     }
 
-    fetch('monitor-sample/index.html')
-      .then(function (response) {
-        if (!response.ok) { throw new Error('Monitor snapshot unavailable'); }
-        return response.text();
-      })
-      .then(mountFragments)
-      .catch(function () {
-        if (sampleScroll) {
-          sampleScroll.innerHTML = '<p class="monitor-loading">Monitorfragment kon niet worden geladen.</p>';
-        }
-      });
+    var loadMonitor = function () {
+      fetch('monitor-sample/index.html')
+        .then(function (response) {
+          if (!response.ok) { throw new Error('Monitor snapshot unavailable'); }
+          return response.text();
+        })
+        .then(mountFragments)
+        .catch(function () {
+          if (sampleScroll) {
+            sampleScroll.innerHTML = '<p class="monitor-loading"><span>Monitorfragment kon niet worden geladen. Verder lezen <a href="https://monitortalent.nl/" rel="noopener">monitortalent.nl</a></span></p>';
+          }
+        });
+    };
+
+    /* het portret bovenaan gaat voor: het fragment (met foto's) wacht tot dat er staat,
+       of tot de bezoeker iets doet */
+    var portrait = document.querySelector('.portrait img');
+    var early = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'];
+    var started = false;
+    var startMonitor = function () {
+      if (started) { return; }
+      started = true;
+      early.forEach(function (name) { window.removeEventListener(name, startMonitor); });
+      loadMonitor();
+    };
+    if (!portrait || portrait.complete || window.location.hash || window.scrollY > 0) {
+      startMonitor();
+    } else {
+      portrait.addEventListener('load', startMonitor);
+      portrait.addEventListener('error', startMonitor);
+      early.forEach(function (name) { window.addEventListener(name, startMonitor, { passive: true }); });
+      setTimeout(startMonitor, 4000);
+    }
   }
 
   /* Filter op de publicatiepagina: zoektekst + thema- en soortknoppen (chips).
@@ -1804,36 +1976,86 @@
       });
       if (counter) {
         counter.textContent = (q || theme || type)
-          ? shown + ' van ' + total + (shown === 1 ? ' publicatie' : ' publicaties')
+          ? shown + ' van ' + total + ' publicaties'
           : 'Nieuwste eerst';
       }
       if (empty) { empty.style.display = shown === 0 ? 'block' : 'none'; }
     };
 
+    /* de keuze staat in het adres (?q=…&thema=…&soort=…): zo blijft hij staan na het openen
+       van een pdf en kun je een gefilterde lijst doorsturen */
+    var remember = function () {
+      if (!window.history || !window.history.replaceState) { return; }
+      var params = new URLSearchParams(window.location.search);
+      [['q', input.value.trim()], ['thema', theme], ['soort', type.toLowerCase()]].forEach(function (pair) {
+        if (pair[1]) { params.set(pair[0], pair[1]); } else { params.delete(pair[0]); }
+      });
+      var query = params.toString();
+      window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    };
+    /* wie halverwege de lijst filtert, begint weer bij het eerste resultaat */
+    var toolbar = document.querySelector('.pub-toolbar');
+    var toFirstResult = function () {
+      var list = document.querySelector('.pub-section:not([hidden]) .pub-list') || empty;
+      if (!toolbar || !list) { return; }
+      var gap = list.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom;
+      if (gap < 0) { window.scrollBy({ top: gap - 24, behavior: 'instant' }); }
+    };
+    var mark = function (chips, key, value) {
+      chips.forEach(function (c) {
+        var on = c.dataset[key] === value;
+        c.classList.toggle('is-active', on);
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        /* op een smal scherm kan de gekozen knop buiten beeld staan */
+        if (on) {
+          var row = c.parentElement;
+          var left = c.offsetLeft - row.offsetLeft;
+          if (left < row.scrollLeft || left + c.offsetWidth > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = left - (row.clientWidth - c.offsetWidth) / 2;
+          }
+        }
+      });
+    };
+    var changed = function () { apply(); remember(); toFirstResult(); };
     var wireChips = function (chips, key, set) {
       chips.forEach(function (chip) {
         chip.addEventListener('click', function () {
-          var value = chip.dataset[key];
-          set(value);
-          chips.forEach(function (c) {
-            var on = c.dataset[key] === value;
-            c.classList.toggle('is-active', on);
-            c.setAttribute('aria-pressed', on ? 'true' : 'false');
-          });
-          apply();
+          set(chip.dataset[key]);
+          mark(chips, key, chip.dataset[key]);
+          changed();
         });
       });
     };
     wireChips(themeChips, 'theme', function (v) { theme = v; });
     wireChips(typeChips, 'type', function (v) { type = v; });
 
-    /* ?thema=top vanaf de homepage */
-    var params = new URLSearchParams(window.location.search);
-    var wanted = params.get('thema');
-    var chip = wanted && themeChips.filter(function (c) { return c.dataset.theme === wanted; })[0];
-    if (chip) { chip.click(); }
+    /* niets gevonden: in een keer terug naar de hele lijst */
+    var reset = document.querySelector('[data-filter-reset]');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        input.value = theme = type = '';
+        mark(themeChips, 'theme', '');
+        mark(typeChips, 'type', '');
+        changed();
+        themeChips[0].focus({ preventScroll: true });
+      });
+    }
 
-    input.addEventListener('input', apply);
+    var params = new URLSearchParams(window.location.search);
+    var pick = function (chips, key, wanted) {
+      var chip = wanted && chips.filter(function (c) { return c.dataset[key].toLowerCase() === wanted.toLowerCase(); })[0];
+      if (chip) { mark(chips, key, chip.dataset[key]); }
+      return chip ? chip.dataset[key] : '';
+    };
+    theme = pick(themeChips, 'theme', params.get('thema'));
+    type = pick(typeChips, 'type', params.get('soort'));
+    /* met het echte lettertype zijn de knoppen iets breder: nog eens in beeld zetten */
+    if ((theme || type) && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { mark(themeChips, 'theme', theme); mark(typeChips, 'type', type); });
+    }
+    if (params.get('q')) { input.value = params.get('q'); }
+
+    input.addEventListener('input', changed);
     apply();
   }
 })();

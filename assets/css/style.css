@@ -107,11 +107,32 @@ h1, h2, h3, h4 {
   padding-inline: clamp(1.25rem, 4vw, 2.5rem);
 }
 
+/* alleen zichtbaar met de Tab-toets */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: .5rem;
+  left: .5rem;
+  padding: .7rem 1.1rem;
+  background: var(--green);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:hover { color: var(--paper); }
+.skip-link:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+main:focus, .pub-list:focus { outline: none; }
+#lijst { scroll-margin-top: 14.5rem; }
+
 /* --- header ------------------------------------------------------------- */
 
 .site-header {
   border-bottom: 1px solid var(--line);
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 92%, transparent);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   position: sticky;
   top: 0;
@@ -162,6 +183,7 @@ h1, h2, h3, h4 {
 body.home-scrolly .site-header {
   position: fixed;
   inset: 0 0 auto;
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 82%, transparent);
 }
 
@@ -177,6 +199,26 @@ body.home-scrolly .wordmark {
 body.home-scrolly .site-nav {
   font-size: .72rem;
   letter-spacing: .06em;
+}
+
+/* smalle schermen: merk op de eerste regel, het menu op één regel eronder (niet in twee
+   rijen over de held heen); ruimere raakvlakken */
+@media (min-width: 640px) and (max-width: 719px) {
+  .site-header .wrap, body.home-scrolly .site-header .wrap { flex-wrap: nowrap; }
+  .site-header .wordmark { font-size: .82rem; letter-spacing: .1em; white-space: nowrap; }
+  .site-nav, body.home-scrolly .site-nav { flex-wrap: nowrap; font-size: .7rem; letter-spacing: .05em; }
+  .site-nav a { white-space: nowrap; }
+}
+@media (max-width: 639px) {
+  :root { --site-header-h: 4.35rem; }
+  body.home-scrolly .site-header { background: color-mix(in srgb, var(--paper) 94%, transparent); }
+  .site-header .wrap, body.home-scrolly .site-header .wrap { flex-direction: column; align-items: stretch; gap: 0; padding-block: .55rem 0; }
+  .site-header .wordmark { font-size: .82rem; letter-spacing: .1em; }
+  .site-nav, body.home-scrolly .site-nav { flex-wrap: nowrap; justify-content: space-between; max-width: 26rem; gap: .6rem; font-size: .68rem; letter-spacing: .06em; }
+  .site-nav a { padding-block: .6rem .5rem; white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  .site-nav, body.home-scrolly .site-nav { gap: .35rem; font-size: .62rem; letter-spacing: .03em; }
 }
 
 /* --- hero: big yellow, portrait bleeding off the edge ---------------------- */
@@ -215,6 +257,7 @@ body.home-scrolly .hero-grid {
   margin: 0 0 1.1rem;
 }
 .kicker .sep { color: var(--ink-soft); font-weight: 400; padding-inline: .35em; }
+.kicker .sep::after { content: "\200B"; }   /* (mag na een scheidingsteken afbreken) */
 .hero .kicker { color: var(--green-dark); }
 .hero .kicker .sep { color: rgba(38, 37, 31, .55); }
 
@@ -240,6 +283,7 @@ body.home-scrolly .hero-grid {
   align-self: stretch;
   min-height: 24rem;
 }
+.portrait picture { display: contents; }
 .portrait img {
   width: 100%;
   height: 100%;
@@ -288,10 +332,6 @@ body.home-scrolly .quote-band {
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--ink-soft);
-}
-
-body.home-scrolly {
-  --site-header-h: 3.15rem;
 }
 
 body.home-scrolly .site-step {
@@ -584,7 +624,7 @@ body.home-scrolly [data-site-snap] {
 }
 .monitor-release a:hover { color: var(--red-dark); }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .monitor-intro {
     inset: auto;
     display: block;
@@ -627,13 +667,51 @@ body.home-scrolly [data-site-snap] {
 .monitor-panorama {
   --monitor-stage-h: clamp(30rem, 66svh, 46rem);
   --monitor-sample-h: clamp(24rem, calc(var(--monitor-stage-h) * .78), 34rem);
-  --monitor-figure-h: min(calc(var(--monitor-sample-h) * .76), 22.5rem);
+  --monitor-figure-h: min(calc(var(--monitor-sample-h) * .84), 26rem);
   --monitor-radial-h: min(calc(var(--monitor-sample-h) * .92), 27rem);
 }
 .monitor-stage {
   height: var(--monitor-stage-h);
   width: 100%;
   place-items: center;
+}
+/* Breed scherm: de achtergrond van het stage blijft schermbreed, maar alles erin
+   (koptekst, fragment, foto's, het 'verder lezen') staat LINKS, vanaf een vaste
+   marge op de schermrand. Niet op de lijn van de gecentreerde .wrap: die schuift op
+   een breed scherm naar het midden, en dan valt het fragment terug in het midden van
+   het scherm. Alles rechts van het fragment is een vrije strook waar de lezer veilig
+   verder scrolt; alleen boven het fragment zelf pakt de pager de wheel.
+   site.js leest --monitor-gutter (padding-left) en zet --monitor-free (de strook). */
+@media (min-width: 900px) {
+  .monitor-panorama {
+    --monitor-gutter: clamp(1.25rem, 5vw, 6rem);
+    --monitor-lane: clamp(14rem, 28vw, 30rem); /* minimale strook */
+  }
+  .monitor-intro.wrap {
+    max-width: none;
+    margin-inline: 0;
+    padding-left: var(--monitor-gutter);
+    padding-right: var(--monitor-free, var(--monitor-lane));
+    /* titel op een regel: met twee regels schoof hij onder de kop zodra het fragment
+       in het midden van het scherm staat */
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 4rem);
+  }
+  .monitor-intro h2 { font-size: clamp(1.2rem, 1.9vw, 2.1rem); white-space: nowrap; }
+  .monitor-intro p:not(.kicker) { justify-self: end; }
+  .monitor-stage {
+    justify-items: start;
+    padding-left: var(--monitor-gutter);
+    padding-right: var(--monitor-lane);
+  }
+  .monitor-release { right: var(--monitor-free, var(--monitor-lane)); }
+  /* de foto's staan in het vak links, maar worden er niet hard afgesneden: hun eigen
+     zachte randen lopen de strook in (het stage zelf knipt nog wel af) */
+  .monitor-photo-layer { right: var(--monitor-free, var(--monitor-lane)); overflow: visible; }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .monitor-intro.wrap { padding-bottom: .6rem; }
+  .monitor-intro p:not(.kicker) { line-height: 1.35; }
 }
 .monitor-sample {
   --brand: #1c1c6e;
@@ -762,6 +840,16 @@ body.home-scrolly [data-site-snap] {
    de wheel-overdracht bestaat daar niet, dus containment zou de lezer opsluiten. */
 @media (pointer: coarse) {
   .monitor-sample-scroll { overscroll-behavior-y: auto; }
+  /* het einde van de scrollruimte valt samen met de laatste tekst: alleen dan geeft de
+     browser de volgende veeg door aan de pagina */
+  .monitor-sample #p05.page { min-height: 0; padding-bottom: 0; }
+  .monitor-sample #p05 .scrolly .steps { padding-bottom: calc(var(--monitor-sample-h) * .25); }
+  .monitor-sample #p05 ~ .monitor-end-stop { height: 0; }
+}
+.monitor-sample .monitor-read-on { margin: .2rem 0 0; color: var(--ink-soft); font-size: .95rem; font-weight: 600; }
+.monitor-sample .monitor-read-on a { display: inline-block; padding: .65rem 0; color: var(--brand); text-decoration: underline; text-underline-offset: .2em; }
+@media (pointer: coarse) and (max-width: 820px) {
+  .monitor-sample #p05 .scrolly .steps { padding-bottom: 0; }
 }
 .monitor-sample-scroll::-webkit-scrollbar {
   width: 0;
@@ -791,6 +879,7 @@ body.home-scrolly [data-site-snap] {
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+.monitor-loading a { color: inherit; }
 .monitor-sample .page {
   width: 100%;
   max-width: none;
@@ -901,15 +990,6 @@ body.home-scrolly [data-site-snap] {
   justify-content: center;
   margin: 0;
 }
-.monitor-sample #p02 .read-frame {
-  grid-template-columns: minmax(14rem, .86fr) minmax(17rem, 1.08fr);
-}
-.monitor-sample #p02 .read-col {
-  order: 2;
-}
-.monitor-sample #p02 .intro-rail {
-  order: 1;
-}
 .monitor-sample .intro-card {
   position: relative;
   width: 100%;
@@ -920,24 +1000,6 @@ body.home-scrolly [data-site-snap] {
   background: rgba(255, 255, 255, .82);
   border-radius: clamp(.7rem, calc(var(--monitor-sample-h) * .055), 1.15rem);
   box-shadow: 0 .85rem 2.4rem rgba(20, 20, 58, .12), inset 0 0 0 1px rgba(255, 255, 255, .7);
-}
-.monitor-sample #p02 .iscene {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(.65rem, calc(var(--monitor-sample-h) * .058), 1.15rem);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(.6rem);
-  transition: opacity .28s ease, transform .28s ease, visibility 0s linear .28s;
-}
-.monitor-sample #p02 .iscene.is-on {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: opacity .28s ease, transform .28s ease;
 }
 .monitor-sample #p02 .ik {
   margin: 0 0 clamp(.45rem, calc(var(--monitor-sample-h) * .04), .8rem);
@@ -1180,48 +1242,122 @@ body.monitor-release-open .cirkel-tip-frost {
   color: #717a9f;
   font-style: italic;
 }
-@media (max-width: 760px) {
+/* Telefoon en tablet staand (zelfde grens als de deck, 820 px): de figuur staat vast
+   bovenaan het fragment, de tekst schuift in de ruimte eronder. site.js leest de
+   onderkant van de figuur en legt de leeslijn midden in die ruimte. */
+@media (max-width: 820px) {
   .monitor-panorama {
-    --monitor-stage-h: clamp(27rem, 62svh, 38rem);
+    --monitor-stage-h: clamp(27rem, 72svh, 42rem);
     --monitor-sample-h: calc(var(--monitor-stage-h) - 1.35rem);
+    --monitor-figure-top: 3rem;
+    --monitor-figure-h: calc(var(--monitor-sample-h) * .42);
+    --monitor-text-h: calc(var(--monitor-sample-h) - var(--monitor-figure-top) - var(--monitor-figure-h));
   }
   .monitor-stage { height: var(--monitor-stage-h); }
   .monitor-sample {
     width: var(--monitor-sample-w, min(88vw, calc(var(--monitor-sample-h) * .78), 29rem));
   }
-  .monitor-sample .read-frame,
+  .monitor-sample .page { padding-top: 0; }
+  .monitor-sample .phead { box-sizing: border-box; height: var(--monitor-figure-top); margin: 0; }
+  .monitor-sample .phead h2 { white-space: nowrap; font-size: clamp(.92rem, 4.3vw, 1.375rem); }
+  .monitor-sample #p02 .intro-frame,
   .monitor-sample .scrolly,
   .monitor-sample .scrolly.radial {
     display: flex;
     flex-direction: column;
-    gap: .9rem;
+    align-items: stretch;
+    gap: 0;
   }
-  .monitor-sample .intro-rail,
-  .monitor-sample .figwrap {
+  .monitor-sample #p02 .intro-rail,
+  .monitor-sample .scrolly.radial .figwrap {
     position: sticky;
-    top: var(--monitor-mini-pad);
+    top: var(--monitor-figure-top);
+    z-index: 3;
     order: 1;
+    display: flex;
     width: 100%;
-    height: min(calc(var(--monitor-sample-h) * .34), 13.5rem);
+    height: var(--monitor-figure-h);
+    margin: 0;
   }
-  .monitor-sample .read-col,
+  .monitor-sample .scrolly.radial .figwrap { align-items: center; justify-content: center; }
+  .monitor-sample #p02 .read-col,
   .monitor-sample .scrolly .steps {
     order: 2;
+    width: 100%;
+    padding-bottom: 0;
   }
-  .monitor-sample .read-col .act,
+  .monitor-sample #p02 .read-col .act,
   .monitor-sample .scrolly .step {
-    min-height: min(calc(var(--monitor-sample-h) * .42), 14rem);
+    box-sizing: border-box;
+    min-height: var(--monitor-text-h);
   }
-  .monitor-sample #p02 .talent-trajectory {
-    height: min(calc(var(--monitor-sample-h) * .27), 11.5rem);
+  .monitor-sample #p02 .read-col .act .prose,
+  .monitor-sample .prose { max-width: none; font-size: clamp(.84rem, 3.9vw, 1rem); line-height: 1.5; }
+  /* gelezen tekst verdwijnt achter de figuur in plaats van erboven weer op te duiken */
+  .monitor-sample .act:has(~ .act.active),
+  .monitor-sample .step:has(~ .step.active) { opacity: 0; }
+
+  /* één figuur tegelijk, passend in de lagere kaart (de deck stapelt ze hier) */
+  .monitor-sample #p02 .intro-card { background: rgba(255, 255, 255, .94); }
+  .monitor-sample #p02 .iscene {
+    position: absolute;
+    inset: 0;
+    padding: .8rem 1rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-2) var(--ease-arrive), visibility 0s linear var(--dur-2);
   }
+  .monitor-sample #p02 .iscene.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .monitor-sample #p02 .iscene .p02-fig { flex: 1 1 0; min-height: 0; width: 100%; margin: 0; }
+  .monitor-sample #p02 .iscene[data-figure="charter"] .p02-fig { position: absolute; inset: 0; }
+  .monitor-sample #p02 .p02-iso { width: 100%; height: 100%; max-height: none; }
+  .monitor-sample #p02 .st-svg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100% - 1.4rem);
+    max-height: none;
+    margin: 0;
+  }
+  .monitor-sample #p02 .resp-top { flex-wrap: nowrap; align-items: center; margin-bottom: .6rem; }
+  .monitor-sample #p02 .resp-stat { font-size: 2.4rem; }
+  .monitor-sample #p02 .dotgrid { width: min(100%, calc(var(--monitor-figure-h) * .98)); }
+  .monitor-sample .cirkel-mount,
+  .monitor-sample .radial-stage .cirkel-mount { width: var(--monitor-figure-h); margin: 0 auto; }
   .monitor-sample #p02 .icap,
+  .monitor-sample #p02 .resp-foot,
   .monitor-sample .radial-foot {
     display: none;
   }
-  .monitor-sample #p02 .resp-foot {
-    display: none;
+}
+
+/* lage telefoons: iets minder figuur, zodat ook de langste tekst eronder past */
+@media (max-width: 820px) and (max-height: 640px) {
+  .monitor-panorama { --monitor-figure-top: 2.6rem; --monitor-figure-h: calc(var(--monitor-sample-h) * .36); }
+  .monitor-sample #p02 .resp-stat { font-size: 1.8rem; }
+  .monitor-sample #p02 .resp-top { margin-bottom: .35rem; }
+}
+/* telefoon op zijn kant: te laag om te stapelen, dus figuur en tekst naast elkaar
+   (zelfde grens als lowLandscape in site.js) */
+@media (max-width: 820px) and (max-height: 480px) and (orientation: landscape) {
+  .monitor-panorama {
+    --monitor-stage-h: max(14rem, calc(100svh - var(--site-header-h) - .5rem));
+    --monitor-figure-top: 2.4rem;
+    --monitor-figure-h: calc(var(--monitor-sample-h) - var(--monitor-figure-top) - .5rem);
+    --monitor-text-h: calc(var(--monitor-sample-h) - var(--monitor-figure-top));
   }
+  .monitor-sample { width: var(--monitor-sample-w, calc(100vw - 2.5rem)); }
+  .monitor-sample #p02 .intro-frame,
+  .monitor-sample .scrolly,
+  .monitor-sample .scrolly.radial { flex-direction: row; align-items: flex-start; gap: 1.25rem; }
+  .monitor-sample #p02 .intro-rail,
+  .monitor-sample .scrolly.radial .figwrap { flex: 0 0 44%; width: 44%; }
+  .monitor-sample #p02 .read-col,
+  .monitor-sample .scrolly .steps { flex: 1 1 0; width: auto; min-width: 0; }
+  .monitor-sample #p02 .read-col .act .prose,
+  .monitor-sample .prose { font-size: .86rem; line-height: 1.45; }
+  .monitor-sample .phead h2 { font-size: 1.05rem; }
 }
 
 /* --- buttons ------------------------------------------------------------- */
@@ -1290,58 +1426,241 @@ body.home-scrolly .section.tinted {
 
 /* --- themes -------------------------------------------------------------- */
 
-/* --- cover bento that slides: tiles of varying size in a two-row strip ---------
-   The generator packs the tiles (grid-area inline) twice over; the track moves exactly
-   one strip-width, so the loop is seamless. Pauses under the pointer or keyboard focus.
-   With reduced motion it is a plain strip you scroll sideways yourself. */
+/* --- publicatieschijf: a round bento wheel of covers with one hero ---------------
+   assets/js/pub-disc.js packs the tiles, turns the wheel one step at a time and deals
+   the publication at nine o'clock onto the hero card. Without JavaScript (no .is-ready)
+   the covers are a sideways row. */
 
-.bento-marquee {
-  --u: clamp(6.5rem, 17vh, 10.5rem);   /* one grid unit: the small tile */
-  --g: .75rem;
+.pub-disc-section,
+body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 4.5rem) clamp(2rem, 5svh, 3.5rem); }
+/* het rad loopt rechts het scherm uit; alleen de schermrand snijdt het af */
+.pub-disc-section { overflow-x: hidden; overflow-x: clip; }
+.pub-disc-section .section-head { margin-bottom: clamp(1.25rem, 3svh, 2rem); }
+.pub-disc-text { padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
+.pub-disc {
   position: relative;
-  overflow: hidden;
-  padding-block: .5rem;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  height: clamp(22rem, 62svh, 32rem);
+  margin-top: clamp(1.5rem, 4svh, 2.5rem);
 }
-.bento-track {
+/* breed scherm: tekst links op de lijn van .wrap, het rad rechts tot de rand van het
+   scherm. Het rad begint pas voorbij het midden, zodat wie langs de tekst scrolt niet
+   in het rad blijft hangen. */
+@media (min-width: 900px) {
+  /* tekst links op dezelfde marge als de Monitor-koptekst, de band krijgt de rest */
+  .pub-disc-block {
+    display: grid;
+    /* tot ~1130 px levert de tekst ruimte in, zodat de titel onder de held past */
+    grid-template-columns: minmax(17rem, min(34rem, 48vw)) minmax(0, 1fr);
+    align-items: center;
+  }
+  .pub-disc-text {
+    padding-left: clamp(1.25rem, 5vw, 6rem);
+    padding-right: clamp(1.5rem, 3vw, 3rem);
+  }
+  .pub-disc-text .section-head { max-width: 31rem; }
+  .pub-disc-text .intro + .intro { font-size: .95rem; }
+  .pub-disc { height: clamp(26rem, 84svh, 54rem); margin-top: 0; }
+}
+.pub-disc__window {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+}
+
+/* de band: pub-disc.js plaatst elke cel zelf (vakcoördinaten) */
+.pub-disc__ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.pub-disc.is-spinning .pub-disc__tile { will-change: transform; }
+
+/* de lege plek op de top van de bocht, zolang de held uit staat */
+.pub-disc__ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.pub-disc__ghost path { fill: rgba(38, 37, 31, .035); stroke: rgba(38, 37, 31, .22); stroke-width: 1; stroke-dasharray: 4 4; }
+
+/* de naaf in het ronde eind: het jaar van de held, als een teller (pub-disc.js zet
+   left/top op het middelpunt van de bocht) */
+.pub-disc__hub {
+  position: absolute;
   display: grid;
-  grid-template-rows: repeat(2, var(--u));
-  grid-template-columns: repeat(calc(var(--cols) * 2), var(--u));
-  gap: var(--g);
-  width: max-content;
-  animation: bento-slide var(--marquee-s, 120s) linear infinite;
+  place-items: center;
+  width: var(--pub-disc-hub, 6rem);
+  height: var(--pub-disc-hub, 6rem);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--paper);
+  transform: translate(-50%, -50%);
 }
-.bento-marquee:hover .bento-track,
-.bento-marquee:focus-within .bento-track { animation-play-state: paused; }
-@keyframes bento-slide {
-  to { transform: translate3d(calc(-50% - var(--g) / 2), 0, 0); }
+.pub-disc__hub-year {
+  font-size: calc(var(--pub-disc-hub, 6rem) * .22);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  line-height: 1;
+  transition: color .3s ease;
 }
+.pub-disc.is-armed .pub-disc__hub-year { color: var(--yellow); }
 
-.bento-tile {
-  position: relative;
-  display: block;
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--paper-deep);
-  box-shadow: 0 4px 14px -6px rgba(38, 37, 31, .35);
-  transition: transform .25s ease, box-shadow .25s ease;
+/* de cellen: een vak (plaats en maat uit pub-disc.js) met daarin de vorm (clip-path)
+   en de omslag, rechtop */
+.pub-disc__tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  contain: layout;
+  pointer-events: none;
 }
-.bento-tile img {
+/* alleen de vorm zelf vangt de muis (clip-path knipt ook het raakvlak), niet het vak eromheen */
+.pub-disc__shape {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  background: var(--paper);
+  transition: filter .2s ease;
+}
+/* de held: schaduw volgt de vorm (filter op het vak, de vorm zelf is geknipt) */
+.pub-disc__tile.is-hero { z-index: 2; filter: drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
+/* toetsenbordfocus: een groene rand van 2 px om de vorm zelf (de cel is met clip-path
+   gesneden, een outline zou wegvallen); niet na een muisklik */
+.pub-disc__tile.is-hero:has(:focus-visible) { filter: drop-shadow(2px 0 0 var(--green)) drop-shadow(-2px 0 0 var(--green)) drop-shadow(0 2px 0 var(--green)) drop-shadow(0 -2px 0 var(--green)) drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
+
+/* hover. Het hele rad onder de muis ('gewapend', pub-disc.js): de band komt een tikje los
+   van het papier en de naaf zwelt iets op, zodat je ziet dat hij draait. De cel onder de
+   muis groeit (pub-disc.js: de buren maken plaats, er overlapt niets) en de naaf toont
+   zijn jaar; de held groeit ook, met een diepere schaduw, en zijn titel eronder licht op. */
+.pub-disc__ring { transition: filter .3s ease; }
+.pub-disc__tile { transition: filter .18s ease; }
+.pub-disc__hub { transition: transform .3s ease; }
+.pub-disc__hub-year { transition: color .2s ease, opacity .2s ease; }
+.pub-disc__hint { transition: color .3s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .pub-disc.is-armed .pub-disc__ring { filter: drop-shadow(0 5px 12px rgba(38, 37, 31, .16)); }
+  .pub-disc.is-armed .pub-disc__hub { transform: translate(-50%, -50%) scale(1.06); }
+  .pub-disc-block:has(.pub-disc.is-armed) .pub-disc__hint { color: var(--green); }
+  .pub-disc__hub.is-preview .pub-disc__hub-year { color: var(--paper); opacity: .82; }
+  .pub-disc:not(.is-spinning) .pub-disc__tile:hover { z-index: 1; }
+  .pub-disc:not(.is-spinning) .pub-disc__tile.is-hero:hover { z-index: 2; filter: drop-shadow(0 24px 34px rgba(38, 37, 31, .34)); }
+  .pub-disc:not(.is-spinning):has(.pub-disc__tile.is-hero:hover) .pub-disc__hero-title { color: var(--green); text-decoration: underline; }
+}
+.pub-disc__shape > a:focus { outline: none; }
+.pub-disc__shape > a { position: absolute; display: block; color: inherit; text-decoration: none; }
+.pub-disc__pool a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
+.pub-disc__shape > a > img { position: absolute; inset: 0; }
+.pub-disc__tile img,
+.pub-disc__pool img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 0;
+}
+.pub-disc__tile .cover,
+.pub-disc__pool .cover { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.pub-disc__tile .card-title { display: none; }
+/* getekende omslag in een kleine cel: alleen de titel, in het midden */
+.pub-disc__tile .cover--set { justify-content: center; align-items: center; padding: 0; text-align: center; }
+.pub-disc__tile .cover--set::before,
+.pub-disc__tile .cover--set .cover__type,
+.pub-disc__tile .cover--set .cover__year { display: none; }
+.pub-disc__tile .cover--set .cover__title {
+  display: -webkit-box;
+  max-width: 84%;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(9px, 9cqi, 13px);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* als held krijgt de getekende omslag zijn volle opmaak terug */
+.pub-disc__tile.is-hero .cover--set { justify-content: flex-start; align-items: stretch; padding: 10%; text-align: left; }
+.pub-disc__tile.is-hero .cover--set::before { display: block; }
+.pub-disc__tile.is-hero .cover--set .cover__type,
+.pub-disc__tile.is-hero .cover--set .cover__year { display: block; }
+.pub-disc__tile.is-hero .cover--set .cover__title {
   display: block;
-  transition: transform .3s ease;
+  max-width: none;
+  margin-top: 6%;
+  overflow: visible;
+  font-size: clamp(13px, 8cqi, 19px);
 }
-.bento-tile.is-tall img { object-position: 50% 50%; }
-.bento-tile:hover img { transform: scale(1.03); }
-.bento-tile:hover, .bento-tile:focus-visible {
-  transform: translateY(-4px);
-  box-shadow: 0 22px 40px -18px rgba(38, 37, 31, .55);
+
+/* onder de held: zijn gegevens en de twee knoppen (pub-disc.js zet left, top en
+   width). Geen vlak erachter: er ligt nooit iets over iets anders heen. */
+.pub-disc__hero { position: absolute; }
+.pub-disc__hero-text { padding: 0; }
+.pub-disc__hero-kicker {
+  margin: 0 0 .3rem;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--green);
 }
-.bento-tile .card-title {
+.pub-disc__hero-title {
+  display: -webkit-box;
+  /* vaste hoogte (de band loopt eromheen); pub-disc.js zet lange titels iets kleiner zodat ze passen */
+  height: 3.705rem;
+  overflow: hidden;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  hyphens: manual;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.pub-disc__hero-title.is-tight { line-height: 1.22; -webkit-hyphens: auto; hyphens: auto; }
+.pub-disc__hero-title:hover { color: var(--green); text-decoration: underline; }
+.pub-disc__hero-authors {
+  min-height: 1.5em;
+  margin: .3rem 0 0;
+  overflow: hidden;
+  font-size: .76rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pub-disc__hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .65rem;
+}
+.pub-disc__hero-facts { font-size: .72rem; color: var(--ink-soft); }
+.pub-disc__hero-nav { display: flex; flex: none; gap: .3rem; }
+.pub-disc__step {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.pub-disc__step:hover,
+.pub-disc__step:focus-visible { background: var(--green); border-color: var(--green); color: var(--paper); outline: none; }
+.pub-disc__step svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 599px) {
+  .pub-disc__hero-text { padding-top: .55rem; }
+  /* smal vak, dus een regel meer (de auteurs vallen hier weg) */
+  .pub-disc__hero-title { height: 4.264rem; font-size: .82rem; -webkit-line-clamp: 4; }
+  .pub-disc__hero-authors { display: none; }
+  .pub-disc__hero-facts { font-size: .66rem; }
+}
+
+/* zonder JavaScript: de lijst als een rij omslagen */
+.pub-disc__pool .card-title {
   position: absolute;
   inset: auto 0 0 0;
   padding: 2rem .8rem .7rem;
@@ -1350,23 +1669,36 @@ body.home-scrolly .section.tinted {
   font-weight: 600;
   line-height: 1.3;
   color: #fff;
-  background: linear-gradient(to top, rgba(22, 40, 32, .85), rgba(22, 40, 32, 0));
+  background: linear-gradient(to top, rgba(22, 40, 32, .88), rgba(22, 40, 32, 0));
   opacity: 0;
   transition: opacity .18s ease;
 }
-.bento-tile.is-small .card-title { font-size: .66rem; padding: 1.4rem .6rem .5rem; }
-.bento-tile:hover .card-title, .bento-tile:focus-visible .card-title { opacity: 1; }
-
-.marquee-more { margin: 2rem 0 0; text-align: center; }
-
-@media (hover: none) {
-  .bento-tile .card-title { opacity: 1; padding-top: 1.2rem; }
+.pub-disc__pool a:hover .card-title,
+.pub-disc__pool a:focus-visible .card-title { opacity: 1; }
+.pub-disc__pool { margin: 0; padding: 0; list-style: none; }
+.pub-disc.is-ready .pub-disc__pool { display: none; }
+.pub-disc:not(.is-ready) { height: auto; }
+.pub-disc:not(.is-ready) .pub-disc__pool { display: flex; gap: .75rem; overflow-x: auto; padding: .5rem 1.25rem 1rem; }
+.pub-disc:not(.is-ready) .pub-disc__pool li {
+  position: relative;
+  flex: 0 0 9rem;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px -8px rgba(38, 37, 31, .45);
 }
-@media (prefers-reduced-motion: reduce) {
-  .bento-marquee { overflow-x: auto; mask-image: none; -webkit-mask-image: none; scrollbar-width: thin; }
-  .bento-track { animation: none; grid-template-columns: repeat(var(--cols), var(--u)); }
-  .bento-copy { display: none !important; }
+
+.pub-disc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.4rem;
 }
+.pub-disc__hint { display: none; font-size: .8rem; letter-spacing: .02em; color: var(--ink-soft); }
+.pub-disc-can-spin .pub-disc__hint { display: inline; }
+.pub-disc-can-spin .pub-disc__hint--touch { display: none; }
+/* (aanraakscherm: vegen in plaats van scrollen) */
+.pub-disc-can-swipe .pub-disc__hint--touch { display: inline; }
 
 /* --- about band ------------------------------------------------------------ */
 
@@ -1460,6 +1792,12 @@ body.home-scrolly .site-footer {
 }
 .site-footer a { color: var(--ink-soft); }
 .site-footer a:hover { color: var(--ink); }
+/* aanraakscherm: een ruimer raakvlak om de korte regels, zonder dat er iets verschuift */
+@media (pointer: coarse) {
+  .site-footer a, .site-header .wordmark { position: relative; }
+  .site-footer a::after, .site-header .wordmark::after { content: ""; position: absolute; inset: -.9rem -.3rem; }
+  .site-header .wordmark::after { inset: -.55rem 0 0; }
+}
 
 /* --- publications page --------------------------------------------------------- */
 
@@ -1480,9 +1818,11 @@ body.home-scrolly .site-footer {
 
 .pub-toolbar {
   position: sticky;
-  top: 3.6rem;
+  top: 4rem;
   z-index: 5;
+  background: var(--paper);
   background: color-mix(in srgb, var(--paper) 94%, transparent);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   padding-block: .9rem;
   border-block: 1px solid var(--line);
@@ -1566,6 +1906,30 @@ body.home-scrolly .site-footer {
 }
 .chip:hover { border-color: var(--green); color: var(--green); }
 .chip.is-active { background: var(--green); border-color: var(--green); color: var(--paper); }
+/* smal: elke rij knoppen op een regel die je opzij veegt (tot aan de schermrand) */
+@media (max-width: 56rem) {
+  .pub-toolbar .wrap { flex-flow: column nowrap; align-items: stretch; gap: .6rem; }
+  .pub-toolbar .search { flex: none; max-width: none; }
+  .chips {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem));
+    padding: .2rem clamp(1.25rem, 4vw, 2.5rem);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+}
+/* telefoon: de balk schuift mee weg, anders blijft er te weinig over voor de lijst */
+@media (max-width: 719px) {
+  .pub-toolbar { position: static; }
+}
+@media (pointer: coarse) {
+  .chip { padding-block: .7rem; }
+  /* onder 16 px zoomt een iPhone in zodra je in het zoekveld tikt */
+  .pub-toolbar input[type="search"] { font-size: 1rem; }
+}
 
 .pub { margin: 0; padding: 0; border: 0; }
 .pub__link { display: block; color: var(--ink); text-decoration: none; }
@@ -1646,10 +2010,16 @@ body.home-scrolly .site-footer {
 
 .no-results {
   display: none;
-  padding: 3rem 0 4rem;
+  padding-block: 3rem 4rem;
   color: var(--ink-soft);
-  font-style: italic;
 }
+.no-results p { margin: 0 0 1.25rem; font-style: italic; }
+
+/* --- 404 --- */
+.not-found { background: var(--yellow); min-height: calc(100svh - 4.4rem); display: grid; align-items: center; padding-block: 3rem 5rem; }
+.not-found .wrap { width: 100%; }
+.not-found h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin: 0 0 1rem; }
+.not-found__links { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
 
 [hidden] { display: none !important; }
 
@@ -1659,11 +2029,12 @@ body.home-scrolly .site-footer {
 
 @media (max-width: 56rem) {
   .hero-grid, .about .wrap { grid-template-columns: 1fr; }
+  /* (tekst boven, foto eronder: de tekst begint onder de vaste kop) */
+  body.home-scrolly .hero-text { padding-top: calc(var(--site-header-h) + 1.75rem); }
   .portrait { min-height: 0; }
   .portrait img { height: auto; }
   .about .wrap { gap: 2.5rem; }
   .about-photo { max-width: 26rem; }
-  .pub-toolbar { top: 0; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
   .pub__authors { display: none; }
 }
@@ -1673,8 +2044,44 @@ body.home-scrolly .site-footer {
   * { transition: none !important; }
 }
 
+@page { margin: 1.4cm 1.2cm; }
 @media print {
-  .site-header, .pub-toolbar, .hero-actions, .contact .actions { display: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .skip-link, .site-header, .pub-toolbar, .hero-actions, .no-results,
+  .monitor-stage > :not(.monitor-release), .pub-disc, .pub-disc__foot, .contact .actions button { display: none !important; }
   body { background: #fff; color: #000; }
   a { color: #000; }
+  h1, h2 { break-after: avoid; }
+
+  /* voorpagina: het bewegende fragment en de omslagenband zeggen op papier niets;
+     de tekst en de links blijven */
+  .site-step, .site-step > *, .hero-grid, .hero-text, .monitor-stage { min-height: 0 !important; height: auto !important; }
+  .hero, .quote-band, .monitor-panorama, .section, .about, .contact { background: none !important; color: #000 !important; padding-block: 1.1rem !important; margin: 0 !important; }
+  .about *, .contact *, .hero * { color: #000 !important; }
+  .hero-grid { display: grid !important; grid-template-columns: 1fr 6cm !important; }
+  .hero-text { padding-block: 0 !important; }
+  .hero h1 { font-size: 30pt; }
+  .portrait { height: 7cm !important; min-height: 0; }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; }
+  .monitor-intro.wrap { display: block !important; padding-bottom: .4rem !important; }
+  .monitor-stage { display: block !important; position: static !important; overflow: visible !important; }
+  .monitor-release { position: static !important; display: block !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 clamp(1.25rem, 4vw, 2.5rem) !important; opacity: 1 !important; visibility: visible !important; transform: none !important; background: none !important; text-align: left !important; }
+  .monitor-stage { place-items: normal !important; }
+  .monitor-release * { display: inline; margin: 0 !important; color: #000 !important; }
+  .about .wrap { grid-template-columns: 1fr 5cm !important; gap: 1cm !important; }
+  .about-photo { box-shadow: none !important; }
+
+  /* publicaties: een compacte lijst, zodat 44 titels geen 16 vellen kosten */
+  .page-head { padding-block: 0 1rem !important; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5cm .8cm; }
+  .pub { break-inside: avoid; }
+  .pub__link { display: grid; grid-template-columns: 1.7cm 1fr; gap: .35cm; }
+  .pub__link .cover { box-shadow: none; border: 1px solid #ccc; }
+  .pub__link .cover--set { visibility: hidden; }
+  .pub__link .cover--set > * { display: none; }
+  .pub__body { padding-top: 0; }
+  .pub__authors { display: block; }
+  .pub__title { font-size: 10pt; }
+  .pub__facts { margin-top: .2rem; }
+  .pub__download { display: none; }
 }
