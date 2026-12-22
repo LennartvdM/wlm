@@ -90,9 +90,8 @@
     /* uit het geel van de opening omlaag langs het citaat, eronderdoor naar rechts */
     var d = 'M' + left + ' ' + (Y.b - 6);
     var loopEnd = lengthOf(d + route([[left, Y.b - 6], [left, under], [down, under]], bend)) - bend;
-    /* achter de foto langs naar het midden van het contactvlak */
-    var low = F.b + (C.t - F.b) * .5;
-    d += route([[left, Y.b - 6], [left, under], [down, under], [down, F.cy], [F.cx, F.cy], [F.cx, low], [W / 2, low], [W / 2, C.t + width * 2]], bend);
+    /* achter de foto langs recht het contactvlak in */
+    d += route([[left, Y.b - 6], [left, under], [down, under], [down, F.cy], [F.cx, F.cy], [F.cx, C.t + width * 2]], bend);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     path.setAttribute('d', d);
     /* het begin hangt er altijd al: het geel loopt over in de draad */
@@ -125,7 +124,9 @@
   var step = function () {
     raf = 0;
     var to = wanted(), gap = to - shown;
-    shown = still.matches || Math.abs(gap) < 1 ? to : shown + gap * .085;
+    /* rustig inhalen, maar het laatste stukje niet laten kruipen */
+    var move = Math.max(3, Math.abs(gap) * .085);
+    shown = still.matches || Math.abs(gap) <= move ? to : shown + (gap > 0 ? move : -move);
     path.style.strokeDashoffset = (total - shown).toFixed(1);
     if (shown !== to) { draw(); }
   };

@@ -67,17 +67,21 @@ body.nieuw .about .lead { font-size: clamp(1.15rem, 1.6vw, 1.5rem); line-height:
 body.nieuw .about-photo { margin: 0 calc(var(--gut) * -1) 0 0; max-width: none; box-shadow: none; }
 body.nieuw .about-photo img { width: 100%; height: auto; aspect-ratio: 1; box-shadow: none; }
 
-/* contact: het geel komt als een grote cirkel terug */
-body.nieuw .contact { position: static; background: linear-gradient(var(--green-dark) 0 14vw, var(--yellow) 0); padding: 0; overflow: visible; }
-body.nieuw .contact > .wrap { max-width: none; padding: clamp(6rem, 18svh, 10rem) var(--gut) clamp(4rem, 12svh, 7rem); background: var(--yellow); border-radius: 50% 50% 0 0 / 14vw 14vw 0 0; }
+/* contact: spiegelbeeld van de opening. Recht geel vlak, zelfde kantlijn, de draad loopt erin uit */
+body.nieuw .contact { background: var(--yellow); padding: 0; text-align: left; }
+body.nieuw .contact > .wrap { display: flex; flex-direction: column; justify-content: center; max-width: none; min-height: calc(94svh - var(--site-header-h) - 7.5rem); padding: clamp(4rem, 13svh, 8rem) var(--gut) clamp(2.5rem, 7svh, 5rem); }
 body.nieuw .contact .section-head { max-width: none; margin: 0 0 clamp(1.4rem, 4svh, 2.4rem); }
-body.nieuw .contact h2 { font-size: clamp(3.4rem, 11vw, 11rem); line-height: .95; letter-spacing: -.05em; margin: 0 0 .22em; }
+body.nieuw .contact h2 { font-size: min(15vw, 34svh, 16rem); line-height: .92; letter-spacing: -.055em; margin: 0 0 .2em -.005em; }
 body.nieuw .contact .section-head .intro { color: var(--ink); font-size: clamp(1.15rem, 1.9vw, 1.8rem); }
+body.nieuw .contact .email-slot { justify-items: start; margin: 0; }
 body.nieuw .contact .email-slot a { font-size: clamp(1.25rem, 2.6vw, 2.4rem); }
-body.nieuw .site-footer { background: var(--yellow); border: 0; color: var(--ink); }
+body.nieuw .site-footer { padding-block: 2rem; background: var(--yellow); border: 0; color: var(--ink); }
 body.nieuw .site-footer a { color: var(--ink); }
 
 @media (max-width: 56rem) and (orientation: portrait) {
+  body.nieuw .roles { font-size: clamp(1.05rem, 2.7vw, 1.5rem); }
+  body.nieuw .monitor-intro h2, body.nieuw .section-head h2, body.nieuw .about h2 { font-size: clamp(2rem, 5.6vw, 3.2rem); }
+  body.nieuw .contact h2 { font-size: min(21vw, 12rem); }
   body.nieuw .hero-grid { height: auto; padding-top: calc(var(--site-header-h) + 2rem); display: flex; flex-direction: column; }
   body.nieuw .hero-text { position: relative; top: 0; transform: none; padding: 0 var(--gut); width: 100%; }
   body.nieuw .hero h1 { font-size: min(15vw, 7rem); }
