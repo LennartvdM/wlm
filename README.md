@@ -63,6 +63,8 @@ Stylesheet of `site.js` aangepast? Hoog `?v=` op in `index.html` en draai stap 4
 versie over in `publicaties/index.html` en `404.html`, en stopt als er een accolade te veel of te weinig staat
 (de browser slaat dan stil een heel blok over).
 
+Titels tot ongeveer 100 tekens passen op de voorpagina onder de omslag; langere worden daar afgekapt.
+
 Is een stuk een hoofdstuk uit een groter boek, zet dan `"page": 135` (de bladzijde in de PDF) bij de
 publicatie: de link opent daar en de lijst noemt de bladzijde.
 
