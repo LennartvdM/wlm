@@ -217,14 +217,13 @@ if (existsSync(join(ROOT, 'nieuw.html'))) {
   console.log('publicaties/nieuw.html: bijgewerkt');
 }
 
-/* het nieuwe ontwerp (nieuw.html) krijgt dezelfde schijf en dezelfde versies */
+/* het nieuwe ontwerp (nieuw.html) krijgt dezelfde schijf en dezelfde versies (behalve pub-disc.js: die
+   beweegt daar anders en houdt zijn eigen ?v=) */
 const newPath = join(ROOT, 'nieuw.html');
 if (existsSync(newPath)) {
-  const discV = home.match(/pub-disc\.js\?v=([\w-]+)/)[1];
   writeFileSync(newPath, readFileSync(newPath, 'utf8').replace(re, () => disc)
     .replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
-    .replace(/site\.js\?v=[\w-]+/, `site.js?v=${jsV}`)
-    .replace(/pub-disc\.js\?v=[\w-]+/, `pub-disc.js?v=${discV}`));
+    .replace(/site\.js\?v=[\w-]+/, `site.js?v=${jsV}`));
   const lostPath = join(ROOT, '404-nieuw.html');
   writeFileSync(lostPath, readFileSync(lostPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
     .replace(/nieuw\.css\?v=[\w-]+/, readFileSync(newPath, 'utf8').match(/nieuw\.css\?v=[\w-]+/)[0]));

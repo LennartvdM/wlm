@@ -169,6 +169,25 @@
      steken), en daarna glijdt hij op zijn eigen klok (SETTLE_MS) zonder te stoppen door,
      schuin naar de naaf en vooruit, zijn brede cel in. */
   var SETTLE_MS = 1400;
+  /* Vloeiend (nieuw ontwerp, body.nieuw): de band zet aan en loopt uit in plaats van met één vaste
+     snelheid, en de vertrekkende held maakt één beweging: vanaf het begin van de stap buigt hij al
+     naar zijn cel af, en de vorm van de cel sluit zich in datzelfde tempo om hem heen. Plaats en
+     vorm komen dus tegelijk tot rust. De huidige site houdt de oude beweging. */
+  var FLOW = document.body.classList.contains('nieuw');
+  var FLOW_STEP_MS = 980, FLOW_MS = 1750;
+  var FLOW_KICK = .5;      /* beginsnelheid van een stap (t.o.v. het gemiddelde) */
+  var FLOW_CROP = .25;     /* tot hier blijft de omslag heel; daarna sluit de celvorm zich geleidelijk */
+  /* kromme van Hermite: begint op snelheid m0, eindigt in rust op D */
+  /* stap terug: hoe ver de held in zijn cel zit bij plek d, zodat hij op de band ligt zoals op de heenweg
+     (het begin van de terugweg haalt het uitlopen van de heenweg in) */
+  var flowQ = function (d) {
+    var lo = 0, hi = 1, i;
+    for (i = 0; i < 24; i++) { var m = (lo + hi) / 2; if (flowX(m, FLOW_KICK, 1) < d) { lo = m; } else { hi = m; } }
+    var q1 = FLOW_STEP_MS / FLOW_MS;
+    return hi * q1 + (1 - q1) * smooth((d - .4) / .6);
+  };
+  var FLOW_DROP_MS = 260;  /* een groeiende held die bij snel doorklikken toch geen held wordt, krimpt in deze tijd terug */
+  var flowX = function (x, m0, D) { return m0 * x * (1 - x) * (1 - x) + D * x * x * (3 - 2 * x); };
   var PARK = .8;
   var QA = .45;            /* vanaf hier sluit de vorm van de cel zich om hem heen */
   var QF = 1;              /* zo lang (deel van SETTLE_MS) glijdt hij, snel en dan uitlopend */
@@ -770,7 +789,7 @@
        nooit verder naar rechts: wat van de kaart boven de straal ligt, is van hem (geen gat
        tussen de twee helden). Een vertrekkende held is hetzelfde, gespiegeld, maar zijn
        vorm gaat naar de cirkel van de band (hij verdwijnt erin). */
-    var heroIn = function (Llo, Lhi, E) {
+    var heroIn = function (Llo, Lhi, E, drop) {
       var k1 = clamp(E / .3, 0, 1);
       var NL = at(Llo, lerp(sR(Llo, rIn), sX(Llo, X2), E)), NU = at(Lhi, lerp(sR(Lhi, rIn), sX(Lhi, X2), E));
       var pts = [NL, [NL[0] + Llo.u[0] * FAR, NL[1] + Llo.u[1] * FAR], [cx - 3 * FAR, cy],
@@ -783,6 +802,7 @@
       var xj = Llo.u[1] < -1e-9 ? Llo.p[0] + Llo.u[0] * (card.t - Llo.p[1]) / Llo.u[1] : -Infinity;
       var xj0 = X2 + gap / Math.sin(KAP || .5);
       var xL = Math.max(card.l, Math.min(base, xj + (x0 - xj0) * (1 - E)));
+      if (drop) { xL += (Math.max(card.l, base) - xL) * smooth(drop); }
       var R = [[xL, cb], [xL, yT + rb]], XR = cx + FAR, n = 64, i;
       for (i = 1; i < n; i++) { var f = Math.PI * (1 + .5 * i / n); R.push([xL + ra + ra * Math.cos(f), yT + rb + rb * Math.sin(f)]); }
       R.push([xL + ra, yT], [XR, yT], [XR, cb]);
@@ -915,6 +935,21 @@
         run = Math.max(run, shoveOf(rectAt(gOf(Wx))));
         need.push(run);
       }
+      /* vloeiend: dezelfde som, maar langs het gemengde pad van exitFlow (de klok van een gewone stap) */
+      if (FLOW) {
+        var Ef = clamp(run - 1, 0, E_MAX);
+        for (var it = 0; it < 4; it++) {
+          need = []; run = 0;
+          for (i = 0; i <= BNn; i++) {
+            var xf = i / BNn, t0 = 0, t1 = 1;
+            for (var j = 0; j < 24; j++) { var tm = (t0 + t1) / 2; if (flowX(tm, FLOW_KICK, 1) < xf) { t0 = tm; } else { t1 = tm; } }
+            var Lh = line(Math.PI + bendS(-(xf - .5) * pitch) / rc, -1), Ll = line(Math.PI + bendS(-(.5 + (1 + Ef) * xf) * pitch) / rc, 1);
+            run = Math.max(run, shoveOf(mix(rectAt(gOf(Lh)), fit(slot(Ll, Lh)), smooth(t1 * FLOW_STEP_MS / FLOW_MS))));
+            need.push(run);
+          }
+          Ef = clamp(run - 1, 0, E_MAX);
+        }
+      }
       var RNof = function (E) { return fit(slot(line(Math.PI + bendS(-(1.5 + E) * pitch) / rc, 1), Fa)); };
       var ctr = function (R) { return mod(Math.atan2(R.t + R.h / 2 - cy, R.l + R.w / 2 - cx), 2 * Math.PI); };
       var aP = ctr(RP), e0 = 0, e1 = E_MAX, Em;
@@ -934,6 +969,7 @@
        hem heen sluit. Geeft de vorm en het vak van de omslag. */
     var exitShape = function (c, Llo, Lhi) {
       var RN = fit(slot(Llo, Lhi)), g = gOf(Lhi);
+      if (FLOW) { return exitFlow(c, Llo, Lhi, RN, g); }
       if (c.h === true) { c.h = Math.max(0, 3 - g - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
       var u = Math.min(3, g + clamp(c.q, 0, 1) + (c.h || 0)), qs = clamp(u - 2, 0, 1), m = clamp((qs - QA) / (1 - QA), 0, 1);
       var cov = u <= 2 ? rectAt(u) : glide(RN, qs);
@@ -950,12 +986,30 @@
         if (over(Lhi, cov) > .5) { corners = cutLine(corners, Lhi.p, Lhi.u, polar(ang(Lhi) - .25, rc)); }
         return { pts: corners, cov: cov };
       }
+      return close(cov, corners, dN, rMin, m, Llo, Lhi, ang(Llo));
+    };
+    /* Vloeiend: het vak van de omslag is een mengsel van het pad onder de straal (rectAt) en zijn cel
+       (RN). Beide liggen onder de straal van de nieuwe held, dus elk mengsel ook. */
+    var exitFlow = function (c, Llo, Lhi, RN, g) {
+      if (c.h === true) { c.h = Math.max(0, 1 - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
+      var qf = clamp(c.q + (c.h || 0), 0, 1), G = smooth(qf), m = smooth((qf - FLOW_CROP) / (1 - FLOW_CROP)), cov = mix(rectAt(g), RN, G);
+      c.colOut = clamp((cov.l - X2) / gap, 0, 1);
+      c.parked = G < .6;
+      var corners = [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]];
+      if (m < 1e-6) { return { pts: corners, cov: cov }; }
+      var dN = Math.hypot(Math.max(0, cov.l - cx, cx - cov.l - cov.w), Math.max(0, cov.t - cy, cy - cov.t - cov.h));
+      var aN = Infinity;
+      corners.forEach(function (q) { aN = Math.min(aN, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI)); });
+      return close(cov, corners, dN, rIn - T * .2, m, Llo, Lhi, Math.min(lerp(aN, ang(Llo), m), ang(Llo)));
+    };
+    /* de vorm van de cel sluit zich (m van 0 tot 1) om de omslag; pf: de hoek van de ondergrens */
+    var close = function (cov, corners, dN, rMin, m, Llo, Lhi, pf) {
       /* de vorm sluit zich: de binnenrand komt van de naaf, de buitenrand van buiten; elk
          begint waar hij de omslag net raakt */
-      var i, dF = 0, aN = Infinity;
-      corners.forEach(function (q) { dF = Math.max(dF, radius(q)); aN = Math.min(aN, mod(Math.atan2(q[1] - cy, q[0] - cx), 2 * Math.PI)); });
+      var i, dF = 0;
+      corners.forEach(function (q) { dF = Math.max(dF, radius(q)); });
       var rN = lerp(clamp(dN, rMin, rIn), rIn, m), Rd = lerp(Math.max(dF + 1, rOut), rOut, m);
-      var pb = ang(Lhi), pl = ang(Llo), pf = pl;
+      var pb = ang(Lhi);
       var ray = function (ph) {
         var dx = Math.cos(ph), dy2 = Math.sin(ph);
         var tN = 0, tF = Infinity, ok = true, sN = 0, sF = 0;
@@ -1072,7 +1126,7 @@
         pts = wedge(lo, hi, 0, S.g, 0, 0, null, hoverGrow(c.sp));
       } else {
         E = S.E;
-        if (c.exitX < 0) { pts = heroIn(lo, hi, E); }
+        if (c.exitX < 0) { pts = heroIn(lo, hi, E, FLOW ? c.drop : 0); }
         else {
           /* zijn ondergrens is de naad van de cel die hij voor zich uit duwt */
           var Nb = cells[mod(c.id - 1, N)];
@@ -1097,6 +1151,18 @@
       }
       c.po = { pts: pts, cardBox: cbx, E: E, zoom: S.hero && c.id === heroGrowId && heroGrow > 0 };
     });
+    /* vloeiend: raakt de omslag onderweg de rij die hij voor zich uit duwt, dan wijkt hij daar */
+    if (FLOW) {
+      outs.forEach(function (c) {
+        if (!(c.exitX >= 0) || c.po.pts.length < 3) { return; }
+        for (var j = 1; j <= 3; j++) {
+          var o = cells[mod(c.id - j, N)];
+          if (!o.visible) { continue; }
+          var op = o.po ? o.po.pts : o.shapeNow.outer.concat(o.shapeNow.inner);
+          if (op.length >= 3 && c.po.pts.length >= 3 && !clearOf(c.po.pts, [op])) { c.po.pts = clipAway(c.po.pts, op); }
+        }
+      });
+    }
     /* een held onder de muis die begint te vertrekken: de nieuwe komt meteen de kaart in,
        dus de vergroting wijkt (langs hun grens, een naad ervan af) */
     outs.forEach(function (c) {
@@ -1182,15 +1248,19 @@
         /* een wig die midden in een run het doel wordt: niet in één frame een grote omslag,
            maar in HOLD_MS per fase de film terug */
         if (!snap && dT0 < 1 && cell.exitX < 0 && !cell.h && !hanging) { cell.h = true; }
-        q0 = Math.min(q0, dT0);
+        q0 = Math.min(q0, FLOW ? flowQ(dT0) : dT0);
+      }
+      else if (FLOW && (k === origin || k === leaving) && dT0 < 1) {
+        if (cell.q === 1) { q0 = 0; }
+        q0 = Math.min(.999, q0 + dt / FLOW_MS);
       }
       else if ((k === origin || k === leaving) && dT0 < 1) { q0 = 0; }
-      else if (q0 < 1) { q0 = Math.min(1, Math.max(q0 + dt / SETTLE_MS, (dT0 - 1) / .5)); }
+      else if (q0 < 1) { q0 = Math.min(1, Math.max(q0 + dt / (FLOW ? FLOW_MS : SETTLE_MS), (dT0 - 1) / .5)); }
       cell.q = q0;
       if (dT0 <= 0 || snap) { cell.h = 0; }
       else if (cell.h && cell.h !== true) { cell.h = Math.max(0, Math.min(cell.h - dt / HOLD_MS, cell.hk * dT0)); }
     }
-    var outs, ins;
+    var outs, ins, instant = snap;
     var settle = function () {
     outs = [];
     ins = [];
@@ -1214,14 +1284,22 @@
       var e, exitX = -1;
       if (d <= 0) {
         e = profile(d);
-        if (!heroic) { e = Math.min(e, GROW); }
+        if (FLOW) {
+          /* drop: 0 mag held worden, 1 blijft een wig; ertussen in FLOW_DROP_MS, en rond vóór de top */
+          var aim = heroic ? 0 : 1, had = cell.drop === undefined ? aim : cell.drop;
+          cell.drop = instant || e <= GROW ? aim : had + clamp(aim - had, -dt / FLOW_DROP_MS, dt / FLOW_DROP_MS);
+          cell.drop = aim ? Math.max(cell.drop, 1 + d / .35) : Math.min(cell.drop, Math.max(0, -d / .35));
+          if (cell.drop > 0 && e > GROW) { e += (GROW - e) * smooth(cell.drop); }
+        } else if (!heroic) { e = Math.min(e, GROW); }
       } else if (heroic) {
+        cell.drop = 0;
         /* rustig krimpen, over de hele stap, maar nooit groter dan zijn plek toelaat (bij
            een lange run staat hij al verder weg) */
         exitX = clamp(1 - cell.dTop * EXIT_PACE / DEP, 0, 1);
         if (qz && exitX < 1e-3) { exitX = 1e-3; }
         e = exitX;
       } else {
+        cell.drop = 1;
         e = GROW * clamp(1 - cell.dTop / DEP, 0, 1);   /* op de klok van de bovenste band */
       }
       cell.e = e;
@@ -1466,7 +1544,13 @@
     if (!tween.start) { tween.start = now; }
     var x = Math.min(1, (now - tween.start) / tween.ms);
     hoverStep(now);
-    beltPos = x >= 1 ? tween.to : tween.from + (tween.to - tween.from) * x;
+    if (FLOW) {
+      var D = tween.to - tween.from, m0 = tween.m0;
+      beltPos = x >= 1 ? tween.to : tween.from + flowX(x, m0, D);
+      tween.v = (m0 * (1 - x) * (1 - 3 * x) + D * 6 * x * (1 - x)) / tween.ms;
+    } else {
+      beltPos = x >= 1 ? tween.to : tween.from + (tween.to - tween.from) * x;
+    }
     render();
     if (x < 1) {
       raf = requestAnimationFrame(tick);
@@ -1493,7 +1577,13 @@
     /* binnen een run een vaste snelheid; een lange run loopt sneller (zoals een band die
        een tandje hoger gaat), en duurt nooit langer dan MAX_MS */
     var dist = Math.abs(step - beltPos);
+    var v0 = tween && tween.v || 0, dir = step > beltPos ? 1 : -1;
     tween = { from: beltPos, to: step, start: 0, ms: Math.min(MAX_MS, STEP_MS * Math.min(dist, 1 + (dist - 1) * .35)) };
+    if (FLOW) {
+      tween.ms = Math.min(MAX_MS, FLOW_STEP_MS * (dist < 1 ? Math.max(.6, dist) : 1 + (dist - 1) * .35));
+      /* een zetje bij de start; loopt de band al, dan houdt hij zijn snelheid */
+      tween.m0 = dir * clamp(Math.max(v0 * dir * tween.ms, FLOW_KICK * dist), 0, 2.8 * dist);
+    }
     if (!raf) { raf = requestAnimationFrame(tick); }
     if (!root.classList.contains('is-spinning')) {
       root.classList.add('is-spinning');
@@ -1509,7 +1599,7 @@
     var hadFocus = ring.contains(document.activeElement);
     /* de held die nu (nog) uit staat, mag terug vervormen terwijl hij wegloopt */
     var cur = -1, best = RADIAL;
-    cells.forEach(function (c, k) { if (c.e > best) { best = c.e; cur = k; } });
+    cells.forEach(function (c, k) { if (c.e > best && !(FLOW && c.exitX < 0 && c.drop > .5)) { best = c.e; cur = k; } });
     if (cur >= 0) {
       if (origin >= 0 && origin !== cur && cells[origin].exitX > 0) { leaving = origin; }
       origin = cur;
