@@ -73,6 +73,12 @@ Printen kan ook: de lijst komt compact op papier, en een gefilterde lijst print 
 Het portret staat er in twee maten (640 en 1000 px breed), elk als `.avif` en `.webp`, plus
 `wilma-portret.jpg` als origineel. Vervang ze samen, anders ziet de ene browser het oude beeld.
 
+## Schermgrenzen
+
+Het Monitorfragment kent drie standen: naast elkaar op desktop (vanaf 821 px), gestapeld op telefoon en
+tablet, en naast elkaar op een telefoon op zijn kant. De grenzen staan in `style.css` én `site.js`
+(`lowLandscape`); wijzig ze samen.
+
 ## Toetsenbord
 
 De voorpagina scrollt per hoofdstuk. Een nieuwe link of knop hoort daarom binnen een blok met
