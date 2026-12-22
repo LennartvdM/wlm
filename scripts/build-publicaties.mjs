@@ -142,6 +142,7 @@ ${items.map(card).join('\n')}
 
   <div class="wrap no-results">
     <p>Geen publicaties gevonden. Probeer een andere zoekterm of thema.</p>
+    <button type="button" class="btn" data-filter-reset>Toon alle publicaties</button>
   </div>
 
 </main>

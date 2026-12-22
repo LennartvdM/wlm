@@ -9,15 +9,19 @@
     var btn = slot.querySelector('button');
     var codes = [105, 110, 102, 111, 64, 119, 105, 108, 109, 97, 104, 101,
                  110, 100, 101, 114, 105, 107, 115, 101, 46, 110, 108];
-    btn.addEventListener('click', function () {
+    var reveal = function () {
+      if (!btn.parentNode) { return null; }
       var addr = String.fromCharCode.apply(null, codes);
       var a = document.createElement('a');
       a.href = 'mailto:' + addr;
       a.rel = 'nofollow';
       a.textContent = addr;
       slot.replaceChild(a, btn);
-      a.focus();
-    });
+      return a;
+    };
+    btn.addEventListener('click', function () { reveal().focus(); });
+    /* op papier valt er niets aan te klikken: daar staat het adres er gewoon */
+    window.addEventListener('beforeprint', reveal);
   }
 
   /* Gebaren-tracker: wheel-events vlak na elkaar horen bij hetzelfde
@@ -1897,7 +1901,7 @@
         c.classList.toggle('is-active', on);
         c.setAttribute('aria-pressed', on ? 'true' : 'false');
         /* op een smal scherm kan de gekozen knop buiten beeld staan */
-        if (on && value) {
+        if (on) {
           var row = c.parentElement;
           var left = c.offsetLeft - row.offsetLeft;
           if (left < row.scrollLeft || left + c.offsetWidth > row.scrollLeft + row.clientWidth) {
@@ -1919,6 +1923,18 @@
     wireChips(themeChips, 'theme', function (v) { theme = v; });
     wireChips(typeChips, 'type', function (v) { type = v; });
 
+    /* niets gevonden: in een keer terug naar de hele lijst */
+    var reset = document.querySelector('[data-filter-reset]');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        input.value = theme = type = '';
+        mark(themeChips, 'theme', '');
+        mark(typeChips, 'type', '');
+        changed();
+        themeChips[0].focus({ preventScroll: true });
+      });
+    }
+
     var params = new URLSearchParams(window.location.search);
     var pick = function (chips, key, wanted) {
       var chip = wanted && chips.filter(function (c) { return c.dataset[key].toLowerCase() === wanted.toLowerCase(); })[0];
@@ -1927,6 +1943,10 @@
     };
     theme = pick(themeChips, 'theme', params.get('thema'));
     type = pick(typeChips, 'type', params.get('soort'));
+    /* met het echte lettertype zijn de knoppen iets breder: nog eens in beeld zetten */
+    if ((theme || type) && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { mark(themeChips, 'theme', theme); mark(typeChips, 'type', type); });
+    }
     if (params.get('q')) { input.value = params.get('q'); }
 
     input.addEventListener('input', changed);

@@ -1955,8 +1955,8 @@ body.home-scrolly .site-footer {
   display: none;
   padding-block: 3rem 4rem;
   color: var(--ink-soft);
-  font-style: italic;
 }
+.no-results p { margin: 0 0 1.25rem; font-style: italic; }
 
 /* --- 404 --- */
 .not-found { background: var(--yellow); min-height: calc(100svh - 4.4rem); display: grid; align-items: center; padding-block: 3rem 5rem; }
@@ -1987,8 +1987,44 @@ body.home-scrolly .site-footer {
   * { transition: none !important; }
 }
 
+@page { margin: 1.4cm 1.2cm; }
 @media print {
-  .site-header, .pub-toolbar, .hero-actions, .contact .actions { display: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .site-header, .pub-toolbar, .hero-actions, .no-results,
+  .monitor-stage > :not(.monitor-release), .pub-disc, .pub-disc__foot, .contact .actions button { display: none !important; }
   body { background: #fff; color: #000; }
   a { color: #000; }
+  h1, h2 { break-after: avoid; }
+
+  /* voorpagina: het bewegende fragment en de omslagenband zeggen op papier niets;
+     de tekst en de links blijven */
+  .site-step, .site-step > *, .hero-grid, .hero-text, .monitor-stage { min-height: 0 !important; height: auto !important; }
+  .hero, .quote-band, .monitor-panorama, .section, .about, .contact { background: none !important; color: #000 !important; padding-block: 1.1rem !important; margin: 0 !important; }
+  .about *, .contact *, .hero * { color: #000 !important; }
+  .hero-grid { display: grid !important; grid-template-columns: 1fr 6cm !important; }
+  .hero-text { padding-block: 0 !important; }
+  .hero h1 { font-size: 30pt; }
+  .portrait { height: 7cm !important; min-height: 0; }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; }
+  .monitor-intro.wrap { display: block !important; padding-bottom: .4rem !important; }
+  .monitor-stage { display: block !important; position: static !important; overflow: visible !important; }
+  .monitor-release { position: static !important; display: block !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 clamp(1.25rem, 4vw, 2.5rem) !important; opacity: 1 !important; visibility: visible !important; transform: none !important; background: none !important; text-align: left !important; }
+  .monitor-stage { place-items: normal !important; }
+  .monitor-release * { display: inline; margin: 0 !important; color: #000 !important; }
+  .about .wrap { grid-template-columns: 1fr 5cm !important; gap: 1cm !important; }
+  .about-photo { box-shadow: none !important; }
+
+  /* publicaties: een compacte lijst, zodat 44 titels geen 16 vellen kosten */
+  .page-head { padding-block: 0 1rem !important; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5cm .8cm; }
+  .pub { break-inside: avoid; }
+  .pub__link { display: grid; grid-template-columns: 1.7cm 1fr; gap: .35cm; }
+  .pub__link .cover { box-shadow: none; border: 1px solid #ccc; }
+  .pub__link .cover--set { visibility: hidden; }
+  .pub__link .cover--set > * { display: none; }
+  .pub__body { padding-top: 0; }
+  .pub__authors { display: block; }
+  .pub__title { font-size: 10pt; }
+  .pub__facts { margin-top: .2rem; }
+  .pub__download { display: none; }
 }
