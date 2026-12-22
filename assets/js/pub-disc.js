@@ -401,6 +401,8 @@
     if (!cell.card) { return; }
     cell.shape.removeChild(cell.card);
     cell.card.style.cssText = '';
+    if (cell.txt) { cell.txt.style.opacity = ''; }
+    cell.txtFor = cell.txt = null;
     cell.card = null;
   };
 
@@ -441,6 +443,13 @@
     a.top = (r.t - box.t).toFixed(1) + 'px';
     a.width = r.w.toFixed(1) + 'px';
     a.height = r.h.toFixed(1) + 'px';
+    /* een omslag van alleen tekst: de titel pas tonen als hij helemaal binnen de rechterrand
+       valt (anders loopt hij half uit beeld, midden in een woord afgesneden) */
+    if (cell.txtFor !== cell.card) { cell.txtFor = cell.card; cell.txtOp = null; cell.txt = cell.card.querySelector('.cover--set .cover__title'); }
+    if (cell.txt) {
+      var tf = clamp((W - 2 - r.l) / Math.max(1, r.w), 0, 1), to = smooth((tf - .9) / .1).toFixed(2);
+      if (to !== cell.txtOp) { cell.txtOp = to; cell.txt.style.opacity = to === '1.00' ? '' : to; }
+    }
   };
 
   /* hoeveel stappen cel k van de top af is (negatief: nog onderweg ernaartoe) */
