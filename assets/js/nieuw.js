@@ -1,5 +1,5 @@
 /* De gele draad van nieuw.html: uit het geel van de opening, langs het citaat, achter de Monitor,
-   de naaf en de foto door, het contactvlak in. De route wordt uit de opmaak gemeten; scrollen
+   van de omslagenband naar de knop en in de kantlijn omlaag het contactvlak in. De route wordt uit de opmaak gemeten; scrollen
    tekent hem. Zonder JavaScript is er geen draad en mist er niets. */
 (function () {
   'use strict';
@@ -61,7 +61,7 @@
       var a = pts[i - 1], b = pts[i], c = pts[i + 1];
       if (!c) { d += 'L' + b[0] + ' ' + b[1]; break; }
       var inLen = Math.hypot(b[0] - a[0], b[1] - a[1]), outLen = Math.hypot(c[0] - b[0], c[1] - b[1]);
-      var r = Math.min(radius, inLen / 2, outLen / 2);
+      var r = Math.min(b[2] || radius, inLen / 2, outLen / 2);
       if (r < 1) { continue; }
       var p = [b[0] + (a[0] - b[0]) / inLen * r, b[1] + (a[1] - b[1]) / inLen * r];
       var q = [b[0] + (c[0] - b[0]) / outLen * r, b[1] + (c[1] - b[1]) / outLen * r];
@@ -79,13 +79,30 @@
     var C = box(document.querySelector('.contact'));
     /* staat er tekst onder de foto (telefoon), dan blijft de draad langs de rand */
     var beside = box(document.querySelector('.about p:last-of-type')).t < F.b;
-    var key = [W, H, Y.b, Q.l, Q.t, Q.b, F.cx, F.cy, F.w, C.t, beside].map(Math.round).join();
+    var N = box(document.querySelector('.pub-disc__hub'));
+    var K = box(document.querySelector('.pub-disc__hero-title'));
+    var B = box(document.querySelector('.pub-disc-text .btn'));
+    var T = { r: 0 };
+    document.querySelectorAll('.pub-disc-text .intro, .pub-disc-text a').forEach(function (el) { T.r = Math.max(T.r, box(el).r); });
+    var slides = ['.pub-disc-section', '.about'].map(function (q) { return box(document.querySelector(q)); });
+    var key = [W, H, Y.b, Q.l, Q.t, Q.b, F.cx, F.cy, F.w, C.t, beside, N.cy, K.l, K.r, B.t, T.r].map(Math.round).join();
     if (key === lastKey) { return; }
     lastKey = key;
     var width = parseFloat(getComputedStyle(path).strokeWidth);
     var gut = parseFloat(getComputedStyle(document.querySelector('.hero-text')).paddingLeft);
     var left = gut + width / 2;
     var down = W - Math.max(width, gut * .42);              /* langs de rechterrand, achter de naaf en de foto */
+    /* van de omslagenband naar de knop "Publicaties" en dan omlaag, in de kantlijn langs "Over Wilma" */
+    var margin = Math.max(width, gut * .42), end = C.t + width * 2, tail;
+    if (N.w && K.l > margin + width) {
+      var gap = K.l - T.r, turn = B.l - margin;                                 /* ruimte tussen de tekst en de grote omslag */
+      tail = gap > width * 4 && N.cy < C.t
+        ? [[down, N.cy], [T.r + gap / 2, N.cy], [T.r + gap / 2, B.cy], [margin, B.cy, turn], [margin, end]]
+        : [[down, B.cy], [margin, B.cy, turn], [margin, end]];
+    } else {
+      /* telefoon: links is geen ruimte naast het bijschrift, dus langs de rechterrand door */
+      tail = beside ? [[down, F.cy], [F.cx, F.cy], [F.cx, end]] : [[down, end]];
+    }
     var under = Q.b + Math.max(34, (box(document.querySelector('.monitor-intro')).t - Q.b) * .42);
     var bend = Math.min(150, (under - Q.cy) * .8);
     var lengthOf = function (part) { path.setAttribute('d', part); return path.getTotalLength(); };
@@ -93,8 +110,7 @@
     var d = 'M' + left + ' ' + (Y.b - 6);
     var loopEnd = lengthOf(d + route([[left, Y.b - 6], [left, under], [down, under]], bend)) - bend;
     /* achter de foto langs recht het contactvlak in */
-    d += route([[left, Y.b - 6], [left, under], [down, under]].concat(
-      beside ? [[down, F.cy], [F.cx, F.cy], [F.cx, C.t + width * 2]] : [[down, C.t + width * 2]]), bend);
+    d += route([[left, Y.b - 6], [left, under], [down, under]].concat(tail), bend);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     path.setAttribute('d', d);
     /* het begin hangt er altijd al: het geel loopt over in de draad */
@@ -107,6 +123,8 @@
       var y = path.getPointAtLength(s).y;
       /* de lijn langs het citaat maakt zichzelf af zodra je ervoor staat */
       if (s > start && s <= loopEnd) { y = Math.min(y, Q.cy); }
+      /* staat een hoofdstuk stil in beeld, dan loopt de lijn er tot de onderrand door */
+      slides.forEach(function (S) { if (S.h < window.innerHeight && y > S.cy && y < S.b) { y = S.cy; } });
       top = Math.max(top, y);
       table.push(top);
     }

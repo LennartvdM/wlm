@@ -1,6 +1,6 @@
 /* Nieuw ontwerp (nieuw.html), bovenop style.css.
    De foto's zijn rechthoekig en lopen tot de schermrand (geen cirkelmaskers). Eén lijn: een gele draad die uit het
-   geel van de opening komt en in het geel van het contactvlak uitloopt (assets/js/nieuw.js). */
+   geel van de opening komt, via de omslagenband naar de knop loopt en in het geel van het contactvlak uitkomt (assets/js/nieuw.js). */
 body.nieuw {
   --gut: clamp(1.25rem, 5vw, 6rem);
   --thread: clamp(9px, 1.15vw, 18px);
@@ -63,7 +63,7 @@ body.nieuw .section.tinted { border: 0; }
 body.nieuw .pub-disc-text { padding-left: var(--gut); }
 
 /* over */
-body.nieuw .about .wrap { max-width: none; padding-inline: var(--gut); display: grid; grid-template-columns: minmax(0, 1fr) min(46vw, 82svh, 50rem); gap: clamp(2.5rem, 8vw, 9rem); align-items: center; }
+body.nieuw .about .wrap { max-width: none; padding-inline: var(--gut); display: grid; grid-template-columns: minmax(0, 1fr) min(46vw, 82svh - var(--gut), 50rem); gap: clamp(2.5rem, 8vw, 9rem); align-items: center; }
 body.nieuw .about { padding-block: clamp(5rem, 15svh, 9rem) clamp(7rem, 24svh, 14rem); }
 body.nieuw .about h2 { margin: 0 0 .7em; }
 body.nieuw .about p { max-width: 58ch; }
@@ -100,6 +100,27 @@ body.nieuw .site-footer a { color: var(--ink); }
   body.nieuw .about .lead { font-size: 1.1rem; }
   body.nieuw .about h2 { font-size: 2.2rem; margin-bottom: .5em; }
 }
+/* scrollytell: elk hoofdstuk vult precies het scherm onder de kop, met onderaan een dun randje van het volgende.
+   De rustpunten van site.js volgen scroll-padding, dus die loopt hier gelijk mee. */
+@media screen and (min-width: 600px) and (min-height: 501px) {
+  html:has(body.home-scrolly.nieuw) { --rand: 2.6svh; scroll-padding-block: var(--site-header-h) var(--rand); }
+  body.nieuw .quote-band, body.nieuw .pub-disc-section.tinted, body.nieuw .about { padding-block: 0; }
+  body.nieuw .quote-band > .wrap, body.nieuw .pub-disc-block, body.nieuw .about > .wrap { min-height: calc(100svh - var(--site-header-h) - var(--rand)); }
+  body.nieuw .quote-band > .wrap { display: flex; flex-direction: column; justify-content: center; }
+  body.nieuw .about > .wrap { align-content: center; padding-block: 1.2rem; }
+  /* het laatste hoofdstuk eindigt op de schermrand, met de voettekst erin */
+  body.nieuw .contact { margin-bottom: -3.4rem; }
+  body.nieuw .contact > .wrap { min-height: calc(100svh - var(--site-header-h)); padding-bottom: 5rem; }
+  body.home-scrolly.nieuw .site-footer { position: relative; z-index: 2; height: 3.4rem; padding-block: 0; display: grid; align-items: center; background: none; }
+  body.home-scrolly.nieuw .site-footer .wrap { width: 100%; }
+  body.nieuw .monitor-panorama { padding-block: 0 calc((100svh - var(--monitor-stage-h, 66svh)) / 2 - var(--rand)); }
+  body.nieuw .monitor-intro { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding-block: 0; min-height: calc((100svh - var(--monitor-stage-h, 66svh)) / 2 - var(--site-header-h)); }
+}
+@media screen and (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
+  body.nieuw .pub-disc-block { display: flex; flex-direction: column; justify-content: center; }
+}
+/* de omslagen verdwijnen onder de rand van het volgende hoofdstuk */
+body.nieuw .pub-disc-section { overflow: hidden; overflow: clip; }
 /* telefoon: "Mijn werk" past met bijschrift en knoppen in één scherm. De band schuift omhoog
    naast de knop, waar links toch ruimte is */
 @media (max-width: 599px) and (orientation: portrait) {
@@ -126,7 +147,6 @@ body.nieuw .site-footer a { color: var(--ink); }
 }
 /* tablet rechtop: hogere band, zodat de grote omslag op de kantlijn van de tekst staat */
 @media (min-width: 600px) and (max-width: 56rem) and (orientation: portrait) {
-  body.nieuw .pub-disc-section.tinted { padding-block: 2.5rem 1.5rem; }
   body.nieuw .pub-disc { height: max(32rem, min(81.3vw, 100svh - 24rem)); }
 }
 @media (prefers-reduced-motion: no-preference) {
