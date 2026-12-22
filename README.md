@@ -68,6 +68,11 @@ De filters op de publicatiepagina staan in het adres en zijn dus door te sturen,
 
 Printen kan ook: de lijst komt compact op papier, en een gefilterde lijst print gefilterd.
 
+## Portret vervangen
+
+Het portret staat er in twee maten (640 en 1000 px breed), elk als `.avif` en `.webp`, plus
+`wilma-portret.jpg` als origineel. Vervang ze samen, anders ziet de ene browser het oude beeld.
+
 ## De Monitor bijwerken
 
 De deck wordt gebouwd in de repo van monitortalent.nl (`Vragenlijst-Executive-Search`,
