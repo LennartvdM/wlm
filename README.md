@@ -249,6 +249,8 @@ De kop boven de Monitor is met opzet geen eigen rustpunt (`data-site-snap`): hij
 Boven 1920 x 1080 schaalt het geheel via de lettergrootte van `html`; gebruik dus `rem` voor maximummaten.
 Op een tablet (rechtop) bepaalt de hoogte van `.pub-disc` waar de grote omslag staat: 81.3vw zet hem op de kantlijn.
 Past "Over Wilma" niet op het scherm, dan zet `nieuw.js` de rustpunten uit zolang men leest.
+Scrollytell: vanaf 600 px breed vult elk hoofdstuk het scherm onder de kop, op een randje van het volgende na (`--rand`).
+De draad loopt van de naaf naar de knop "Publicaties" en in de kantlijn omlaag; op een telefoon blijft hij rechts.
 Het contactvlak is het spiegelbeeld van de opening: recht geel vlak, zelfde kantlijn.
 
 De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
