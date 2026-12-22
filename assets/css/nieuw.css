@@ -102,6 +102,33 @@ body.nieuw .site-footer a { color: var(--ink); }
 @keyframes nieuw-op { from { transform: translateY(1.6rem); opacity: 0; } }
 @media print { .thread { display: none; } }
 
+/* telefoon op zijn kant: tekst en band naast elkaar in plaats van onder elkaar */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.nieuw .pub-disc-section.tinted { padding-block: 1rem; }
+  body.nieuw .pub-disc-block { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; }
+  body.nieuw .pub-disc-text { padding-right: .8rem; }
+  body.nieuw .pub-disc-text .section-head { margin-bottom: 1rem; }
+  body.nieuw .pub-disc-text .section-head h2 { font-size: 1.7rem; margin-bottom: .4em; }
+  body.nieuw .pub-disc-text .intro { font-size: .92rem; line-height: 1.5; }
+  body.nieuw .pub-disc-text .intro + .intro { font-size: .8rem; }
+  body.nieuw .pub-disc { height: calc(100svh - var(--site-header-h) - 1.6rem); min-height: 16rem; margin-top: 0; }
+  /* compact bijschrift, zodat de omslag de hoogte krijgt */
+  body.nieuw .pub-disc__hero-text { padding-top: .4rem; }
+  body.nieuw .pub-disc__hero-kicker { margin-bottom: .15rem; font-size: .6rem; white-space: nowrap; }
+  body.nieuw .pub-disc__hero-title { height: 3.4rem; font-size: .76rem; }
+  body.nieuw .pub-disc__hero-authors { display: none; }
+  body.nieuw .pub-disc__hero-facts { font-size: .6rem; white-space: nowrap; }
+}
+
+@view-transition { navigation: auto; }
+/* van de ene pagina naar de andere: de groene naaf groeit van het rad naar de jaartallen */
+@media (prefers-reduced-motion: no-preference) {
+  body.nieuw .pub-disc__hub, .year-lane__hub { view-transition-name: naaf; }
+  body.nieuw .site-header { view-transition-name: kop; }
+  ::view-transition-group(naaf) { animation-duration: .65s; animation-timing-function: cubic-bezier(.3, .9, .25, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+}
+
 /* --- publicaties/nieuw.html ----------------------------------------------- */
 body.nieuw-pubs { --hub: clamp(9rem, 15vw, 16rem); --lane: calc(var(--hub) * .62); }
 body.nieuw-pubs main { overflow-x: clip; }

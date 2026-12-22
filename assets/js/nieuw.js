@@ -91,10 +91,14 @@
     var bend = Math.min(150, (under - above) / 2);
     /* halve ring om het portret, dan linksaf */
     var d = 'M' + (P.cx + ring) + ' ' + P.cy + 'A' + ring + ' ' + ring + ' 0 0 1 ' + P.cx + ' ' + above;
+    var lengthOf = function (part) { path.setAttribute('d', part); return path.getTotalLength(); };
+    var loopEnd = lengthOf(d + route([[P.cx, above], [left, above], [left, under], [down, under]], bend)) - bend;
     d += route([[P.cx, above], [left, above], [left, under], [down, under], [down, F.cy]], bend);
+    var ringStart = lengthOf(d);
     /* om de foto en naar het midden van het contactvlak */
     d += 'A' + fr + ' ' + fr + ' 0 1 1 ' + F.cx + ' ' + (F.cy - fr) + 'A' + fr + ' ' + fr + ' 0 0 1 ' + (F.cx + fr) + ' ' + F.cy;
     d += 'A' + fr + ' ' + fr + ' 0 0 1 ' + F.cx + ' ' + (F.cy + fr);
+    var ringEnd = lengthOf(d);
     d += route([[F.cx, F.cy + fr], [W / 2, F.cy + fr], [W / 2, C.t + width * 2]], bend);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     path.setAttribute('d', d);
@@ -104,7 +108,14 @@
     path.style.strokeDasharray = total + ' ' + total;
     table = [];
     var top = 0;
-    for (var s = 0; s <= total; s += 24) { top = Math.max(top, path.getPointAtLength(s).y); table.push(top); }
+    for (var s = 0; s <= total; s += 24) {
+      var y = path.getPointAtLength(s).y;
+      /* de lus om het citaat en de ring om de foto maken zichzelf af zodra je ervoor staat */
+      if (s > start && s <= loopEnd) { y = Math.min(y, Q.cy); }
+      if (s > ringStart && s <= ringEnd) { y = F.cy; }
+      top = Math.max(top, y);
+      table.push(top);
+    }
     shown = Math.min(shown, total);
     draw();
   };
