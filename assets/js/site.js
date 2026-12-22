@@ -1826,7 +1826,7 @@
       .then(mountFragments)
       .catch(function () {
         if (sampleScroll) {
-          sampleScroll.innerHTML = '<p class="monitor-loading">Monitorfragment kon niet worden geladen.</p>';
+          sampleScroll.innerHTML = '<p class="monitor-loading"><span>Monitorfragment kon niet worden geladen. Verder lezen <a href="https://monitortalent.nl/" rel="noopener">monitortalent.nl</a></span></p>';
         }
       });
   }

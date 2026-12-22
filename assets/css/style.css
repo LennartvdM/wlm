@@ -663,7 +663,13 @@ body.home-scrolly [data-site-snap] {
     margin-inline: 0;
     padding-left: var(--monitor-gutter);
     padding-right: var(--monitor-free, var(--monitor-lane));
+    /* titel op een regel: met twee regels schoof hij onder de kop zodra het fragment
+       in het midden van het scherm staat */
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 4rem);
   }
+  .monitor-intro h2 { font-size: clamp(1.2rem, 1.9vw, 2.1rem); white-space: nowrap; }
+  .monitor-intro p:not(.kicker) { justify-self: end; }
   .monitor-stage {
     justify-items: start;
     padding-left: var(--monitor-gutter);
@@ -673,6 +679,10 @@ body.home-scrolly [data-site-snap] {
   /* de foto's staan in het vak links, maar worden er niet hard afgesneden: hun eigen
      zachte randen lopen de strook in (het stage zelf knipt nog wel af) */
   .monitor-photo-layer { right: var(--monitor-free, var(--monitor-lane)); overflow: visible; }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .monitor-intro.wrap { padding-bottom: .6rem; }
+  .monitor-intro p:not(.kicker) { line-height: 1.35; }
 }
 .monitor-sample {
   --brand: #1c1c6e;
@@ -840,6 +850,7 @@ body.home-scrolly [data-site-snap] {
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+.monitor-loading a { color: inherit; }
 .monitor-sample .page {
   width: 100%;
   max-width: none;

@@ -81,12 +81,19 @@ const html = `<!DOCTYPE html>
   <title>Publicaties | Wilma Henderikse</title>
   <meta name="description" content="Publicaties van Wilma Henderikse, ${first}–${last}: monitors, rapporten, artikelen en handreikingen over gender, diversiteit, leeftijd en de combinatie van werk en zorg.">
   <link rel="canonical" href="https://wilmahenderikse.nl/publicaties/">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg?v=2">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
   <link rel="stylesheet" href="../assets/css/style.css?v=${cssV}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="nl_NL">
   <meta property="og:title" content="Publicaties | Wilma Henderikse">
+  <meta property="og:description" content="Monitors, rapporten, artikelen en handreikingen over gender, diversiteit, leeftijd en de combinatie van werk en zorg, ${first}–${last}.">
   <meta property="og:url" content="https://wilmahenderikse.nl/publicaties/">
+  <meta property="og:image" content="https://wilmahenderikse.nl/assets/img/deelbeeld.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Portret van Wilma Henderikse">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
