@@ -202,4 +202,5 @@ het midden, en dan staat het fragment weer midden in beeld, precies waar de leze
 het fragment en de tekst schuift in de ruimte eronder; `site.js` leest de onderkant van de figuur en
 legt de leeslijn midden in die ruimte. Bij aanraken valt het einde van de scrollruimte samen met de
 laatste tekst: alleen dan geeft de browser de volgende veeg door aan de pagina. "Verder lezen" staat
-daar onder de laatste tekst, want de overgang met de wheel bestaat er niet.
+daar onder de laatste tekst, want de overgang met de wheel bestaat er niet. Na een veeg rust de pagina
+zo dat de titel erboven vrij onder de kop ligt; op een breed scherm staat het fragment precies in het midden.
