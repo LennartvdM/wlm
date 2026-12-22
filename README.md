@@ -251,4 +251,6 @@ Het contactvlak is het spiegelbeeld van de opening: recht geel vlak, zelfde kant
 De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
 kennen, openen de pagina gewoon.
 
+`404-nieuw.html` is de bijbehorende "pagina niet gevonden"; die vervangt bij goedkeuring `404.html`.
+
 Goedgekeurd? Dan wordt `nieuw.html` de `index.html` (zonder de `robots`-regel, woordmerk weer naar `/`).
