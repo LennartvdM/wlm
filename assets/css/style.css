@@ -180,15 +180,14 @@ body.home-scrolly .site-nav {
 }
 
 /* smalle schermen: merk op de eerste regel, het menu op één regel eronder (niet in twee
-   rijen over de held heen); ruimere raakvlakken; de held begint onder de kop */
-@media (max-width: 599px) {
-  body.home-scrolly { --site-header-h: 4.6rem; }
+   rijen over de held heen); ruimere raakvlakken */
+@media (max-width: 719px) {
+  :root { --site-header-h: 4.35rem; }
   body.home-scrolly .site-header { background: color-mix(in srgb, var(--paper) 94%, transparent); }
   .site-header .wrap, body.home-scrolly .site-header .wrap { flex-direction: column; align-items: stretch; gap: 0; padding-block: .55rem 0; }
   .site-header .wordmark { font-size: .82rem; letter-spacing: .1em; }
-  .site-nav, body.home-scrolly .site-nav { flex-wrap: nowrap; justify-content: space-between; gap: .6rem; font-size: .68rem; letter-spacing: .06em; }
+  .site-nav, body.home-scrolly .site-nav { flex-wrap: nowrap; justify-content: space-between; max-width: 26rem; gap: .6rem; font-size: .68rem; letter-spacing: .06em; }
   .site-nav a { padding-block: .6rem .5rem; white-space: nowrap; }
-  body.home-scrolly .hero-text { padding-top: calc(var(--site-header-h) + 1.75rem); }
 }
 @media (max-width: 379px) {
   .site-nav, body.home-scrolly .site-nav { gap: .35rem; font-size: .62rem; letter-spacing: .03em; }
@@ -304,10 +303,6 @@ body.home-scrolly .quote-band {
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--ink-soft);
-}
-
-body.home-scrolly {
-  --site-header-h: 3.15rem;
 }
 
 body.home-scrolly .site-step {
@@ -1405,7 +1400,9 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 }
 /* de held: schaduw volgt de vorm (filter op het vak, de vorm zelf is geknipt) */
 .pub-disc__tile.is-hero { z-index: 2; filter: drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
-.pub-disc__tile.is-hero:focus-within { filter: drop-shadow(0 0 1.5px var(--yellow)) drop-shadow(0 0 1.5px var(--yellow)) drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
+/* toetsenbordfocus: een groene rand van 2 px om de vorm zelf (de cel is met clip-path
+   gesneden, een outline zou wegvallen); niet na een muisklik */
+.pub-disc__tile.is-hero:has(:focus-visible) { filter: drop-shadow(2px 0 0 var(--green)) drop-shadow(-2px 0 0 var(--green)) drop-shadow(0 2px 0 var(--green)) drop-shadow(0 -2px 0 var(--green)) drop-shadow(0 18px 26px rgba(38, 37, 31, .28)); }
 
 /* hover. Het hele rad onder de muis ('gewapend', pub-disc.js): de band komt een tikje los
    van het papier en de naaf zwelt iets op, zodat je ziet dat hij draait. De cel onder de
@@ -1859,7 +1856,7 @@ body.home-scrolly .site-footer {
 
 .no-results {
   display: none;
-  padding: 3rem 0 4rem;
+  padding-block: 3rem 4rem;
   color: var(--ink-soft);
   font-style: italic;
 }
@@ -1872,6 +1869,8 @@ body.home-scrolly .site-footer {
 
 @media (max-width: 56rem) {
   .hero-grid, .about .wrap { grid-template-columns: 1fr; }
+  /* (tekst boven, foto eronder: de tekst begint onder de vaste kop) */
+  body.home-scrolly .hero-text { padding-top: calc(var(--site-header-h) + 1.75rem); }
   .portrait { min-height: 0; }
   .portrait img { height: auto; }
   .about .wrap { gap: 2.5rem; }

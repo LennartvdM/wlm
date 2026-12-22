@@ -16,6 +16,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'publicaties.json'), 'utf8'));
 const meta = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'pdf-meta.json'), 'utf8'));
 
+/* zelfde stylesheet-versie als de homepagina, zodat deze pagina nooit een oude laadt */
+const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v=([\w-]+)/)[1];
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const size = (bytes) => {
   const mb = bytes / 1024 / 1024;
@@ -66,7 +69,7 @@ const html = `<!DOCTYPE html>
   <meta name="description" content="Publicaties van Wilma Henderikse, ${first}–${last}: monitors, rapporten, artikelen en handreikingen over gender, diversiteit, leeftijd en de combinatie van werk en zorg.">
   <link rel="canonical" href="https://wilmahenderikse.nl/publicaties/">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-  <link rel="stylesheet" href="../assets/css/style.css?v=c272-3">
+  <link rel="stylesheet" href="../assets/css/style.css?v=${cssV}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="nl_NL">
   <meta property="og:title" content="Publicaties | Wilma Henderikse">
