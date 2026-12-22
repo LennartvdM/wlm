@@ -116,6 +116,14 @@
          zelf mag daarvoor fractioneel zijn */
       if (target.hasAttribute('data-site-snap-center')) {
         var desired = Math.round((window.innerHeight - rect.height) / 2);
+        /* telefoon/tablet: de titel erboven hoort erbij. Past het samen onder de kop, zak dan zover dat
+           hij vrij ligt, maar nooit verder dan de onderrand van het scherm */
+        var intro = window.matchMedia('(max-width: 820px)').matches && target.previousElementSibling;
+        var firstLine = intro && intro.querySelector('.kicker, h2');
+        if (firstLine) {
+          var free = Math.ceil(padTop + rect.top - firstLine.getBoundingClientRect().top + 8);
+          desired = Math.max(desired, Math.min(free, Math.floor(window.innerHeight - rect.height)));
+        }
         return Math.max(0, Math.min(siteMaxScroll(), window.scrollY + rect.top - desired));
       }
       /* doelen die hoger zijn dan het snap-venster lijnen we
@@ -258,6 +266,8 @@
         if (!siteTargets.length) { return; }
         var center = siteSnapCenter();
         var index = nearestSiteTargetIndex();
+        /* staat het doel al op zijn eigen rustplek, dan valt er niets recht te trekken */
+        if (Math.abs(siteTargetTop(siteTargets[index].target) - window.scrollY) < 12) { return; }
         var rect = siteTargets[index].target.getBoundingClientRect();
         var delta = rect.top + rect.height * .5 - center;
         /* Richtingsgevoelige zwaartekracht: wie omlaag veegde wil het VOLGENDE

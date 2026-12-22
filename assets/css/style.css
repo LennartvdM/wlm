@@ -1388,7 +1388,8 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
   /* tekst links op dezelfde marge als de Monitor-koptekst, de band krijgt de rest */
   .pub-disc-block {
     display: grid;
-    grid-template-columns: minmax(17rem, 34rem) minmax(0, 1fr);
+    /* tot ~1130 px levert de tekst ruimte in, zodat de titel onder de held past */
+    grid-template-columns: minmax(17rem, min(34rem, 48vw)) minmax(0, 1fr);
     align-items: center;
   }
   .pub-disc-text {
@@ -1588,7 +1589,8 @@ body.home-scrolly .pub-disc-section.tinted { padding-block: clamp(2.5rem, 6svh, 
 .pub-disc__step svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 599px) {
   .pub-disc__hero-text { padding-top: .55rem; }
-  .pub-disc__hero-title { font-size: .82rem; }
+  /* smal vak, dus een regel meer (de auteurs vallen hier weg) */
+  .pub-disc__hero-title { height: 5.2em; font-size: .82rem; -webkit-line-clamp: 4; }
   .pub-disc__hero-authors { display: none; }
   .pub-disc__hero-facts { font-size: .66rem; }
 }

@@ -35,7 +35,7 @@ const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const size = (bytes) => {
   const mb = bytes / 1024 / 1024;
-  return mb >= 1 ? `${mb.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} kB`;
+  return mb >= 1 ? `${mb.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}\u00a0MB` : `${Math.max(1, Math.round(bytes / 1024))}\u00a0kB`;
 };
 
 const items = [...data.items].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title, 'nl'));
