@@ -77,7 +77,9 @@
     var Q = box(document.querySelector('[data-thread="citaat"]'));
     var F = box(document.querySelector('[data-thread="foto"]'));
     var C = box(document.querySelector('.contact'));
-    var key = [W, H, Y.b, Q.l, Q.t, Q.b, F.cx, F.cy, F.w, C.t].map(Math.round).join();
+    /* staat er tekst onder de foto (telefoon), dan blijft de draad langs de rand */
+    var beside = box(document.querySelector('.about p:last-of-type')).t < F.b;
+    var key = [W, H, Y.b, Q.l, Q.t, Q.b, F.cx, F.cy, F.w, C.t, beside].map(Math.round).join();
     if (key === lastKey) { return; }
     lastKey = key;
     var width = parseFloat(getComputedStyle(path).strokeWidth);
@@ -91,7 +93,8 @@
     var d = 'M' + left + ' ' + (Y.b - 6);
     var loopEnd = lengthOf(d + route([[left, Y.b - 6], [left, under], [down, under]], bend)) - bend;
     /* achter de foto langs recht het contactvlak in */
-    d += route([[left, Y.b - 6], [left, under], [down, under], [down, F.cy], [F.cx, F.cy], [F.cx, C.t + width * 2]], bend);
+    d += route([[left, Y.b - 6], [left, under], [down, under]].concat(
+      beside ? [[down, F.cy], [F.cx, F.cy], [F.cx, C.t + width * 2]] : [[down, C.t + width * 2]]), bend);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     path.setAttribute('d', d);
     /* het begin hangt er altijd al: het geel loopt over in de draad */
@@ -135,4 +138,19 @@
   window.addEventListener('resize', measure);
   window.addEventListener('load', measure);
   measure();
+})();
+
+/* Past "Over Wilma" niet op het scherm (telefoon), dan leest men het rustig uit: zolang de tekst
+   nog in beeld is, trekt de pagina niet door naar het volgende of terug naar het vorige rustpunt. */
+(function () {
+  'use strict';
+  var text = document.querySelector('.about [data-site-snap]'), next = document.querySelector('.contact [data-site-snap]');
+  var header = document.querySelector('.site-header');
+  if (!text || !next || !header) { return; }
+  window.addEventListener('scroll', function () {
+    var r = text.getBoundingClientRect(), top = header.getBoundingClientRect().bottom;
+    var reading = r.height > window.innerHeight - top && r.top < top - 12 && r.bottom > window.innerHeight * .55;
+    text.toggleAttribute('data-site-snap-free', reading);
+    next.toggleAttribute('data-site-snap-free', reading);
+  }, { passive: true });
 })();

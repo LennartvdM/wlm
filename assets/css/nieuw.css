@@ -115,6 +115,15 @@ body.nieuw .site-footer a { color: var(--ink); }
 @media (max-width: 599px) and (orientation: portrait) and (min-height: 700px) {
   body.nieuw .pub-disc { margin-top: -2.2rem; }
 }
+/* telefoon: de foto staat na de eerste zin, zodat "Over Wilma" niet met een muur van tekst opent */
+@media screen and (max-width: 599px) and (orientation: portrait) {
+  body.nieuw .about .wrap { gap: 0; }
+  body.nieuw .about .wrap > div { display: contents; }
+  body.nieuw .about .wrap > div > * { order: 1; }
+  body.nieuw .about .lead { margin-bottom: 1.6rem; }
+  body.nieuw .about-photo { order: 2; width: calc(100% + var(--gut) * 2 - 18vw); margin-bottom: 1.8rem; }
+  body.nieuw .about .lead ~ p { order: 3; }
+}
 /* tablet rechtop: hogere band, zodat de grote omslag op de kantlijn van de tekst staat */
 @media (min-width: 600px) and (max-width: 56rem) and (orientation: portrait) {
   body.nieuw .pub-disc-section.tinted { padding-block: 2.5rem 1.5rem; }
