@@ -271,7 +271,10 @@
         var center = siteSnapCenter();
         var index = nearestSiteTargetIndex();
         /* staat het doel al op zijn eigen rustplek, dan valt er niets recht te trekken */
-        if (Math.abs(siteTargetTop(siteTargets[index].target) - window.scrollY) < 12) { return; }
+        var rest = siteTargetTop(siteTargets[index].target);
+        if (Math.abs(rest - window.scrollY) < 12) { return; }
+        /* voorbij het laatste hoofdstuk staat alleen nog de voettekst: niet terugtrekken */
+        if (index === siteTargets.length - 1 && window.scrollY > rest) { return; }
         var rect = siteTargets[index].target.getBoundingClientRect();
         var delta = rect.top + rect.height * .5 - center;
         /* Richtingsgevoelige zwaartekracht: wie omlaag veegde wil het VOLGENDE
@@ -503,6 +506,8 @@
     var monitorReleaseEl = monitor.querySelector('.monitor-release');
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    /* telefoon op zijn kant: figuur en tekst naast elkaar (zelfde grens als in style.css) */
+    var lowLandscape = window.matchMedia('(max-width: 820px) and (max-height: 480px) and (orientation: landscape)');
     var monitorTicking = false;
     var monitorPhotoMaskQueued = false;
     var monitorPhotoSlots = [];
@@ -567,8 +572,13 @@
       var stageMin = (mobile ? 27 : 30) * rootSize;
       var stageMax = (mobile ? 42 : 46) * rootSize;
       var stageTarget = (mobile ? .72 : .66) * vh;
+      if (lowLandscape.matches) {
+        var header = document.querySelector('.site-header');
+        stageMin = 14 * rootSize;
+        stageTarget = vh - (header ? header.offsetHeight : 0) - .5 * rootSize;
+      }
       var stageH = paritySnap(clampValue(stageMin, stageTarget, stageMax), vh, stageMin, stageMax);
-      var sampleMin = mobile ? Math.max(260, stageH - 1.35 * rootSize) : 24 * rootSize;
+      var sampleMin = mobile ? Math.max(lowLandscape.matches ? 200 : 260, stageH - 1.35 * rootSize) : 24 * rootSize;
       var sampleMax = mobile ? stageH : 34 * rootSize;
       var sampleTarget = mobile ? stageH - 1.35 * rootSize : stageH * .78;
       var sampleH = paritySnap(clampValue(sampleMin, sampleTarget, sampleMax), vh, sampleMin, sampleMax);
@@ -582,6 +592,7 @@
         ? Math.min(vw * .88, sampleH * .78, 29 * rootSize)
         : Math.min(Math.max(320, room - (lane ? 1.5 : 8) * rootSize), 68 * rootSize, sampleH * 2.1,
           lane ? Math.max(vw * .56, 40 * rootSize) : Infinity);
+      if (lowLandscape.matches) { sampleW = vw - 2.5 * rootSize; }
       sampleW = Math.round(sampleW);
       if (Math.abs((room - sampleW) % 2) === 1 && sampleW > 320) { sampleW -= 1; }
       /* de vrije strook: alles rechts van het fragment (foto's, 'verder lezen' en de
@@ -686,7 +697,8 @@
     var sampleFigureBottom = function () {
       var rail = p02 && p02.querySelector('.intro-rail');
       if (!rail || !window.matchMedia('(max-width: 820px)').matches) { return 0; }
-      return (parseFloat(getComputedStyle(rail).top) || 0) + rail.offsetHeight;
+      var top = parseFloat(getComputedStyle(rail).top) || 0;
+      return lowLandscape.matches ? top : top + rail.offsetHeight;
     };
     /* de leeslijn: de tekst die hier staat is de actieve */
     var sampleLine = function () {
