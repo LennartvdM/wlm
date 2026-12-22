@@ -5,6 +5,10 @@ body.nieuw {
   --gut: clamp(1.25rem, 5vw, 6rem);
   --thread: clamp(9px, 1.15vw, 18px);
 }
+/* groter dan 1920 x 1080: het hele ontwerp groeit in verhouding mee, anders blijft de tekst klein naast de foto's */
+@media screen and (min-width: 1921px) and (min-height: 1081px) {
+  html:has(body.nieuw) { font-size: max(100%, min(.8333vw, 1.4815vh, 28px)); }
+}
 body.nieuw main { position: relative; }
 .thread { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
 .thread path { fill: none; stroke: var(--yellow); stroke-width: var(--thread); stroke-linecap: round; }
@@ -118,7 +122,26 @@ body.nieuw .site-footer a { color: var(--ink); }
 }
 @keyframes nieuw-portret { from { transform: scale(1.06); } }
 @keyframes nieuw-op { from { transform: translateY(1.6rem); opacity: 0; } }
-@media print { .thread { display: none; } }
+@media print {
+  .thread { display: none; }
+  /* op papier: portret heel in beeld en geen foto over de tekst */
+  body.nieuw .hero-grid { display: grid !important; padding: 0 var(--gut); align-items: start; }
+  body.nieuw .hero-text { position: static; width: auto; padding: 0 !important; transform: none; }
+  body.nieuw .hero h1 { font-size: 30pt; }
+  body.nieuw .roles { margin-top: .5cm; font-size: 12pt; }
+  body.nieuw .portrait { position: static; width: 6cm; height: 6.4cm !important; margin: 0; aspect-ratio: auto; }
+  body.nieuw .portrait img, body.nieuw .hero-text > * { animation: none !important; }
+  body.nieuw .quote-band .wrap { padding-inline: calc(var(--gut) + 1rem) var(--gut); }
+  body.nieuw .quote-band blockquote { font-size: 18pt; }
+  body.nieuw .monitor-intro h2, body.nieuw .section-head h2, body.nieuw .about h2 { font-size: 18pt; }
+  body.nieuw .monitor-release { padding-inline: var(--gut) !important; }
+  body.nieuw .about, body.nieuw .contact > .wrap { break-inside: avoid; }
+  body.nieuw .about .lead { font-size: 12pt; }
+  body.nieuw .about-photo { width: 5cm; margin: 0; }
+  body.nieuw .contact > .wrap { min-height: 0; padding-block: 0; }
+  body.nieuw .contact h2 { font-size: 26pt; }
+  body.nieuw .contact .email-slot a { font-size: 14pt; }
+}
 
 /* telefoon op zijn kant: tekst en band naast elkaar in plaats van onder elkaar */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -189,7 +212,13 @@ body.nieuw-pubs .site-footer { position: relative; }
   .year-lane__hub { top: calc(100svh - 8.5rem); opacity: 0; transform: translateX(60%); transition: opacity .3s ease, transform .35s cubic-bezier(.16, 1, .3, 1); }
   .is-moving .year-lane__hub { opacity: 1; transform: none; }
 }
-@media print { .year-lane { display: none; } }
+@media print {
+  .year-lane { display: none; }
+  body.nieuw-pubs .page-head .wrap { padding-block: 0 .4cm; }
+  body.nieuw-pubs .page-head h1 { font-size: 30pt; }
+  body.nieuw-pubs .pub-section .wrap { padding-right: var(--gut); }
+  body.nieuw-pubs .pub-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5cm .8cm; }
+}
 
 /* de voettekst staat altijd onderaan, ook als er weinig of niets gevonden is */
 body.nieuw-pubs, body.nieuw-404 { display: flex; flex-direction: column; min-height: 100svh; }
