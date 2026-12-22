@@ -245,6 +245,7 @@ of `nieuw.js` aan, verhoog dan het nummer achter `?v=` in `nieuw.html`.
 draai het script ook na een nieuw `?v=`-nummer in `nieuw.html`.
 
 Foto's blijven rechthoekig en lopen tot de schermrand: geen cirkelmaskers.
+Het contactvlak is het spiegelbeeld van de opening: recht geel vlak, zelfde kantlijn.
 
 De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
 kennen, openen de pagina gewoon.
