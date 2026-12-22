@@ -63,6 +63,9 @@ Stylesheet of `site.js` aangepast? Hoog `?v=` op in `index.html` en draai stap 4
 versie over in `publicaties/index.html` en `404.html`, en stopt als er een accolade te veel of te weinig staat
 (de browser slaat dan stil een heel blok over).
 
+Is een stuk een hoofdstuk uit een groter boek, zet dan `"page": 135` (de bladzijde in de PDF) bij de
+publicatie: de link opent daar en de lijst noemt de bladzijde.
+
 De filters op de publicatiepagina staan in het adres en zijn dus door te sturen, bijvoorbeeld
 `/publicaties/?thema=top&soort=rapport` of `/publicaties/?q=bedrijvenmonitor`.
 
