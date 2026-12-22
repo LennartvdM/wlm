@@ -246,7 +246,8 @@ draai het script ook na een nieuw `?v=`-nummer in `nieuw.html`.
 
 De schijf beweegt hier anders dan op de huidige pagina (`FLOW` in `pub-disc.js`, alleen bij `body.nieuw`): de band zet aan en loopt uit,
 de oude omslag blijft heel terwijl hij zakt (`FLOW_CROP`) en de celvorm sluit zich daarna geleidelijk; plaats en vorm komen samen tot rust.
-Daarom heeft `pub-disc.js` in `nieuw.html` een eigen `?v=`: verhoog die met de hand.
+Zolang de celvorm nog open is, houdt `flowCov` de omslag onder de binnenkomende held.
+Omdat de beweging verschilt, heeft `pub-disc.js` in `nieuw.html` een eigen `?v=`: verhoog die met de hand.
 Foto's blijven rechthoekig en lopen tot de schermrand: geen cirkelmaskers.
 De kop boven de Monitor is met opzet geen eigen rustpunt (`data-site-snap`): hij komt met het fragment mee.
 Boven 1920 x 1080 schaalt het geheel via de lettergrootte van `html`; gebruik dus `rem` voor maximummaten.
