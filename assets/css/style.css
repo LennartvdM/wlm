@@ -179,6 +179,21 @@ body.home-scrolly .site-nav {
   letter-spacing: .06em;
 }
 
+/* smalle schermen: merk op de eerste regel, het menu op één regel eronder (niet in twee
+   rijen over de held heen); ruimere raakvlakken; de held begint onder de kop */
+@media (max-width: 599px) {
+  body.home-scrolly { --site-header-h: 4.6rem; }
+  body.home-scrolly .site-header { background: color-mix(in srgb, var(--paper) 94%, transparent); }
+  .site-header .wrap, body.home-scrolly .site-header .wrap { flex-direction: column; align-items: stretch; gap: 0; padding-block: .55rem 0; }
+  .site-header .wordmark { font-size: .82rem; letter-spacing: .1em; }
+  .site-nav, body.home-scrolly .site-nav { flex-wrap: nowrap; justify-content: space-between; gap: .6rem; font-size: .68rem; letter-spacing: .06em; }
+  .site-nav a { padding-block: .6rem .5rem; white-space: nowrap; }
+  body.home-scrolly .hero-text { padding-top: calc(var(--site-header-h) + 1.75rem); }
+}
+@media (max-width: 379px) {
+  .site-nav, body.home-scrolly .site-nav { gap: .35rem; font-size: .62rem; letter-spacing: .03em; }
+}
+
 /* --- hero: big yellow, portrait bleeding off the edge ---------------------- */
 
 .hero {
@@ -215,6 +230,7 @@ body.home-scrolly .hero-grid {
   margin: 0 0 1.1rem;
 }
 .kicker .sep { color: var(--ink-soft); font-weight: 400; padding-inline: .35em; }
+.kicker .sep::after { content: "\200B"; }   /* (mag na een scheidingsteken afbreken) */
 .hero .kicker { color: var(--green-dark); }
 .hero .kicker .sep { color: rgba(38, 37, 31, .55); }
 
