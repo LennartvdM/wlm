@@ -18,6 +18,7 @@ const meta = JSON.parse(readFileSync(join(ROOT, 'publicaties', 'pdf-meta.json'),
 
 /* zelfde stylesheet-versie als de homepagina, zodat deze pagina nooit een oude laadt */
 const cssV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/style\.css\?v=([\w-]+)/)[1];
+const jsV = readFileSync(join(ROOT, 'index.html'), 'utf8').match(/site\.js\?v=([\w-]+)/)[1];
 
 /* een losse accolade laat de browser stil het volgende blok overslaan: dan liever hier stoppen */
 {
@@ -152,7 +153,7 @@ ${items.map(card).join('\n')}
   </div>
 </footer>
 
-<script src="../assets/js/site.js" defer></script>
+<script src="../assets/js/site.js?v=${jsV}" defer></script>
 <script>document.getElementById('jaar').textContent = new Date().getFullYear();</script>
 </body>
 </html>

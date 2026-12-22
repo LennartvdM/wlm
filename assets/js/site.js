@@ -1866,36 +1866,70 @@
       });
       if (counter) {
         counter.textContent = (q || theme || type)
-          ? shown + ' van ' + total + (shown === 1 ? ' publicatie' : ' publicaties')
+          ? shown + ' van ' + total + ' publicaties'
           : 'Nieuwste eerst';
       }
       if (empty) { empty.style.display = shown === 0 ? 'block' : 'none'; }
     };
 
+    /* de keuze staat in het adres (?q=…&thema=…&soort=…): zo blijft hij staan na het openen
+       van een pdf en kun je een gefilterde lijst doorsturen */
+    var remember = function () {
+      if (!window.history || !window.history.replaceState) { return; }
+      var params = new URLSearchParams(window.location.search);
+      [['q', input.value.trim()], ['thema', theme], ['soort', type.toLowerCase()]].forEach(function (pair) {
+        if (pair[1]) { params.set(pair[0], pair[1]); } else { params.delete(pair[0]); }
+      });
+      var query = params.toString();
+      window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    };
+    /* wie halverwege de lijst filtert, begint weer bij het eerste resultaat */
+    var toolbar = document.querySelector('.pub-toolbar');
+    var toFirstResult = function () {
+      var list = document.querySelector('.pub-section:not([hidden]) .pub-list') || empty;
+      if (!toolbar || !list) { return; }
+      var gap = list.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom;
+      if (gap < 0) { window.scrollBy({ top: gap - 24, behavior: 'instant' }); }
+    };
+    var mark = function (chips, key, value) {
+      chips.forEach(function (c) {
+        var on = c.dataset[key] === value;
+        c.classList.toggle('is-active', on);
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        /* op een smal scherm kan de gekozen knop buiten beeld staan */
+        if (on && value) {
+          var row = c.parentElement;
+          var left = c.offsetLeft - row.offsetLeft;
+          if (left < row.scrollLeft || left + c.offsetWidth > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = left - (row.clientWidth - c.offsetWidth) / 2;
+          }
+        }
+      });
+    };
+    var changed = function () { apply(); remember(); toFirstResult(); };
     var wireChips = function (chips, key, set) {
       chips.forEach(function (chip) {
         chip.addEventListener('click', function () {
-          var value = chip.dataset[key];
-          set(value);
-          chips.forEach(function (c) {
-            var on = c.dataset[key] === value;
-            c.classList.toggle('is-active', on);
-            c.setAttribute('aria-pressed', on ? 'true' : 'false');
-          });
-          apply();
+          set(chip.dataset[key]);
+          mark(chips, key, chip.dataset[key]);
+          changed();
         });
       });
     };
     wireChips(themeChips, 'theme', function (v) { theme = v; });
     wireChips(typeChips, 'type', function (v) { type = v; });
 
-    /* ?thema=top vanaf de homepage */
     var params = new URLSearchParams(window.location.search);
-    var wanted = params.get('thema');
-    var chip = wanted && themeChips.filter(function (c) { return c.dataset.theme === wanted; })[0];
-    if (chip) { chip.click(); }
+    var pick = function (chips, key, wanted) {
+      var chip = wanted && chips.filter(function (c) { return c.dataset[key].toLowerCase() === wanted.toLowerCase(); })[0];
+      if (chip) { mark(chips, key, chip.dataset[key]); }
+      return chip ? chip.dataset[key] : '';
+    };
+    theme = pick(themeChips, 'theme', params.get('thema'));
+    type = pick(typeChips, 'type', params.get('soort'));
+    if (params.get('q')) { input.value = params.get('q'); }
 
-    input.addEventListener('input', apply);
+    input.addEventListener('input', changed);
     apply();
   }
 })();
