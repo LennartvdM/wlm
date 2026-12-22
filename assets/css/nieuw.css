@@ -96,6 +96,21 @@ body.nieuw .site-footer a { color: var(--ink); }
   body.nieuw .about .lead { font-size: 1.1rem; }
   body.nieuw .about h2 { font-size: 2.2rem; margin-bottom: .5em; }
 }
+/* telefoon: "Mijn werk" past met bijschrift en knoppen in één scherm. De band schuift omhoog
+   naast de knop, waar links toch ruimte is */
+@media (max-width: 599px) and (orientation: portrait) {
+  body.nieuw .pub-disc-section.tinted { padding-block: 1.6rem 1.2rem; }
+  body.nieuw .pub-disc-text { position: relative; z-index: 2; pointer-events: none; }
+  body.nieuw .pub-disc-text a { pointer-events: auto; }
+  body.nieuw .pub-disc-text .section-head { margin-bottom: 1rem; }
+  body.nieuw .pub-disc-text .section-head h2 { margin-bottom: .35em; }
+  body.nieuw .pub-disc-text .intro { font-size: 1.02rem; line-height: 1.5; }
+  body.nieuw .pub-disc { height: clamp(20rem, 57svh, 32rem); margin-top: .8rem; }
+}
+/* (op een laag scherm is de band te klein om naast de knop te beginnen) */
+@media (max-width: 599px) and (orientation: portrait) and (min-height: 700px) {
+  body.nieuw .pub-disc { margin-top: -2.2rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
   body.nieuw .portrait img { animation: nieuw-portret 1.1s cubic-bezier(.16, 1, .3, 1) both; }
   body.nieuw .hero-text > * { animation: nieuw-op .9s cubic-bezier(.16, 1, .3, 1) both; }
