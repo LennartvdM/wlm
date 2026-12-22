@@ -194,6 +194,17 @@ if (!re.test(home)) { console.error('pubdisc markers not found in index.html'); 
 writeFileSync(homePath, home.replace(re, disc));
 console.log(`index.html: publicatieschijf met ${items.length} publicaties`);
 
+/* het nieuwe ontwerp (nieuw.html) krijgt dezelfde schijf en dezelfde versies */
+const newPath = join(ROOT, 'nieuw.html');
+if (existsSync(newPath)) {
+  const discV = home.match(/pub-disc\.js\?v=([\w-]+)/)[1];
+  writeFileSync(newPath, readFileSync(newPath, 'utf8').replace(re, () => disc)
+    .replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
+    .replace(/site\.js\?v=[\w-]+/, `site.js?v=${jsV}`)
+    .replace(/pub-disc\.js\?v=[\w-]+/, `pub-disc.js?v=${discV}`));
+  console.log('nieuw.html: bijgewerkt');
+}
+
 /* de 404-pagina staat los, maar gebruikt dezelfde stylesheet-versie */
 const nfPath = join(ROOT, '404.html');
 writeFileSync(nfPath, readFileSync(nfPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`));
