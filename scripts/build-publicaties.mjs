@@ -98,6 +98,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
 
+<a class="skip-link" href="#lijst">Naar de lijst</a>
 <header class="site-header">
   <div class="wrap">
     <a class="wordmark" href="../">Wilma Henderikse<span class="dot">.</span></a>
@@ -134,7 +135,7 @@ ${chips('type', 'Soort publicatie', data.types.map((t) => [t, t]))}
 
   <section class="pub-section">
     <div class="wrap">
-      <ul class="pub-list grid">
+      <ul class="pub-list grid" id="lijst" tabindex="-1">
 ${items.map(card).join('\n')}
       </ul>
     </div>

@@ -107,6 +107,25 @@ h1, h2, h3, h4 {
   padding-inline: clamp(1.25rem, 4vw, 2.5rem);
 }
 
+/* alleen zichtbaar met de Tab-toets */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: .5rem;
+  left: .5rem;
+  padding: .7rem 1.1rem;
+  background: var(--green);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:hover { color: var(--paper); }
+.skip-link:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+main:focus, .pub-list:focus { outline: none; }
+#lijst { scroll-margin-top: 14.5rem; }
+
 /* --- header ------------------------------------------------------------- */
 
 .site-header {
@@ -1991,7 +2010,7 @@ body.home-scrolly .site-footer {
 @page { margin: 1.4cm 1.2cm; }
 @media print {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .site-header, .pub-toolbar, .hero-actions, .no-results,
+  .skip-link, .site-header, .pub-toolbar, .hero-actions, .no-results,
   .monitor-stage > :not(.monitor-release), .pub-disc, .pub-disc__foot, .contact .actions button { display: none !important; }
   body { background: #fff; color: #000; }
   a { color: #000; }

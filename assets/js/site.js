@@ -445,6 +445,46 @@
       requestSiteStepUpdate();
       scheduleSiteSettle();
     });
+    /* Tab-toets: de browser schuift een link net in beeld en daarna trok de pagina door naar
+       het volgende hoofdstuk, zodat de link weer weg was. Ga in plaats daarvan naar het
+       hoofdstuk waar de link in staat. */
+    var siteTabbing = false;
+    var siteTabY = 0;
+    document.addEventListener('keydown', function (event) {
+      siteTabbing = event.key === 'Tab';
+      if (!siteTabbing) { return; }
+      /* de sprong van de browser in een keer laten gebeuren, dan is hij hieronder
+         ongedaan te maken voor er iets van te zien is */
+      siteTabY = window.scrollY;
+      document.documentElement.style.scrollBehavior = 'auto';
+      setTimeout(function () { document.documentElement.style.scrollBehavior = ''; }, 60);
+    }, true);
+    document.addEventListener('pointerdown', function () { siteTabbing = false; }, true);
+    var followFocus = function (el) {
+      if (document.activeElement !== el) { return; }
+      var step = el.closest('[data-site-step]');
+      var target = el.closest('[data-site-snap]') || (step && primarySiteTarget(step));
+      var index = siteTargetIndexOf(target);
+      if (index === -1) { return; }
+      window.scrollTo({ top: siteTabY, behavior: 'instant' });
+      var padTop = cssPx(window.getComputedStyle(document.documentElement).scrollPaddingTop);
+      var rect = el.getBoundingClientRect();
+      var shift = siteTargetTop(target) - window.scrollY;
+      var visible = rect.height > window.innerHeight - padTop ||
+                    (rect.top - shift >= padTop && rect.bottom - shift <= window.innerHeight);
+      if (visible) {
+        centerSiteTarget(target, 'smooth');
+        return;
+      }
+      /* hoofdstuk hoger dan het scherm: zet de link zelf in het midden en blijf daar */
+      stopSiteTween();
+      siteSnapBlockedUntil = Date.now() + 1200;
+      window.scrollTo({ top: window.scrollY + rect.top + rect.height / 2 - (window.innerHeight + padTop) / 2, behavior: 'instant' });
+    };
+    siteScrolly.addEventListener('focusin', function (event) {
+      var el = event.target;
+      if (siteTabbing && el !== siteScrolly) { requestAnimationFrame(function () { followFocus(el); }); }
+    });
     window.addEventListener('hashchange', alignHashStep);
     window.addEventListener('load', function () { setTimeout(alignHashStep, 0); });
     setTimeout(alignHashStep, 180);
@@ -1792,6 +1832,24 @@
       sampleScroll.addEventListener('scroll', requestMonitorUpdate, { passive: true });
       if (releaseLink) {
         releaseLink.addEventListener('wheel', redirectReleaseWheel, { passive: false });
+        /* met Tab kom je op deze link terwijl hij nog onzichtbaar is: toon dan het slotbeeld,
+           en zet het fragment terug als je weer verder gaat */
+        var beforeFocus = null;
+        releaseLink.addEventListener('focus', function () {
+          if (samplePager.release > .001 || !releaseLink.matches(':focus-visible')) { return; }
+          beforeFocus = { y: sampleScroll.scrollTop, index: samplePager.index };
+          setSampleY(releaseAnchor());
+          samplePager.index = Math.max(0, samplePager.anchors.length - 1);
+          easeReleaseTo(1);
+        });
+        releaseLink.addEventListener('blur', function () {
+          if (!beforeFocus) { return; }
+          clearRelease();
+          setSampleY(beforeFocus.y);
+          samplePager.index = beforeFocus.index;
+          beforeFocus = null;
+          requestMonitorUpdate();
+        });
       }
       window.addEventListener('resize', function () {
         syncMonitorSizing();
