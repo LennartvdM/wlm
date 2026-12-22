@@ -50,6 +50,13 @@
   var pool = root.querySelector('.pub-disc__pool');
   if (!pool) { return; }
   var cards = Array.prototype.slice.call(pool.querySelectorAll('a'));
+  /* de omslag is een tabstop met een plaatje zonder alt: geef de link de naam van de publicatie */
+  cards.forEach(function (c) {
+    var t = c.querySelector('.card-title');
+    if (!t || c.hasAttribute('aria-label')) { return; }
+    var meta = [c.getAttribute('data-type'), c.getAttribute('data-year')].filter(Boolean).join(', ');
+    c.setAttribute('aria-label', t.textContent.trim() + (meta ? ' (' + meta + ')' : ''));
+  });
   var P = cards.length;
   if (P < 12) { return; }
 
