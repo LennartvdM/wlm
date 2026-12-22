@@ -59,9 +59,12 @@ python3 -m http.server 8000
    publicatieschijf op de homepage (tussen de `pubdisc`-markers in `index.html`).
 5. Commit pdf, json, cover, meta en de gegenereerde pagina.
 
-Stylesheet aangepast? Hoog `style.css?v=` op in `index.html` en draai stap 4: de generator neemt die
+Stylesheet of `site.js` aangepast? Hoog `?v=` op in `index.html` en draai stap 4: de generator neemt die
 versie over in `publicaties/index.html` en `404.html`, en stopt als er een accolade te veel of te weinig staat
 (de browser slaat dan stil een heel blok over).
+
+De filters op de publicatiepagina staan in het adres en zijn dus door te sturen, bijvoorbeeld
+`/publicaties/?thema=top&soort=rapport` of `/publicaties/?q=bedrijvenmonitor`.
 
 ## De Monitor bijwerken
 
