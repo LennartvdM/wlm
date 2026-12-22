@@ -11,6 +11,8 @@ een levend fragment van de *Monitor Talent naar de Top 2025*.
 ```
 index.html                   Homepage: hero, Monitor-fragment, mijn werk + publicatieschijf,
                              citaat, over Wilma, contact
+404.html                     Voor elk adres dat niet bestaat; paden vanaf de root
+robots.txt, sitemap.xml      Voor zoekmachines; een nieuwe pagina hoort in de sitemap
 publicaties/index.html       GEGENEREERD uit publicaties/publicaties.json (zie hieronder)
 publicaties/publicaties.json De publicatielijst: titel (letterlijk, zoals op de oude site),
                              jaar, soort, thema's, auteurs, bestand
@@ -56,6 +58,9 @@ python3 -m http.server 8000
 4. `node scripts/build-publicaties.mjs` — schrijft `publicaties/index.html` en de lijst voor de
    publicatieschijf op de homepage (tussen de `pubdisc`-markers in `index.html`).
 5. Commit pdf, json, cover, meta en de gegenereerde pagina.
+
+Stylesheet aangepast? Hoog `style.css?v=` op in `index.html` en draai stap 4: de generator neemt die
+versie over in `publicaties/index.html` en `404.html`.
 
 ## De Monitor bijwerken
 
