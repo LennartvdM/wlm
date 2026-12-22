@@ -244,4 +244,7 @@ of `nieuw.js` aan, verhoog dan het nummer achter `?v=` in `nieuw.html`.
 `publicaties/nieuw.html` hoort erbij en wordt door hetzelfde script gemaakt: niet met de hand bewerken, en
 draai het script ook na een nieuw `?v=`-nummer in `nieuw.html`.
 
+De overgang tussen de twee pagina's is een view transition (`naaf` in `nieuw.css`); browsers die dat niet
+kennen, openen de pagina gewoon.
+
 Goedgekeurd? Dan wordt `nieuw.html` de `index.html` (zonder de `robots`-regel, woordmerk weer naar `/`).
