@@ -167,3 +167,7 @@ const re = /    <!-- pubdisc:start[\s\S]*?<!-- pubdisc:end -->/;
 if (!re.test(home)) { console.error('pubdisc markers not found in index.html'); process.exit(1); }
 writeFileSync(homePath, home.replace(re, disc));
 console.log(`index.html: publicatieschijf met ${items.length} publicaties`);
+
+/* de 404-pagina staat los, maar gebruikt dezelfde stylesheet-versie */
+const nfPath = join(ROOT, '404.html');
+writeFileSync(nfPath, readFileSync(nfPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`));
