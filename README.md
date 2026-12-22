@@ -79,6 +79,9 @@ Het Monitorfragment kent drie standen: naast elkaar op desktop (vanaf 821 px), g
 tablet, en naast elkaar op een telefoon op zijn kant. De grenzen staan in `style.css` én `site.js`
 (`lowLandscape`); wijzig ze samen.
 
+Reken voor hoogtes met `100svh` (in `site.js`: `stableHeight()`), niet met `window.innerHeight`: dat
+verandert op een telefoon zodra de adresbalk schuift.
+
 ## Toetsenbord
 
 De voorpagina scrollt per hoofdstuk. Een nieuwe link of knop hoort daarom binnen een blok met
