@@ -73,6 +73,11 @@ Printen kan ook: de lijst komt compact op papier, en een gefilterde lijst print 
 Het portret staat er in twee maten (640 en 1000 px breed), elk als `.avif` en `.webp`, plus
 `wilma-portret.jpg` als origineel. Vervang ze samen, anders ziet de ene browser het oude beeld.
 
+## Toetsenbord
+
+De voorpagina scrollt per hoofdstuk. Een nieuwe link of knop hoort daarom binnen een blok met
+`data-site-snap` te staan: met Tab gaat de pagina naar dat blok, zodat de link in beeld is.
+
 ## De Monitor bijwerken
 
 De deck wordt gebouwd in de repo van monitortalent.nl (`Vragenlijst-Executive-Search`,
