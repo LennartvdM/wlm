@@ -60,7 +60,8 @@ python3 -m http.server 8000
 5. Commit pdf, json, cover, meta en de gegenereerde pagina.
 
 Stylesheet aangepast? Hoog `style.css?v=` op in `index.html` en draai stap 4: de generator neemt die
-versie over in `publicaties/index.html` en `404.html`.
+versie over in `publicaties/index.html` en `404.html`, en stopt als er een accolade te veel of te weinig staat
+(de browser slaat dan stil een heel blok over).
 
 ## De Monitor bijwerken
 
@@ -196,3 +197,9 @@ alleen boven het fragment zelf bladert de wheel door de dia's.
 
 Let op: lijn het fragment niet uit op de gecentreerde `.wrap`. Die schuift op een breed scherm naar
 het midden, en dan staat het fragment weer midden in beeld, precies waar de lezer scrolt.
+
+**Telefoon en tablet staand (tot 820 px, dezelfde grens als de deck).** De figuur staat vast bovenaan
+het fragment en de tekst schuift in de ruimte eronder; `site.js` leest de onderkant van de figuur en
+legt de leeslijn midden in die ruimte. Bij aanraken valt het einde van de scrollruimte samen met de
+laatste tekst: alleen dan geeft de browser de volgende veeg door aan de pagina. "Verder lezen" staat
+daar onder de laatste tekst, want de overgang met de wheel bestaat er niet.
