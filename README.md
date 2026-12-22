@@ -24,7 +24,7 @@ assets/css/style.css         Eén stylesheet; tokens bovenaan, het Monitor-blok 
 assets/js/site.js            Scrolly, e-mail-onthulling, publicatiefilter
 assets/js/pub-disc.js        Publicatieschijf: rad van omslagen dat draait als je erboven scrolt
 assets/fonts/                Montserrat (woff2, gesubset, zelf gehost)
-assets/img/                  Portret, lepelaars, favicon
+assets/img/                  Portret, lepelaars, favicon, deelbeeld (1200x630, voor linkvoorbeelden)
 scripts/                     De drie generatoren (hieronder)
 _reference/                  Screenshots van de oorspronkelijke WordPress-site
 ```
