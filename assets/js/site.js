@@ -448,6 +448,7 @@
     var monitorFrostEl = monitor.querySelector('.monitor-frost');
     var monitorReleaseEl = monitor.querySelector('.monitor-release');
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var coarsePointer = window.matchMedia('(pointer: coarse)').matches;
     var monitorTicking = false;
     var monitorPhotoMaskQueued = false;
     var monitorPhotoSlots = [];
@@ -508,10 +509,10 @@
       var rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       var vh = window.innerHeight || document.documentElement.clientHeight || 720;
       var vw = document.documentElement.clientWidth || window.innerWidth || 1024;
-      var mobile = window.matchMedia('(max-width: 760px)').matches;
+      var mobile = window.matchMedia('(max-width: 820px)').matches;
       var stageMin = (mobile ? 27 : 30) * rootSize;
-      var stageMax = (mobile ? 38 : 46) * rootSize;
-      var stageTarget = (mobile ? .62 : .66) * vh;
+      var stageMax = (mobile ? 42 : 46) * rootSize;
+      var stageTarget = (mobile ? .72 : .66) * vh;
       var stageH = paritySnap(clampValue(stageMin, stageTarget, stageMax), vh, stageMin, stageMax);
       var sampleMin = mobile ? Math.max(260, stageH - 1.35 * rootSize) : 24 * rootSize;
       var sampleMax = mobile ? stageH : 34 * rootSize;
@@ -626,6 +627,19 @@
       return held;
     };
 
+    /* telefoon/tablet: de figuur staat vast bovenaan en de tekst schuift eronder;
+       0 op een breed scherm, waar tekst en figuur naast elkaar staan */
+    var sampleFigureBottom = function () {
+      var rail = p02 && p02.querySelector('.intro-rail');
+      if (!rail || !window.matchMedia('(max-width: 820px)').matches) { return 0; }
+      return (parseFloat(getComputedStyle(rail).top) || 0) + rail.offsetHeight;
+    };
+    /* de leeslijn: de tekst die hier staat is de actieve */
+    var sampleLine = function () {
+      var figure = sampleFigureBottom();
+      return figure ? (figure + sampleScroll.clientHeight) / 2 : sampleScroll.clientHeight * .44;
+    };
+
     var updateMonitor = function () {
       monitorTicking = false;
       if (!sampleScroll) { return; }
@@ -642,7 +656,7 @@
       var release = smoothstep(.28, .98, releaseP);
 
       /* eerst alle metingen (één layout per frame), dan pas schrijven */
-      var center = sampleScroll.getBoundingClientRect().top + sampleScroll.clientHeight * .44;
+      var center = sampleScroll.getBoundingClientRect().top + sampleLine();
       var best = null;
       var bestDistance = Infinity;
       if (!isReleaseTail) {
@@ -688,6 +702,9 @@
 
     var lastSampleAnchor = function () {
       var max = Math.max(0, sampleScroll.scrollHeight - sampleScroll.clientHeight);
+      /* aanraken: niet vlak voor het echte einde tegenhouden, anders krijgt de pagina
+         de volgende veeg nooit en zit de lezer vast in het fragment */
+      if (coarsePointer) { return max; }
       return samplePager.anchors.length
         ? samplePager.anchors[samplePager.anchors.length - 1]
         : max;
@@ -1509,9 +1526,12 @@
         samplePager.frostScrollTop = frostScrollTop;
         sampleScroll.scrollTop = frostScrollTop;
       }
-      var line = sampleScroll.clientHeight * .44;
+      var line = sampleLine();
+      var figure = sampleFigureBottom();
       samplePager.anchors = acts.map(function (act) {
         var anchor = localSampleTop(act) + act.offsetHeight * .5 - line;
+        /* past de tekst niet onder de figuur, begin dan bij de eerste regel */
+        if (figure) { anchor = Math.min(anchor, localSampleTop(act) - figure); }
         return Math.max(0, Math.min(max, anchor));
       });
       samplePager.index = nearestSampleAnchor();
@@ -1717,6 +1737,16 @@
       });
       absolutize(p02);
       absolutize(p05);
+      /* 'Verder lezen' verschijnt met de wheel over het fragment heen; bij aanraken
+         bestaat die stap niet en staat dezelfde link onder de laatste tekst */
+      var lastStep = p05.querySelector('.steps > .act.step:last-of-type');
+      if (coarsePointer && releaseLink && lastStep) {
+        var readOn = document.createElement('p');
+        readOn.className = 'monitor-read-on';
+        readOn.textContent = releaseLink.previousElementSibling.textContent + ' ';
+        readOn.appendChild(releaseLink.cloneNode(true));
+        lastStep.appendChild(readOn);
+      }
 
       sampleScroll.textContent = '';
       sampleScroll.appendChild(p02);

@@ -595,7 +595,7 @@ body.home-scrolly [data-site-snap] {
 }
 .monitor-release a:hover { color: var(--red-dark); }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .monitor-intro {
     inset: auto;
     display: block;
@@ -801,6 +801,16 @@ body.home-scrolly [data-site-snap] {
    de wheel-overdracht bestaat daar niet, dus containment zou de lezer opsluiten. */
 @media (pointer: coarse) {
   .monitor-sample-scroll { overscroll-behavior-y: auto; }
+  /* het einde van de scrollruimte valt samen met de laatste tekst: alleen dan geeft de
+     browser de volgende veeg door aan de pagina */
+  .monitor-sample #p05.page { min-height: 0; padding-bottom: 0; }
+  .monitor-sample #p05 .scrolly .steps { padding-bottom: calc(var(--monitor-sample-h) * .25); }
+  .monitor-sample #p05 ~ .monitor-end-stop { height: 0; }
+}
+.monitor-sample .monitor-read-on { margin: .2rem 0 0; color: var(--ink-soft); font-size: .95rem; font-weight: 600; }
+.monitor-sample .monitor-read-on a { display: inline-block; padding: .65rem 0; color: var(--brand); text-decoration: underline; text-underline-offset: .2em; }
+@media (pointer: coarse) and (max-width: 820px) {
+  .monitor-sample #p05 .scrolly .steps { padding-bottom: 0; }
 }
 .monitor-sample-scroll::-webkit-scrollbar {
   width: 0;
@@ -1192,48 +1202,101 @@ body.monitor-release-open .cirkel-tip-frost {
   color: #717a9f;
   font-style: italic;
 }
-@media (max-width: 760px) {
+/* Telefoon en tablet staand (zelfde grens als de deck, 820 px): de figuur staat vast
+   bovenaan het fragment, de tekst schuift in de ruimte eronder. site.js leest de
+   onderkant van de figuur en legt de leeslijn midden in die ruimte. */
+@media (max-width: 820px) {
   .monitor-panorama {
-    --monitor-stage-h: clamp(27rem, 62svh, 38rem);
+    --monitor-stage-h: clamp(27rem, 72svh, 42rem);
     --monitor-sample-h: calc(var(--monitor-stage-h) - 1.35rem);
+    --monitor-figure-top: 3rem;
+    --monitor-figure-h: calc(var(--monitor-sample-h) * .42);
+    --monitor-text-h: calc(var(--monitor-sample-h) - var(--monitor-figure-top) - var(--monitor-figure-h));
   }
   .monitor-stage { height: var(--monitor-stage-h); }
   .monitor-sample {
     width: var(--monitor-sample-w, min(88vw, calc(var(--monitor-sample-h) * .78), 29rem));
   }
-  .monitor-sample .read-frame,
+  .monitor-sample .page { padding-top: 0; }
+  .monitor-sample .phead { box-sizing: border-box; height: var(--monitor-figure-top); margin: 0; }
+  .monitor-sample .phead h2 { white-space: nowrap; font-size: clamp(.92rem, 4.3vw, 1.375rem); }
+  .monitor-sample #p02 .intro-frame,
   .monitor-sample .scrolly,
   .monitor-sample .scrolly.radial {
     display: flex;
     flex-direction: column;
-    gap: .9rem;
+    align-items: stretch;
+    gap: 0;
   }
-  .monitor-sample .intro-rail,
-  .monitor-sample .figwrap {
+  .monitor-sample #p02 .intro-rail,
+  .monitor-sample .scrolly.radial .figwrap {
     position: sticky;
-    top: var(--monitor-mini-pad);
+    top: var(--monitor-figure-top);
+    z-index: 3;
     order: 1;
+    display: flex;
     width: 100%;
-    height: min(calc(var(--monitor-sample-h) * .34), 13.5rem);
+    height: var(--monitor-figure-h);
+    margin: 0;
   }
-  .monitor-sample .read-col,
+  .monitor-sample .scrolly.radial .figwrap { align-items: center; justify-content: center; }
+  .monitor-sample #p02 .read-col,
   .monitor-sample .scrolly .steps {
     order: 2;
+    width: 100%;
+    padding-bottom: 0;
   }
-  .monitor-sample .read-col .act,
+  .monitor-sample #p02 .read-col .act,
   .monitor-sample .scrolly .step {
-    min-height: min(calc(var(--monitor-sample-h) * .42), 14rem);
+    box-sizing: border-box;
+    min-height: var(--monitor-text-h);
   }
-  .monitor-sample #p02 .talent-trajectory {
-    height: min(calc(var(--monitor-sample-h) * .27), 11.5rem);
+  .monitor-sample #p02 .read-col .act .prose,
+  .monitor-sample .prose { max-width: none; font-size: clamp(.84rem, 3.9vw, 1rem); line-height: 1.5; }
+  /* gelezen tekst verdwijnt achter de figuur in plaats van erboven weer op te duiken */
+  .monitor-sample .act:has(~ .act.active),
+  .monitor-sample .step:has(~ .step.active) { opacity: 0; }
+
+  /* één figuur tegelijk, passend in de lagere kaart (de deck stapelt ze hier) */
+  .monitor-sample #p02 .intro-card { background: rgba(255, 255, 255, .94); }
+  .monitor-sample #p02 .iscene {
+    position: absolute;
+    inset: 0;
+    padding: .8rem 1rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-2) var(--ease-arrive), visibility 0s linear var(--dur-2);
   }
+  .monitor-sample #p02 .iscene.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .monitor-sample #p02 .iscene .p02-fig { flex: 1 1 0; min-height: 0; width: 100%; margin: 0; }
+  .monitor-sample #p02 .iscene[data-figure="charter"] .p02-fig { position: absolute; inset: 0; }
+  .monitor-sample #p02 .p02-iso { width: 100%; height: 100%; max-height: none; }
+  .monitor-sample #p02 .st-svg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100% - 1.4rem);
+    max-height: none;
+    margin: 0;
+  }
+  .monitor-sample #p02 .resp-top { flex-wrap: nowrap; align-items: center; margin-bottom: .6rem; }
+  .monitor-sample #p02 .resp-stat { font-size: 2.4rem; }
+  .monitor-sample #p02 .dotgrid { width: min(100%, calc(var(--monitor-figure-h) * .98)); }
+  .monitor-sample .cirkel-mount,
+  .monitor-sample .radial-stage .cirkel-mount { width: var(--monitor-figure-h); margin: 0 auto; }
   .monitor-sample #p02 .icap,
+  .monitor-sample #p02 .resp-foot,
   .monitor-sample .radial-foot {
     display: none;
   }
-  .monitor-sample #p02 .resp-foot {
-    display: none;
-  }
+}
+
+/* lage telefoons: iets minder figuur, zodat ook de langste tekst eronder past */
+@media (max-width: 820px) and (max-height: 640px) {
+  .monitor-panorama { --monitor-figure-top: 2.6rem; --monitor-figure-h: calc(var(--monitor-sample-h) * .36); }
+  .monitor-sample #p02 .resp-stat { font-size: 1.8rem; }
+  .monitor-sample #p02 .resp-top { margin-bottom: .35rem; }
 }
 
 /* --- buttons ------------------------------------------------------------- */
