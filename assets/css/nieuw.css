@@ -190,3 +190,34 @@ body.nieuw-pubs .site-footer { position: relative; }
   .is-moving .year-lane__hub { opacity: 1; transform: none; }
 }
 @media print { .year-lane { display: none; } }
+
+/* de voettekst staat altijd onderaan, ook als er weinig of niets gevonden is */
+body.nieuw-pubs, body.nieuw-404 { display: flex; flex-direction: column; min-height: 100svh; }
+body.nieuw-pubs main { flex: 1; width: 100%; }
+body.nieuw-pubs .no-results { max-width: none; padding-inline: var(--gut); }
+body.nieuw-pubs .no-results p { font-size: clamp(1.15rem, 1.9vw, 1.6rem); font-style: normal; color: var(--ink); }
+body.nieuw-pubs .pub-toolbar input[type="search"]:focus { outline: none; border-bottom-color: var(--green); box-shadow: 0 3px 0 var(--green); }
+
+/* --- 404-nieuw.html: de draad kwijt ---------------------------------------- */
+body.nieuw-404 .site-header { background: var(--yellow); border-color: transparent; }
+body.nieuw-404 .site-nav a { color: var(--ink); }
+.lost { flex: 1; display: flex; flex-direction: column; width: 100%; overflow: clip; }
+.lost__head { display: flex; align-items: flex-end; min-height: 48svh; padding: 3rem var(--gut) clamp(1.6rem, 5svh, 3rem); background: var(--yellow); }
+.lost__head h1 { max-width: 11ch; margin: 0; font-size: min(11vw, 17svh, 9rem); line-height: .95; letter-spacing: -.05em; }
+.lost__body { position: relative; flex: 1; overflow: clip; min-height: 19rem; padding: clamp(1.8rem, 5svh, 3.4rem) var(--gut) 3rem; }
+.lost__body p { position: relative; z-index: 1; margin: 0 0 1.4rem; font-size: clamp(1.1rem, 1.7vw, 1.5rem); }
+.lost__links { display: flex; flex-wrap: wrap; gap: .75rem; }
+.lost__links .btn { font-size: .85rem; }
+.lost__thread { position: absolute; right: var(--gut); top: 0; width: min(38vw, 34rem); overflow: visible; }
+.lost__thread path { fill: none; stroke: var(--yellow); stroke-width: 11; stroke-linecap: round; }
+@media (max-width: 719px) {
+  .lost__head h1 { font-size: min(15vw, 6rem); }
+  .lost__head { min-height: 38svh; }
+  .lost__body { min-height: 26rem; }
+  .lost__body p { max-width: 17rem; }
+  .lost__thread { top: auto; bottom: 1.6rem; right: -2.6rem; width: 15rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lost__thread path { stroke-dasharray: 100; animation: draad-kwijt 2.4s .25s cubic-bezier(.45, .05, .3, 1) both; }
+}
+@keyframes draad-kwijt { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }

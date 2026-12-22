@@ -225,7 +225,10 @@ if (existsSync(newPath)) {
     .replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
     .replace(/site\.js\?v=[\w-]+/, `site.js?v=${jsV}`)
     .replace(/pub-disc\.js\?v=[\w-]+/, `pub-disc.js?v=${discV}`));
-  console.log('nieuw.html: bijgewerkt');
+  const lostPath = join(ROOT, '404-nieuw.html');
+  writeFileSync(lostPath, readFileSync(lostPath, 'utf8').replace(/style\.css\?v=[\w-]+/, `style.css?v=${cssV}`)
+    .replace(/nieuw\.css\?v=[\w-]+/, readFileSync(newPath, 'utf8').match(/nieuw\.css\?v=[\w-]+/)[0]));
+  console.log('nieuw.html en 404-nieuw.html: bijgewerkt');
 }
 
 /* de 404-pagina staat los, maar gebruikt dezelfde stylesheet-versie */
