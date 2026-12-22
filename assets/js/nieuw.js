@@ -1,5 +1,5 @@
-/* De gele draad van nieuw.html: van het portret, om het citaat, achter de Monitor en de naaf
-   langs, om de foto heen, het contactvlak in. De route wordt uit de opmaak gemeten; scrollen
+/* De gele draad van nieuw.html: uit het geel van de opening, langs het citaat, achter de Monitor,
+   de naaf en de foto door, het contactvlak in. De route wordt uit de opmaak gemeten; scrollen
    tekent hem. Zonder JavaScript is er geen draad en mist er niets. */
 (function () {
   'use strict';
@@ -73,46 +73,38 @@
 
   var measure = function () {
     var W = main.clientWidth, H = main.offsetHeight;
-    var P = box(document.querySelector('[data-thread="portret"]'));
+    var Y = box(document.querySelector('.hero'));
     var Q = box(document.querySelector('[data-thread="citaat"]'));
     var F = box(document.querySelector('[data-thread="foto"]'));
     var C = box(document.querySelector('.contact'));
-    var hub = document.querySelector('.pub-disc__hub');
-    var D = hub ? box(hub) : F;
-    var key = [W, H, P.cx, P.b, Q.t, Q.b, D.cx, F.cx, F.cy, F.w, C.t].map(Math.round).join();
+    var key = [W, H, Y.b, Q.l, Q.t, Q.b, F.cx, F.cy, F.w, C.t].map(Math.round).join();
     if (key === lastKey) { return; }
     lastKey = key;
     var width = parseFloat(getComputedStyle(path).strokeWidth);
     var gut = parseFloat(getComputedStyle(document.querySelector('.hero-text')).paddingLeft);
-    var ring = P.w / 2 + width * 1.6, fr = F.w / 2 + width * 1.9;
-    var left = Math.max(width, Math.min(gut, Q.l - width * 3));
-    var down = F.cx + fr;                                   /* de rechterkant van de fotoring */
-    var above = P.cy + ring, under = Q.b + Math.max(34, (box(document.querySelector('.monitor-intro')).t - Q.b) * .42);
-    var bend = Math.min(150, (under - above) / 2);
-    /* halve ring om het portret, dan linksaf */
-    var d = 'M' + (P.cx + ring) + ' ' + P.cy + 'A' + ring + ' ' + ring + ' 0 0 1 ' + P.cx + ' ' + above;
+    var left = gut + width / 2;
+    var down = W - Math.max(width, gut * .42);              /* langs de rechterrand, achter de naaf en de foto */
+    var under = Q.b + Math.max(34, (box(document.querySelector('.monitor-intro')).t - Q.b) * .42);
+    var bend = Math.min(150, (under - Q.cy) * .8);
     var lengthOf = function (part) { path.setAttribute('d', part); return path.getTotalLength(); };
-    var loopEnd = lengthOf(d + route([[P.cx, above], [left, above], [left, under], [down, under]], bend)) - bend;
-    d += route([[P.cx, above], [left, above], [left, under], [down, under], [down, F.cy]], bend);
-    var ringStart = lengthOf(d);
-    /* om de foto en naar het midden van het contactvlak */
-    d += 'A' + fr + ' ' + fr + ' 0 1 1 ' + F.cx + ' ' + (F.cy - fr) + 'A' + fr + ' ' + fr + ' 0 0 1 ' + (F.cx + fr) + ' ' + F.cy;
-    d += 'A' + fr + ' ' + fr + ' 0 0 1 ' + F.cx + ' ' + (F.cy + fr);
-    var ringEnd = lengthOf(d);
-    d += route([[F.cx, F.cy + fr], [W / 2, F.cy + fr], [W / 2, C.t + width * 2]], bend);
+    /* uit het geel van de opening omlaag langs het citaat, eronderdoor naar rechts */
+    var d = 'M' + left + ' ' + (Y.b - 6);
+    var loopEnd = lengthOf(d + route([[left, Y.b - 6], [left, under], [down, under]], bend)) - bend;
+    /* achter de foto langs naar het midden van het contactvlak */
+    var low = F.b + (C.t - F.b) * .5;
+    d += route([[left, Y.b - 6], [left, under], [down, under], [down, F.cy], [F.cx, F.cy], [F.cx, low], [W / 2, low], [W / 2, C.t + width * 2]], bend);
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     path.setAttribute('d', d);
-    /* het begin van de ring staat er altijd: het geel komt onder het portret vandaan */
-    start = ring * Math.PI * .47;
+    /* het begin hangt er altijd al: het geel loopt over in de draad */
+    start = window.innerHeight * .06;
     total = path.getTotalLength();
     path.style.strokeDasharray = total + ' ' + total;
     table = [];
     var top = 0;
     for (var s = 0; s <= total; s += 24) {
       var y = path.getPointAtLength(s).y;
-      /* de lus om het citaat en de ring om de foto maken zichzelf af zodra je ervoor staat */
+      /* de lijn langs het citaat maakt zichzelf af zodra je ervoor staat */
       if (s > start && s <= loopEnd) { y = Math.min(y, Q.cy); }
-      if (s > ringStart && s <= ringEnd) { y = F.cy; }
       top = Math.max(top, y);
       table.push(top);
     }

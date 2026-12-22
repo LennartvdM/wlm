@@ -1,10 +1,9 @@
 /* Nieuw ontwerp (nieuw.html), bovenop style.css.
-   Eén vorm: de cirkel (portret, naaf, foto, contactvlak). Eén lijn: een gele draad die uit het
+   De foto's zijn rechthoekig en lopen tot de schermrand (geen cirkelmaskers). Eén lijn: een gele draad die uit het
    geel van de opening komt en in het geel van het contactvlak uitloopt (assets/js/nieuw.js). */
 body.nieuw {
   --gut: clamp(1.25rem, 5vw, 6rem);
   --thread: clamp(9px, 1.15vw, 18px);
-  --portrait: min(45vw, 82svh, 50rem);
 }
 body.nieuw main { position: relative; }
 .thread { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
@@ -30,8 +29,9 @@ body.nieuw .hero-grid { display: block; max-width: none; min-height: 0; height: 
 body.nieuw .hero-text { position: absolute; left: 0; top: 50%; transform: translateY(-46%); padding: 0 0 0 var(--gut); z-index: 2; }
 body.nieuw .hero h1 { margin: 0; font-size: min(7.5vw, 17svh, 9rem); line-height: .94; letter-spacing: -.045em; }
 body.nieuw .roles { margin: clamp(1.4rem, 3.6svh, 2.6rem) 0 0; font-size: clamp(1.05rem, 1.65vw, 1.6rem); font-weight: 500; line-height: 1.36; color: var(--ink); }
-body.nieuw .portrait { position: absolute; right: calc(var(--gut) * .6); bottom: -9svh; width: var(--portrait); height: var(--portrait); min-height: 0; }
-body.nieuw .portrait img { height: 100%; border-radius: 50%; object-position: 50% 0; }
+/* rechthoekig en tot aan de schermrand; zakt over de rand van het geel heen */
+body.nieuw .portrait { position: absolute; top: var(--site-header-h); right: 0; bottom: -9svh; width: 46vw; min-height: 0; overflow: hidden; }
+body.nieuw .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; }
 
 /* citaat: groot, de draad loopt eromheen */
 body.nieuw .quote-band { padding-block: calc(9svh + clamp(7rem, 22svh, 13rem)) clamp(7rem, 20svh, 12rem); text-align: left; }
@@ -59,13 +59,13 @@ body.nieuw .section.tinted { border: 0; }
 body.nieuw .pub-disc-text { padding-left: var(--gut); }
 
 /* over */
-body.nieuw .about .wrap { max-width: none; padding-inline: var(--gut); display: grid; grid-template-columns: minmax(0, 1fr) min(41vw, 70svh, 42rem); gap: clamp(2.5rem, 8vw, 9rem); align-items: center; }
+body.nieuw .about .wrap { max-width: none; padding-inline: var(--gut); display: grid; grid-template-columns: minmax(0, 1fr) min(46vw, 82svh, 50rem); gap: clamp(2.5rem, 8vw, 9rem); align-items: center; }
 body.nieuw .about { padding-block: clamp(5rem, 15svh, 9rem) clamp(7rem, 24svh, 14rem); }
 body.nieuw .about h2 { margin: 0 0 .7em; }
 body.nieuw .about p { max-width: 58ch; }
 body.nieuw .about .lead { font-size: clamp(1.15rem, 1.6vw, 1.5rem); line-height: 1.45; color: #fdfbf5; margin-bottom: 1.2em; }
-body.nieuw .about-photo { margin: 0; max-width: none; box-shadow: none; border-radius: 50%; }
-body.nieuw .about-photo img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; box-shadow: none; }
+body.nieuw .about-photo { margin: 0 calc(var(--gut) * -1) 0 0; max-width: none; box-shadow: none; }
+body.nieuw .about-photo img { width: 100%; height: auto; aspect-ratio: 1; box-shadow: none; }
 
 /* contact: het geel komt als een grote cirkel terug */
 body.nieuw .contact { position: static; background: linear-gradient(var(--green-dark) 0 14vw, var(--yellow) 0); padding: 0; overflow: visible; }
@@ -78,14 +78,13 @@ body.nieuw .site-footer { background: var(--yellow); border: 0; color: var(--ink
 body.nieuw .site-footer a { color: var(--ink); }
 
 @media (max-width: 56rem) and (orientation: portrait) {
-  body.nieuw { --portrait: min(88vw, 56svh, 34rem); }
   body.nieuw .hero-grid { height: auto; padding-top: calc(var(--site-header-h) + 2rem); display: flex; flex-direction: column; }
   body.nieuw .hero-text { position: relative; top: 0; transform: none; padding: 0 var(--gut); width: 100%; }
   body.nieuw .hero h1 { font-size: min(15vw, 7rem); }
   body.nieuw .roles { margin-top: 1rem; }
-  body.nieuw .portrait { position: relative; right: auto; bottom: auto; align-self: flex-end; margin: 1.6rem calc(var(--gut) * .6) -9svh 0; }
+  body.nieuw .portrait { position: relative; top: auto; bottom: auto; align-self: flex-end; width: min(82vw, 54svh); aspect-ratio: 1000 / 1063; margin: 1.6rem 0 -9svh; }
   body.nieuw .about .wrap { grid-template-columns: minmax(0, 1fr); gap: 4.5rem; }
-  body.nieuw .about-photo { width: min(74vw, 28rem); justify-self: end; margin-right: max(0px, var(--thread) * 2.9 - var(--gut)); }
+  body.nieuw .about-photo { width: min(82vw, 34rem); justify-self: end; }
 }
 @media (orientation: landscape) and (max-height: 760px) {
   body.nieuw .monitor-intro { padding-bottom: 1.4svh; }
@@ -98,7 +97,7 @@ body.nieuw .site-footer a { color: var(--ink); }
   body.nieuw .hero-text > * { animation: nieuw-op .9s cubic-bezier(.16, 1, .3, 1) both; }
   body.nieuw .hero-text > .roles { animation-delay: .12s; }
 }
-@keyframes nieuw-portret { from { transform: scale(.9); } }
+@keyframes nieuw-portret { from { transform: scale(1.06); } }
 @keyframes nieuw-op { from { transform: translateY(1.6rem); opacity: 0; } }
 @media print { .thread { display: none; } }
 
