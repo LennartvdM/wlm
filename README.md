@@ -233,3 +233,12 @@ legt de leeslijn midden in die ruimte. Bij aanraken valt het einde van de scroll
 laatste tekst: alleen dan geeft de browser de volgende veeg door aan de pagina. "Verder lezen" staat
 daar onder de laatste tekst, want de overgang met de wheel bestaat er niet. Na een veeg rust de pagina
 zo dat de titel erboven vrij onder de kop ligt; op een breed scherm staat het fragment precies in het midden.
+
+## Nieuw ontwerp (voorstel): `nieuw.html`
+
+Staat naast de huidige voorpagina, met `noindex`. Zelfde opmaak-haken en scripts (`site.js`, `pub-disc.js`),
+met `assets/css/nieuw.css` en `assets/js/nieuw.js` (de gele draad) erbovenop. De teksten zijn die van Wilma;
+`node scripts/build-publicaties.mjs` houdt ook hier de publicaties en versienummers bij. Pas je `nieuw.css`
+of `nieuw.js` aan, verhoog dan het nummer achter `?v=` in `nieuw.html`.
+
+Goedgekeurd? Dan wordt `nieuw.html` de `index.html` (zonder de `robots`-regel, woordmerk weer naar `/`).
