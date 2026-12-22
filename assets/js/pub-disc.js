@@ -944,7 +944,7 @@
             var xf = i / BNn, t0 = 0, t1 = 1;
             for (var j = 0; j < 24; j++) { var tm = (t0 + t1) / 2; if (flowX(tm, FLOW_KICK, 1) < xf) { t0 = tm; } else { t1 = tm; } }
             var Lh = line(Math.PI + bendS(-(xf - .5) * pitch) / rc, -1), Ll = line(Math.PI + bendS(-(.5 + (1 + Ef) * xf) * pitch) / rc, 1);
-            run = Math.max(run, shoveOf(mix(rectAt(gOf(Lh)), fit(slot(Ll, Lh)), smooth(t1 * FLOW_STEP_MS / FLOW_MS))));
+            run = Math.max(run, shoveOf(flowCov(Ll, Lh, gOf(Lh), t1 * FLOW_STEP_MS / FLOW_MS).R));
             need.push(run);
           }
           Ef = clamp(run - 1, 0, E_MAX);
@@ -969,7 +969,7 @@
        hem heen sluit. Geeft de vorm en het vak van de omslag. */
     var exitShape = function (c, Llo, Lhi) {
       var RN = fit(slot(Llo, Lhi)), g = gOf(Lhi);
-      if (FLOW) { return exitFlow(c, Llo, Lhi, RN, g); }
+      if (FLOW) { return exitFlow(c, Llo, Lhi, g); }
       if (c.h === true) { c.h = Math.max(0, 3 - g - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
       var u = Math.min(3, g + clamp(c.q, 0, 1) + (c.h || 0)), qs = clamp(u - 2, 0, 1), m = clamp((qs - QA) / (1 - QA), 0, 1);
       var cov = u <= 2 ? rectAt(u) : glide(RN, qs);
@@ -989,10 +989,16 @@
       return close(cov, corners, dN, rMin, m, Llo, Lhi, ang(Llo));
     };
     /* Vloeiend: het vak van de omslag is een mengsel van het pad onder de straal (rectAt) en zijn cel
-       (RN). Beide liggen onder de straal van de nieuwe held, dus elk mengsel ook. */
-    var exitFlow = function (c, Llo, Lhi, RN, g) {
+       (RN). Het vak van de cel steekt met zijn hoek boven de straal van de nieuwe held uit: zolang de
+       celvorm hem daar nog niet afsnijdt (m), zakt het mengsel tot eronder. */
+    var flowCov = function (Llo, Lhi, g, qf) {
+      var R = mix(rectAt(g), fit(slot(Llo, Lhi)), smooth(qf)), m = smooth((qf - FLOW_CROP) / (1 - FLOW_CROP));
+      R.t += Math.max(0, over(Lhi, R)) * (1 - m);
+      return { R: R, m: m };
+    };
+    var exitFlow = function (c, Llo, Lhi, g) {
       if (c.h === true) { c.h = Math.max(0, 1 - clamp(c.q, 0, 1)); c.hk = c.h / Math.max(.02, c.dTop); }
-      var qf = clamp(c.q + (c.h || 0), 0, 1), G = smooth(qf), m = smooth((qf - FLOW_CROP) / (1 - FLOW_CROP)), cov = mix(rectAt(g), RN, G);
+      var qf = clamp(c.q + (c.h || 0), 0, 1), G = smooth(qf), fc = flowCov(Llo, Lhi, g, qf), m = fc.m, cov = fc.R;
       c.colOut = clamp((cov.l - X2) / gap, 0, 1);
       c.parked = G < .6;
       var corners = [[cov.l, cov.t], [cov.l + cov.w, cov.t], [cov.l + cov.w, cov.t + cov.h], [cov.l, cov.t + cov.h]];
