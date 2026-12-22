@@ -241,4 +241,7 @@ met `assets/css/nieuw.css` en `assets/js/nieuw.js` (de gele draad) erbovenop. De
 `node scripts/build-publicaties.mjs` houdt ook hier de publicaties en versienummers bij. Pas je `nieuw.css`
 of `nieuw.js` aan, verhoog dan het nummer achter `?v=` in `nieuw.html`.
 
+`publicaties/nieuw.html` hoort erbij en wordt door hetzelfde script gemaakt: niet met de hand bewerken, en
+draai het script ook na een nieuw `?v=`-nummer in `nieuw.html`.
+
 Goedgekeurd? Dan wordt `nieuw.html` de `index.html` (zonder de `robots`-regel, woordmerk weer naar `/`).
