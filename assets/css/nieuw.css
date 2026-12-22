@@ -109,8 +109,8 @@ body.nieuw .site-footer a { color: var(--ink); }
   body.nieuw .quote-band > .wrap { display: flex; flex-direction: column; justify-content: center; }
   body.nieuw .about > .wrap { align-content: center; padding-block: 1.2rem; }
   /* het laatste hoofdstuk eindigt op de schermrand, met de voettekst erin */
-  body.nieuw .contact { margin-bottom: -3.4rem; }
-  body.nieuw .contact > .wrap { min-height: calc(100svh - var(--site-header-h) + 2px); padding-bottom: 5rem; }
+  body.nieuw .contact { margin-block: -5px -3.4rem; border-top: 5px solid var(--yellow); }
+  body.nieuw .contact > .wrap { min-height: calc(100svh - var(--site-header-h)); padding-bottom: 5rem; }
   body.home-scrolly.nieuw .site-footer { position: relative; z-index: 2; height: 3.4rem; padding-block: 0; display: grid; align-items: center; background: none; }
   body.home-scrolly.nieuw .site-footer .wrap { width: 100%; }
   /* kop in het geel, net als bij de opening */
