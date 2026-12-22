@@ -1667,6 +1667,12 @@ body.home-scrolly .site-footer {
 }
 .site-footer a { color: var(--ink-soft); }
 .site-footer a:hover { color: var(--ink); }
+/* aanraakscherm: een ruimer raakvlak om de korte regels, zonder dat er iets verschuift */
+@media (pointer: coarse) {
+  .site-footer a, .site-header .wordmark { position: relative; }
+  .site-footer a::after, .site-header .wordmark::after { content: ""; position: absolute; inset: -.9rem -.3rem; }
+  .site-header .wordmark::after { inset: -.55rem 0 0; }
+}
 
 /* --- publications page --------------------------------------------------------- */
 
