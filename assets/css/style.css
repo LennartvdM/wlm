@@ -255,6 +255,7 @@ body.home-scrolly .hero-grid {
   align-self: stretch;
   min-height: 24rem;
 }
+.portrait picture { display: contents; }
 .portrait img {
   width: 100%;
   height: 100%;

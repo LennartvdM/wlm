@@ -1822,17 +1822,39 @@
       monitor.classList.add('is-released');
     }
 
-    fetch('monitor-sample/index.html')
-      .then(function (response) {
-        if (!response.ok) { throw new Error('Monitor snapshot unavailable'); }
-        return response.text();
-      })
-      .then(mountFragments)
-      .catch(function () {
-        if (sampleScroll) {
-          sampleScroll.innerHTML = '<p class="monitor-loading"><span>Monitorfragment kon niet worden geladen. Verder lezen <a href="https://monitortalent.nl/" rel="noopener">monitortalent.nl</a></span></p>';
-        }
-      });
+    var loadMonitor = function () {
+      fetch('monitor-sample/index.html')
+        .then(function (response) {
+          if (!response.ok) { throw new Error('Monitor snapshot unavailable'); }
+          return response.text();
+        })
+        .then(mountFragments)
+        .catch(function () {
+          if (sampleScroll) {
+            sampleScroll.innerHTML = '<p class="monitor-loading"><span>Monitorfragment kon niet worden geladen. Verder lezen <a href="https://monitortalent.nl/" rel="noopener">monitortalent.nl</a></span></p>';
+          }
+        });
+    };
+
+    /* het portret bovenaan gaat voor: het fragment (met foto's) wacht tot dat er staat,
+       of tot de bezoeker iets doet */
+    var portrait = document.querySelector('.portrait img');
+    var early = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'];
+    var started = false;
+    var startMonitor = function () {
+      if (started) { return; }
+      started = true;
+      early.forEach(function (name) { window.removeEventListener(name, startMonitor); });
+      loadMonitor();
+    };
+    if (!portrait || portrait.complete || window.location.hash || window.scrollY > 0) {
+      startMonitor();
+    } else {
+      portrait.addEventListener('load', startMonitor);
+      portrait.addEventListener('error', startMonitor);
+      early.forEach(function (name) { window.addEventListener(name, startMonitor, { passive: true }); });
+      setTimeout(startMonitor, 4000);
+    }
   }
 
   /* Filter op de publicatiepagina: zoektekst + thema- en soortknoppen (chips).
